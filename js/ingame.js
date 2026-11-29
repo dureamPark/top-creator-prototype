@@ -17,12 +17,12 @@
   const FALLBACK_MAP_SRC = 'assets/world_map_cozy.png';
 
   const SPRITE_SPECS = {
-    // 4-frame horizontal sprite sheets (1024x341 -> 256x341 per frame)
-    bed:            { src: 'assets/viewers/bed.png',            frames: 4, fw: 256, fh: 341, fps: 2.6, mobile: false, defaultFacing: 1,  scaleBoost: 1.08 },
-    hammock:        { src: 'assets/viewers/hammock.png',        frames: 4, fw: 256, fh: 341, fps: 3.1, mobile: false, defaultFacing: 1,  scaleBoost: 1.32 },
-    walk_yellow:    { src: 'assets/viewers/walk_yellow.png',    frames: 4, fw: 256, fh: 341, fps: 6.8, mobile: true,  defaultFacing: 1,  scaleBoost: 1.06 },
-    walk_green:     { src: 'assets/viewers/walk_green.png',     frames: 4, fw: 256, fh: 341, fps: 6.8, mobile: true,  defaultFacing: 1,  scaleBoost: 1.06 },
-    walk_purple:    { src: 'assets/viewers/walk_purple.png',    frames: 4, fw: 256, fh: 341, fps: 6.8, mobile: true,  defaultFacing: -1, scaleBoost: 1.06 },
+    // 4-frame horizontal sprite sheets (repacked 1024x320 -> 256x320 per isolated frame with 16px transparent margin)
+    bed:            { src: 'assets/viewers/bed.png',            frames: 4, fw: 256, fh: 320, fps: 2.6, mobile: false, defaultFacing: 1,  scaleBoost: 1.08 },
+    hammock:        { src: 'assets/viewers/hammock.png',        frames: 4, fw: 256, fh: 320, fps: 3.1, mobile: false, defaultFacing: 1,  scaleBoost: 1.32 },
+    walk_yellow:    { src: 'assets/viewers/walk_yellow.png',    frames: 4, fw: 256, fh: 320, fps: 6.8, mobile: true,  defaultFacing: 1,  scaleBoost: 1.06 },
+    walk_green:     { src: 'assets/viewers/walk_green.png',     frames: 4, fw: 256, fh: 320, fps: 6.8, mobile: true,  defaultFacing: 1,  scaleBoost: 1.06 },
+    walk_purple:    { src: 'assets/viewers/walk_purple.png',    frames: 4, fw: 256, fh: 320, fps: 6.8, mobile: true,  defaultFacing: -1, scaleBoost: 1.06 },
     // Static top-down cozy illustrations (256x256)
     armchair:       { src: 'assets/viewers/armchair.png',       frames: 1, fw: 256, fh: 256, fps: 0,   mobile: false, defaultFacing: 1,  scaleBoost: 1.04 },
     desk_chair:     { src: 'assets/viewers/desk_chair.png',     frames: 1, fw: 256, fh: 256, fps: 0,   mobile: false, defaultFacing: 1,  scaleBoost: 1.04 },
@@ -1891,10 +1891,16 @@
 
     if (img && img.complete && img.naturalWidth > 0) {
       const frameIdx = spec.frames > 1 ? (Math.floor(animTime * spec.fps) % spec.frames) : 0;
-      const srcX = frameIdx * spec.fw;
+      const cellW = img.naturalWidth / spec.frames;
+      const cellH = img.naturalHeight;
+      const inset = spec.frames > 1 ? 2 : 0;
+      const srcX = frameIdx * cellW + inset;
+      const srcY = inset;
+      const srcW = cellW - inset * 2;
+      const srcH = cellH - inset * 2;
       ctx.drawImage(
         img,
-        srcX, 0, spec.fw, spec.fh,
+        srcX, srcY, srcW, srcH,
         -finalW * 0.5, -finalH * 0.5, finalW, finalH
       );
 
@@ -1903,7 +1909,7 @@
         ctx.globalAlpha = clamp(hitFlash * 3.8, 0, 0.55);
         ctx.drawImage(
           img,
-          srcX, 0, spec.fw, spec.fh,
+          srcX, srcY, srcW, srcH,
           -finalW * 0.5, -finalH * 0.5, finalW, finalH
         );
       }
