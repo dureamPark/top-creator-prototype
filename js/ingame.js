@@ -323,8 +323,12 @@
     const ny = (metrics && metrics.drawH > 0 && Number.isFinite(metrics.imgY))
       ? (y - metrics.imgY) / metrics.drawH
       : (y / Math.max(1, canvasH));
-    // Equirectangular latitude: top = +90°N, equator = 0°, bottom = -90°S
-    const lat = clamp(0.5 - ny, -0.45, 0.45) * Math.PI;
+    // Map normalized Y to true geographic latitude (Miller Cylindrical inverse when available)
+    const md = window.TopCreatorMapData;
+    const rawLat = (md && typeof md.normYToLatRad === 'function')
+      ? md.normYToLatRad(ny)
+      : (0.5 - ny) * Math.PI;
+    const lat = clamp(rawLat, -0.45 * Math.PI, 0.45 * Math.PI);
     // C-infinity smooth polar transition (tanh avoids any sharp Arctic/Antarctic clamp knee!)
     const raw = Math.tan(lat) * TAN_SOLAR_DECL;
     const sinArg = Math.tanh(raw * 0.82) * 0.96;
