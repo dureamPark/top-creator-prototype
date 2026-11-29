@@ -1,12 +1,13 @@
 // ============================================================================
 // Top Creator - Upgrade Tree Module (Pan & Zoom Node Tree + Hover Help Memo)
-// PDF Page 1-2 Spec: Full-bleed deep black canvas, pan/zoom skill tree,
-// crisp vector icons, floating node tooltip, bottom-right brown '?' help memo.
+// PDF Page 1-3 + Revision Items 3 & 4: Full-bleed deep black canvas, pan/zoom
+// 24-node skill tree, exact 4-state node frames (Sky Blue / Gray / Yellow / Red)
+// with official sliced UpgradeIcons.png icons, tooltip, and '?' help legend.
 // ============================================================================
 (function () {
   window.TopCreatorModules = window.TopCreatorModules || {};
 
-  const MIN_SCALE = 0.55;
+  const MIN_SCALE = 0.52;
   const MAX_SCALE = 1.55;
   const DOT_GRID_BASE = 28;
   const SVG_HALF = 1200;
@@ -27,7 +28,7 @@
 
   let panX = 0;
   let panY = 0;
-  let scale = 1;
+  let scale = 0.86;
   let hasCentered = false;
 
   let isDragging = false;
@@ -65,17 +66,17 @@
       }
       .upgrade-pulse-ring {
         position: absolute;
-        width: 68px;
-        height: 68px;
-        border-radius: 18px;
-        border: 3px solid #E9C46A;
-        box-shadow: 0 0 18px rgba(233, 196, 106, 0.7);
+        width: 74px;
+        height: 74px;
+        border-radius: 20px;
+        border: 4px solid #EDE354;
+        box-shadow: 0 0 20px rgba(237, 227, 84, 0.72);
         pointer-events: none;
         animation: upgradePulseRing 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       }
       .upgrade-pulse-ring.is-max {
-        border-color: #63A389;
-        box-shadow: 0 0 22px rgba(99, 163, 137, 0.75);
+        border-color: #56B4E9;
+        box-shadow: 0 0 24px rgba(86, 180, 233, 0.8);
       }
       .upgrade-node-shake {
         animation: upgradeNodeShake 0.32s ease;
@@ -85,47 +86,6 @@
       }
     `;
     document.head.appendChild(style);
-  }
-
-  function getNodeIconSvg(iconName, color) {
-    const stroke = color || '#FFF9F0';
-    const common = `width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"`;
-    switch (iconName) {
-      case 'play':
-        return `<svg width="28" height="28" viewBox="0 0 24 24" fill="${stroke}"><path d="M7.5 5.4c0-1.1 1.2-1.8 2.2-1.2l9.6 5.9c.9.6.9 1.9 0 2.5l-9.6 5.9c-1 .6-2.2-.1-2.2-1.2V5.4z"/></svg>`;
-      case 'sword':
-        return `<svg ${common}><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>`;
-      case 'bullseye':
-        return `<svg ${common}><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="${stroke}"/></svg>`;
-      case 'bolt':
-        return `<svg width="28" height="28" viewBox="0 0 24 24" fill="${stroke}"><path d="M13.2 2.4L4.8 13.1c-.4.5 0 1.2.6 1.2h5.2l-1.4 7.3c-.1.7.7 1.1 1.2.6l8.8-10.9c.4-.5 0-1.2-.6-1.2h-5.3l1.1-7.1c.1-.7-.7-1.1-1.2-.6z"/></svg>`;
-      case 'slash':
-        return `<svg ${common}><path d="M4 19L19 4"/><path d="M9 20L20 9"/><path d="M4 13L13 4"/></svg>`;
-      case 'expand':
-        return `<svg ${common}><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/><polyline points="3 9 3 3 9 3"/><polyline points="21 15 21 21 15 21"/></svg>`;
-      case 'skull':
-        return `<svg ${common}><circle cx="9" cy="11" r="1.2" fill="${stroke}"/><circle cx="15" cy="11" r="1.2" fill="${stroke}"/><path d="M12 3a8 8 0 0 0-8 8c0 2.5 1.2 4.6 3 5.9V19a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 19v-2.1c1.8-1.3 3-3.4 3-5.9a8 8 0 0 0-8-8z"/><path d="M10 17.5v3"/><path d="M14 17.5v3"/></svg>`;
-      case 'bomb':
-        return `<svg ${common}><circle cx="10.5" cy="14" r="6.5"/><path d="M15 9.5l2.2-2.2"/><path d="M13.5 7.5l2.5 2.5"/><path d="M18.5 5.5l1.5-1.5"/><path d="M16 4v1.5"/><path d="M20 8h-1.5"/></svg>`;
-      case 'clock':
-        return `<svg ${common}><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>`;
-      case 'heart':
-        return `<svg width="28" height="28" viewBox="0 0 24 24" fill="${stroke}"><path d="M12 20.6l-1.3-1.2C5.6 14.8 2.5 12 2.5 8.4 2.5 5.6 4.7 3.5 7.4 3.5c1.6 0 3.1.8 4.1 2 1-1.2 2.5-2 4.1-2 2.7 0 4.9 2.1 4.9 4.9 0 3.6-3.1 6.4-8.2 11L12 20.6z"/></svg>`;
-      case 'stop':
-        return `<svg ${common}><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8.5-3 8.5h18s-3-1.5-3-8.5"/><path d="M10.3 20a2 2 0 0 0 3.4 0"/></svg>`;
-      case 'users':
-        return `<svg ${common}><path d="M16 20v-1.5a3.5 3.5 0 0 0-3.5-3.5H6.5A3.5 3.5 0 0 0 3 18.5V20"/><circle cx="9.5" cy="8" r="3.5"/><path d="M21 20v-1.5a3.5 3.5 0 0 0-2.6-3.4"/><path d="M15.8 4.7a3.5 3.5 0 0 1 0 6.6"/></svg>`;
-      case 'fire':
-        return `<svg width="28" height="28" viewBox="0 0 24 24" fill="${stroke}"><path d="M12.9 2.3c.3 2.5-1.1 4.2-2.4 5.6-1.4 1.5-2.6 2.9-2.6 5.2 0 1.3.6 2.5 1.6 3.2-.3-.9-.1-2 .6-2.8.8-.9 1.6-1.5 1.8-2.8 1.5 1.2 2.3 2.7 2.3 4.4 0 .6-.1 1.1-.3 1.6 2.1-.9 3.6-3 3.6-5.5 0-3.3-2-6.7-4.6-8.9zM12 21.5a6.5 6.5 0 0 1-6.5-6.5c0-3.1 2-5.4 3.8-7.2 1.1-1.1 2.1-2.2 2.2-3.9 3.9 2.4 7 6.8 7 11.1a6.5 6.5 0 0 1-6.5 6.5z" fill-opacity="0.25"/><path d="M12.6 2.6c.4 2.7-1.2 4.6-2.7 6.1-1.3 1.4-2.4 2.6-2.4 4.8A4.5 4.5 0 0 0 12 18a4.5 4.5 0 0 0 4.5-4.5c0-2.6-1.5-5.2-3.9-7.1-.1 1.2-.5 2.1-1.3 2.9-.5.5-.8 1.1-.7 1.8-.9-.6-1.3-1.5-1.3-2.5 0-1.4.8-2.4 1.7-3.4.7-.8 1.3-1.6 1.6-2.6z"/></svg>`;
-      case 'rankup':
-        return `<svg ${common}><polyline points="5 15 12 8 19 15"/><polyline points="5 20 12 13 19 20"/><line x1="12" y1="8" x2="12" y2="4"/></svg>`;
-      case 'mcp':
-        return `<svg ${common}><rect x="6" y="6" width="12" height="12" rx="2.5"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/><circle cx="12" cy="12" r="2" fill="${stroke}"/></svg>`;
-      case 'gem':
-        return `<svg ${common}><polygon points="6 4 18 4 22 9.5 12 20.5 2 9.5 6 4"/><line x1="2" y1="9.5" x2="22" y2="9.5"/><polyline points="12 20.5 8.5 9.5 10.5 4"/><polyline points="12 20.5 15.5 9.5 13.5 4"/></svg>`;
-      default:
-        return `<svg ${common}><circle cx="12" cy="12" r="7"/></svg>`;
-    }
   }
 
   function applyTransform(smooth) {
@@ -145,16 +105,16 @@
     viewportEl.style.backgroundPosition = `${panX}px ${panY}px`;
   }
 
-  function centerOnCore(smooth) {
+  function centerView(smooth) {
     if (!viewportEl) return false;
     const rect = viewportEl.getBoundingClientRect();
     if (rect.width < 40 || rect.height < 40) return false;
 
-    const fitScale = Math.min(1.0, Math.max(0.8, Math.min((rect.width - 120) / 980, (rect.height - 120) / 760)));
+    const fitScale = Math.min(0.86, Math.max(0.58, Math.min((rect.width - 80) / 1040, (rect.height - 96) / 700)));
     scale = Number(fitScale.toFixed(2));
     // Center Core Node 'start' (0,0) horizontally, with slight upward offset for bottom floating session bar
     panX = Math.round(rect.width / 2);
-    panY = Math.round((rect.height - 44) / 2);
+    panY = Math.round((rect.height - 56) / 2);
     hasCentered = true;
     applyTransform(Boolean(smooth));
     if (hoveredNodeId) positionTooltip(hoveredNodeId);
@@ -164,13 +124,19 @@
   function getNodeState(node) {
     const S = window.TopCreatorState;
     const lv = S.state.upgradeLevels[node.id] || 0;
-    const isCore = node.id === 'start';
     const isMaxed = lv >= node.maxLv;
     const unlocked = S.isNodeUnlocked(node);
     const cost = S.getNodeCost(node, lv);
     const balance = node.currency === 'mcp' ? S.state.resources.mcp : S.state.resources.gold;
-    const affordable = unlocked && !isMaxed && balance >= cost;
-    return { lv, isCore, isMaxed, unlocked, cost, balance, affordable };
+    const canAfford = unlocked && !isMaxed && balance >= cost;
+    return { lv, isMaxed, unlocked, cost, balance, canAfford };
+  }
+
+  function getNodeStateClass(info) {
+    if (info.isMaxed) return 'cozy-node-maxed';
+    if (!info.unlocked) return 'cozy-node-locked';
+    if (info.canAfford) return 'cozy-node-affordable';
+    return 'cozy-node-unaffordable';
   }
 
   function spawnPulseRing(node, isMaxNow) {
@@ -206,7 +172,7 @@
       return;
     }
 
-    if (!info.affordable) {
+    if (!info.canAfford) {
       shakeNode(node.id);
       const unit = node.currency === 'mcp' ? 'MCP' : 'G';
       S.showToast(`재화가 부족합니다! (${S.formatNumber(info.cost)} ${unit} 필요)`, 'coral');
@@ -253,29 +219,23 @@
     const unit = node.currency === 'mcp' ? 'P' : 'G';
     const unitFull = node.currency === 'mcp' ? 'MCP' : 'G';
 
-    const levelBadgeClass = info.isCore
-      ? 'bg-[#E9C46A] text-[#2C2523]'
-      : info.isMaxed
-      ? 'bg-[#63A389] text-white'
-      : info.unlocked
-      ? 'bg-[#EAE1D3] text-[#2C2523]'
-      : 'bg-[#403732] text-[#C8BBAE]';
+    const levelBadgeClass = info.isMaxed
+      ? 'bg-[#56B4E9] text-[#0B1E2A]'
+      : !info.unlocked
+      ? 'bg-[#D4D4D4] text-[#46423E]'
+      : info.canAfford
+      ? 'bg-[#EDE354] text-[#2C2523]'
+      : 'bg-[#E35656] text-white';
 
-    const iconBg = info.isCore
-      ? 'bg-[#2B2418] border-[#E9C46A]'
-      : info.isMaxed
-      ? 'bg-[#1D2A24] border-[#63A389]'
-      : info.unlocked
-      ? 'bg-[#2B221E] border-[#E76F51]'
-      : 'bg-[#201C1A] border-[#4A413B]';
+    const iconFrameBorder = info.isMaxed
+      ? 'border-[#56B4E9]'
+      : !info.unlocked
+      ? 'border-[#D4D4D4]'
+      : info.canAfford
+      ? 'border-[#EDE354]'
+      : 'border-[#E35656]';
 
-    const iconColor = info.isCore
-      ? '#F5D680'
-      : info.isMaxed
-      ? '#9FD8BF'
-      : info.unlocked
-      ? '#FFF9F0'
-      : '#85786E';
+    const iconImgFilterClass = !info.unlocked ? ' grayscale brightness-50 opacity-75' : '';
 
     const currEffectText = info.lv > 0 ? node.effectText(info.lv) : '미강화 (Lv.0)';
     const nextEffectText = !info.isMaxed ? node.effectText(info.lv + 1) : '';
@@ -294,20 +254,18 @@
       costRowHtml = `
         <div class="flex items-center justify-between pt-2 border-t border-[#E6DACB]">
           <span class="text-[11px] font-bold text-[#7C6F64]">강화 상태</span>
-          <span class="px-2 py-0.5 rounded-md bg-[#63A389] text-white text-xs font-black tracking-wide">MAX</span>
+          <span class="px-2 py-0.5 rounded-md bg-[#56B4E9] text-[#0B1E2A] text-xs font-black tracking-wide">MAX</span>
         </div>
       `;
-      hintHtml = info.isCore
-        ? `<span class="text-[#8E7B56]">채널 운영의 기본 코어 노드입니다</span>`
-        : `<span class="text-[#4F8A70]">최대 레벨까지 강화를 완료했습니다</span>`;
+      hintHtml = `<span class="text-[#2277A8]">최대 레벨까지 강화를 완료했습니다</span>`;
     } else {
       const costColor = !info.unlocked
         ? 'text-[#8C7F75]'
-        : info.affordable
+        : info.canAfford
         ? node.currency === 'mcp'
           ? 'text-[#3D8268]'
-          : 'text-[#C2851E]'
-        : 'text-[#D65136]';
+          : 'text-[#B58214]'
+        : 'text-[#C93B3B]';
 
       const currencyDot = node.currency === 'mcp'
         ? `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#63A389] text-white text-[9px] font-black">P</span>`
@@ -324,11 +282,11 @@
       `;
 
       if (!info.unlocked) {
-        hintHtml = `<span class="text-[#D65136]">선행 노드 [${parentNames}] Lv.${node.unlockParentLv || 1} 필요</span>`;
-      } else if (info.affordable) {
-        hintHtml = `<span class="text-[#4F8A70]">좌클릭으로 업그레이드</span>`;
+        hintHtml = `<span class="text-[#78706A]">선행 노드 [${parentNames}] Lv.${node.unlockParentLv || 1} 필요</span>`;
+      } else if (info.canAfford) {
+        hintHtml = `<span class="text-[#8E7C0C]">좌클릭으로 업그레이드 가능</span>`;
       } else {
-        hintHtml = `<span class="text-[#D65136]">보유 ${unitFull} 부족 (현재 ${S.formatNumber(info.balance)} ${unit})</span>`;
+        hintHtml = `<span class="text-[#C93B3B]">보유 ${unitFull} 부족 (현재 ${S.formatNumber(info.balance)} ${unit})</span>`;
       }
     }
 
@@ -336,7 +294,7 @@
       ? `
         <div class="bg-[#F4ECE1] border border-[#E2D4C3] rounded-xl px-3 py-2 flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold text-[#7C6F64]">현재 효과</span>
-          <span class="text-xs font-black text-[#3F7B62] text-right">${currEffectText}</span>
+          <span class="text-xs font-black text-[#2277A8] text-right">${currEffectText}</span>
         </div>
       `
       : `
@@ -354,8 +312,8 @@
 
     tooltipEl.innerHTML = `
       <div class="flex items-center gap-2.5 mb-2">
-        <div class="w-9 h-9 rounded-xl border-2 ${iconBg} flex items-center justify-center shrink-0">
-          ${getNodeIconSvg(node.icon, iconColor).replace(/width="28" height="28"/, 'width="19" height="19"')}
+        <div class="w-10 h-10 rounded-xl bg-[#000000] border-[3px] ${iconFrameBorder} flex items-center justify-center shrink-0">
+          <img src="${node.iconImg}" alt="${node.name}" draggable="false" class="w-6 h-6 object-contain pointer-events-none select-none${iconImgFilterClass}" />
         </div>
         <div class="min-w-0 flex-1">
           <div class="flex items-center justify-between gap-2">
@@ -480,29 +438,9 @@
       cardEl.type = 'button';
       cardEl.setAttribute('aria-label', node.name);
       cardEl.className =
-        'w-16 h-16 rounded-2xl bg-[#241F1C] border-[3px] flex items-center justify-center relative cursor-pointer focus:outline-none cozy-node-card';
+        'w-[70px] h-[70px] flex items-center justify-center relative cursor-pointer focus:outline-none cozy-node-card';
 
-      const iconHolder = document.createElement('span');
-      iconHolder.className = 'flex items-center justify-center pointer-events-none';
-      cardEl.appendChild(iconHolder);
-
-      // Currency tag for MCP nodes
-      let currencyTag = null;
-      if (node.currency === 'mcp') {
-        currencyTag = document.createElement('span');
-        currencyTag.className =
-          'absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-md bg-[#4F8E75] border border-[#171412] text-[9px] font-black text-[#FFFCF8] leading-none pointer-events-none shadow';
-        currencyTag.textContent = 'P';
-        cardEl.appendChild(currencyTag);
-      }
-
-      // Lock overlay badge
-      const lockBadge = document.createElement('span');
-      lockBadge.className =
-        'absolute -bottom-1.5 -right-1.5 w-5 h-5 rounded-full bg-[#141110] border border-[#524842] items-center justify-center pointer-events-none';
-      lockBadge.style.display = 'none';
-      lockBadge.innerHTML = `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#9A8E84" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>`;
-      cardEl.appendChild(lockBadge);
+      cardEl.innerHTML = `<img src="${node.iconImg}" alt="${node.name}" draggable="false" class="w-11 h-11 object-contain pointer-events-none select-none" />`;
 
       cardEl.addEventListener('mouseenter', () => showTooltip(node));
       cardEl.addEventListener('mouseleave', () => {
@@ -522,10 +460,7 @@
         node,
         wrapper,
         levelLabel,
-        cardEl,
-        iconHolder,
-        lockBadge,
-        currencyTag
+        cardEl
       });
     });
   }
@@ -533,7 +468,7 @@
   function render() {
     if (!container || !nodesLayerEl) return;
 
-    // Update SVG connecting lines
+    // Update SVG connecting lines (#FFFBF5 solid for unlocked, #5A544E dashed for locked)
     edgeDomList.forEach(({ node, line, glowLine }) => {
       const info = getNodeState(node);
       if (info.unlocked) {
@@ -549,7 +484,7 @@
           glowLine.setAttribute('stroke-width', '0');
         }
       } else {
-        line.setAttribute('stroke', '#4A423C');
+        line.setAttribute('stroke', '#5A544E');
         line.setAttribute('stroke-width', '2.5');
         line.setAttribute('stroke-dasharray', '6 6');
         glowLine.setAttribute('stroke', 'transparent');
@@ -557,64 +492,39 @@
       }
     });
 
-    // Update node states
+    // Update node states (EXACTLY ONE of the 4 official border state classes)
     nodeDomMap.forEach((entry) => {
-      const { node, levelLabel, cardEl, iconHolder, lockBadge } = entry;
+      const { node, levelLabel, cardEl } = entry;
       const info = getNodeState(node);
 
-      // Reset state styling classes
       cardEl.classList.remove(
-        'border-[#E9C46A]',
-        'border-[#63A389]',
-        'border-[#E76F51]',
-        'border-[#7A6355]',
-        'border-[#3C3530]',
-        'cozy-node-gold',
         'cozy-node-maxed',
-        'cozy-node-red',
         'cozy-node-locked',
-        'shadow-[0_4px_0_#3E332D]'
+        'cozy-node-affordable',
+        'cozy-node-unaffordable'
       );
 
-      let iconColor = '#FFF9F0';
+      const stateClass = getNodeStateClass(info);
+      cardEl.classList.add(stateClass);
 
-      if (info.isCore) {
-        cardEl.classList.add('border-[#E9C46A]', 'cozy-node-gold');
-        iconColor = '#F5D680';
-        levelLabel.innerHTML = `<span class="text-[#F5D680] text-[13px] font-black">Lv.${info.lv}</span>`;
-        lockBadge.style.display = 'none';
-      } else if (info.isMaxed) {
-        cardEl.classList.add('border-[#63A389]', 'cozy-node-maxed');
-        iconColor = '#9FD8BF';
+      if (info.isMaxed) {
         levelLabel.innerHTML = `
-          <span class="text-[#A8DFC6] text-[13px] font-black">Lv.${info.lv}</span>
-          <span class="px-1.5 py-0.5 rounded-full bg-[#E9C46A] text-[#2C2523] text-[9px] font-black leading-none">MAX</span>
+          <span class="text-[#7CCBF4] text-[13px] font-black">Lv.${info.lv}</span>
+          <span class="px-1.5 py-0.5 rounded-full bg-[#56B4E9] text-[#0B1E2A] text-[9px] font-black leading-none">MAX</span>
         `;
-        lockBadge.style.display = 'none';
-      } else if (info.unlocked && info.affordable) {
-        cardEl.classList.add('border-[#E76F51]', 'cozy-node-red');
-        iconColor = '#FFF9F0';
+      } else if (!info.unlocked) {
+        levelLabel.innerHTML = `<span class="text-[#A8A4A0] text-[11px] font-bold">Lv.0/${node.maxLv}</span>`;
+      } else if (info.canAfford) {
         levelLabel.innerHTML = `
-          <span class="text-[#FFF9F0] text-[13px] font-black">Lv.${info.lv}</span>
-          <span class="text-[#9E9086] text-[10px] font-bold">/${node.maxLv}</span>
+          <span class="text-[#F5EC72] text-[13px] font-black">Lv.${info.lv}</span>
+          <span class="text-[#B8B09C] text-[10px] font-bold">/${node.maxLv}</span>
         `;
-        lockBadge.style.display = 'none';
-      } else if (info.unlocked) {
-        cardEl.classList.add('border-[#7A6355]', 'shadow-[0_4px_0_#3E332D]');
-        iconColor = '#C4B5A7';
-        levelLabel.innerHTML = `
-          <span class="text-[#D8CCC0] text-[13px] font-black">Lv.${info.lv}</span>
-          <span class="text-[#7C6F64] text-[10px] font-bold">/${node.maxLv}</span>
-        `;
-        lockBadge.style.display = 'none';
       } else {
-        cardEl.classList.add('border-[#3C3530]', 'cozy-node-locked');
-        iconColor = '#6B6058';
-        levelLabel.innerHTML = `<span class="text-[#6B6058] text-[11px] font-bold">Lv.0/${node.maxLv}</span>`;
-        lockBadge.style.display = 'flex';
+        levelLabel.innerHTML = `
+          <span class="text-[#F07A7A] text-[13px] font-black">Lv.${info.lv}</span>
+          <span class="text-[#9E8B8B] text-[10px] font-bold">/${node.maxLv}</span>
+        `;
       }
-
-      iconHolder.innerHTML = getNodeIconSvg(node.icon, iconColor);
     });
 
     if (hoveredNodeId && nodeMap.has(hoveredNodeId)) {
@@ -703,7 +613,7 @@
     // 3. Double-click empty canvas to smoothly re-center on Core Node 1
     const onDblClick = (e) => {
       if (e.target.closest('[data-node-id]') || e.target.closest('[data-upgrade-help]')) return;
-      centerOnCore(true);
+      centerView(true);
     };
 
     // 4. Touch pan on empty space
@@ -743,7 +653,7 @@
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.code === 'Space' || e.key === 'r' || e.key === 'R') {
         e.preventDefault();
-        centerOnCore(true);
+        centerView(true);
       }
     };
 
@@ -788,7 +698,7 @@
     if (typeof ResizeObserver !== 'undefined') {
       resizeObserver = new ResizeObserver(() => {
         if (!hasCentered) {
-          centerOnCore(false);
+          centerView(false);
         }
       });
       resizeObserver.observe(viewportEl);
@@ -891,6 +801,29 @@
                   <span><strong class="text-[#2C2523] font-black">단축 팁</strong>: 빈 공간 더블클릭 시 중앙 코어로 시점이 정렬됩니다.</span>
                 </li>
               </ul>
+
+              <!-- Compact 4-Color Node Frame Legend (PDF Revision Item 3) -->
+              <div class="mt-3 pt-2.5 border-t-2 border-[#D7C7B2]">
+                <div class="text-[11px] font-black text-[#2C2523] mb-2">노드 테두리 상태</div>
+                <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold text-[#4A3F3A]">
+                  <div class="flex items-center gap-1.5 bg-[#F5EFE6]/85 border border-[#D8C8B4] rounded-lg px-2 py-1">
+                    <span class="w-4 h-4 rounded-[5px] bg-[#000000] border-[2.5px] border-[#E35656] shrink-0"></span>
+                    <span class="truncate"><strong class="text-[#B83232]">빨강</strong> 재화 부족</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 bg-[#F5EFE6]/85 border border-[#D8C8B4] rounded-lg px-2 py-1">
+                    <span class="w-4 h-4 rounded-[5px] bg-[#000000] border-[2.5px] border-[#D4D4D4] shrink-0"></span>
+                    <span class="truncate"><strong class="text-[#6B6560]">회색</strong> 미해금</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 bg-[#F5EFE6]/85 border border-[#D8C8B4] rounded-lg px-2 py-1">
+                    <span class="w-4 h-4 rounded-[5px] bg-[#000000] border-[2.5px] border-[#EDE354] shrink-0"></span>
+                    <span class="truncate"><strong class="text-[#8E7F0B]">노랑</strong> 구매 가능</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 bg-[#F5EFE6]/85 border border-[#D8C8B4] rounded-lg px-2 py-1">
+                    <span class="w-4 h-4 rounded-[5px] bg-[#000000] border-[2.5px] border-[#56B4E9] shrink-0"></span>
+                    <span class="truncate"><strong class="text-[#2277A8]">하늘색</strong> 최대 강화</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -924,13 +857,13 @@
     buildTreeDom();
     setupInteractions();
     render();
-    centerOnCore(false);
+    centerView(false);
   }
 
   function onShow() {
     window.requestAnimationFrame(() => {
       if (!hasCentered) {
-        centerOnCore(false);
+        centerView(false);
       } else {
         applyTransform(false);
       }
@@ -941,6 +874,7 @@
   window.TopCreatorModules.upgrade = {
     mount,
     render,
-    onShow
+    onShow,
+    centerView
   };
 })();

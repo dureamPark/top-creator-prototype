@@ -89,38 +89,38 @@
 
       <!-- 우측: 3대 재화 바 + 메시지 아이콘 버튼 (+ 말풍선 메모창) + 설정 버튼 -->
       <div class="flex items-center gap-2.5 sm:gap-3 relative">
-        <!-- 3대 재화 바 -->
-        <div class="hidden md:flex items-center gap-2.5 bg-[#F0E7DB] px-3.5 py-1.5 rounded-2xl border border-cozy-cardBorder">
+        <!-- 3대 재화 바 (공식 프로젝트 아이콘 3종 반영 - 디테일 수정 6번) -->
+        <div class="hidden md:flex items-center gap-3 bg-[#F3EADF] px-4 py-1.5 rounded-2xl border border-[#DFD1BF] shadow-2xs">
           <!-- 구독자 -->
-          <div class="flex items-center gap-2 px-1.5 border-r border-[#DECFC0]">
-            <div class="w-6 h-6 rounded-lg bg-[#4A90E2] text-white flex items-center justify-center text-[11px] shadow-2xs">
-              <i class="fa-solid fa-users"></i>
+          <div class="flex items-center gap-2.5 pr-3 border-r border-[#DECFC0]">
+            <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+              <img src="assets/icons/icon_subscribers.png" alt="구독자" class="w-full h-full object-contain" />
             </div>
             <div class="flex flex-col leading-none">
-              <span class="text-[9px] text-cozy-textSub font-bold">구독자</span>
-              <span class="text-xs font-black text-cozy-textMain mt-0.5" id="gnb-subscribers">1,248,500명</span>
+              <span class="text-[9px] text-cozy-textSub font-bold tracking-tight">구독자</span>
+              <span class="text-xs font-black text-cozy-textMain mt-0.5 tabular-nums" id="gnb-subscribers">1,248,500명</span>
             </div>
           </div>
 
           <!-- 수익 (Gold) -->
-          <div class="flex items-center gap-2 px-1.5 border-r border-[#DECFC0]">
-            <div class="w-6 h-6 rounded-lg bg-[#E9C46A] text-amber-950 flex items-center justify-center text-[11px] shadow-2xs">
-              <i class="fa-solid fa-coins"></i>
+          <div class="flex items-center gap-2.5 pr-3 border-r border-[#DECFC0]">
+            <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+              <img src="assets/icons/icon_gold.png" alt="수익" class="w-full h-full object-contain" />
             </div>
             <div class="flex flex-col leading-none">
-              <span class="text-[9px] text-cozy-textSub font-bold">수익 (Gold)</span>
-              <span class="text-xs font-black text-amber-900 mt-0.5" id="gnb-gold">25,840,000 G</span>
+              <span class="text-[9px] text-cozy-textSub font-bold tracking-tight">수익 (Gold)</span>
+              <span class="text-xs font-black text-[#4B5A3C] mt-0.5 tabular-nums" id="gnb-gold">25,840,000 G</span>
             </div>
           </div>
 
           <!-- 스튜디오 MCP -->
-          <div class="flex items-center gap-2 px-1.5">
-            <div class="w-6 h-6 rounded-lg bg-[#588157] text-white flex items-center justify-center text-[11px] shadow-2xs">
-              <i class="fa-solid fa-bolt-lightning"></i>
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+              <img src="assets/icons/icon_mcp.png" alt="스튜디오 MCP" class="w-full h-full object-contain" />
             </div>
             <div class="flex flex-col leading-none">
-              <span class="text-[9px] text-cozy-textSub font-bold">스튜디오 MCP</span>
-              <span class="text-xs font-black text-[#3E5C3E] mt-0.5" id="gnb-mcp">9,420 P</span>
+              <span class="text-[9px] text-cozy-textSub font-bold tracking-tight">스튜디오 MCP</span>
+              <span class="text-xs font-black text-[#26734D] mt-0.5 tabular-nums" id="gnb-mcp">9,420 P</span>
             </div>
           </div>
         </div>

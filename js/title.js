@@ -17,24 +17,32 @@
     return window.TopCreatorState;
   }
 
-  function isInsideChannelScreen() {
+  function getCurrentScreenName() {
     if (window.TopCreatorApp) {
       if (typeof window.TopCreatorApp.getCurrentScreen === 'function') {
-        return window.TopCreatorApp.getCurrentScreen() !== 'title';
+        return window.TopCreatorApp.getCurrentScreen();
       }
       if (typeof window.TopCreatorApp.currentScreen === 'string') {
-        return window.TopCreatorApp.currentScreen !== 'title';
+        return window.TopCreatorApp.currentScreen;
       }
     }
-    const titleScreen = document.getElementById('screen-title');
-    if (titleScreen) {
-      return !titleScreen.classList.contains('is-active');
+    const ingameScreen = document.getElementById('screen-ingame');
+    if (ingameScreen && ingameScreen.classList.contains('is-active')) {
+      return 'ingame';
     }
     const channelScreen = document.getElementById('screen-channel');
-    if (channelScreen) {
-      return channelScreen.classList.contains('is-active');
+    if (channelScreen && channelScreen.classList.contains('is-active')) {
+      return 'channel';
     }
-    return false;
+    return 'title';
+  }
+
+  function isInsideChannelScreen() {
+    return getCurrentScreenName() === 'channel';
+  }
+
+  function isInsideInGameScreen() {
+    return getCurrentScreenName() === 'ingame';
   }
 
   function navigateToChannel(tab) {
@@ -80,21 +88,27 @@
     }
   }
 
+  function isSettingsOpen() {
+    return Boolean(settingsModalEl && !settingsModalEl.classList.contains('hidden'));
+  }
+
   function bindGlobalEscape() {
     if (globalKeyBound) return;
     globalKeyBound = true;
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      if (settingsModalEl && !settingsModalEl.classList.contains('hidden')) {
+      if (isSettingsOpen()) {
+        e.stopImmediatePropagation();
         closeSettings();
       } else if (resetModalEl && !resetModalEl.classList.contains('hidden')) {
+        e.stopImmediatePropagation();
         closeResetModal();
       }
     });
   }
 
   // --------------------------------------------------------------------------
-  // Reusable Settings Modal (mounted once on document.body)
+  // Reusable Settings Modal (PDF Revision Item 8: Cozy 2-Column Layout)
   // --------------------------------------------------------------------------
   function ensureSettingsModal() {
     if (settingsModalEl && document.body.contains(settingsModalEl)) {
@@ -109,84 +123,80 @@
 
     const modal = document.createElement('div');
     modal.id = 'cozy-settings-modal';
-    modal.className = 'hidden fixed inset-0 z-[240] bg-[#2C2523]/45 backdrop-blur-[2px] flex items-center justify-center p-4';
+    modal.className = 'hidden fixed inset-0 z-[260] bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4';
     modal.innerHTML = `
-      <div class="bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl shadow-2xl w-[min(440px,94vw)] overflow-hidden" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
-        <div class="bg-[#FAF4EC] border-b-2 border-[#E2D4C3] px-6 py-4 flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <span class="w-8 h-8 rounded-xl bg-[#E76F51]/15 text-[#E76F51] flex items-center justify-center">
-              <i class="fa-solid fa-gear text-sm"></i>
-            </span>
-            <h2 id="settings-modal-title" class="text-base font-black text-[#2C2523] tracking-tight">환경 설정</h2>
-          </div>
-          <button type="button" id="settings-close-x" aria-label="설정 닫기" class="w-8 h-8 rounded-xl bg-[#EFE6D9] hover:bg-[#E2D4C3] text-[#7C6F64] hover:text-[#2C2523] flex items-center justify-center transition cursor-pointer">
-            <i class="fa-solid fa-xmark text-sm"></i>
-          </button>
+      <div class="cozy-setting-panel w-full max-w-[460px] p-5 relative" role="dialog" aria-modal="true" aria-labelledby="settings-modal-title">
+        <!-- Top Header Row: Centered '설정' Pill + Top-Right Coral '✕' Button -->
+        <div class="h-9 flex items-center justify-center">
+          <h2 id="settings-modal-title" class="cozy-setting-label-pill px-10 py-1.5 text-sm font-black tracking-tight">설정</h2>
         </div>
+        <button type="button" id="settings-close-x" aria-label="설정 닫기" class="cozy-btn-coral w-9 h-9 rounded-lg flex items-center justify-center text-[#2C2523] font-black text-base cursor-pointer absolute right-5 top-5">
+          ✕
+        </button>
 
-        <div class="p-6 space-y-5">
-          <!-- BGM Volume -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <label for="settings-bgm-slider" class="text-xs font-extrabold text-[#2C2523] flex items-center gap-2">
-                <i class="fa-solid fa-music text-[#E76F51] w-4 text-center"></i>
-                <span>BGM 볼륨</span>
-              </label>
-              <span id="settings-bgm-value" class="text-xs font-black text-[#7C6F64] bg-[#FAF4EC] border border-[#E2D4C3] px-2 py-0.5 rounded-lg min-w-[46px] text-center">70%</span>
-            </div>
-            <input id="settings-bgm-slider" type="range" min="0" max="100" value="70" class="cozy-slider w-full" />
+        <!-- 6 Exact Rows in Clean 2-Column Cozy Grid -->
+        <div class="space-y-3 mt-5">
+          <!-- 1. 디스플레이 설정 -->
+          <div class="grid grid-cols-[138px_1fr] sm:grid-cols-[152px_1fr] items-center gap-3">
+            <label for="setting-display-mode" class="cozy-setting-label-pill py-2 px-2 text-center text-xs font-black">디스플레이 설정</label>
+            <select id="setting-display-mode" class="cozy-setting-control-box w-full py-2 px-3 text-xs font-black text-center cursor-pointer outline-none">
+              <option value="windowed">창모드</option>
+              <option value="fullscreen">전체화면</option>
+            </select>
           </div>
 
-          <!-- SFX Volume -->
-          <div class="space-y-2">
-            <div class="flex items-center justify-between">
-              <label for="settings-sfx-slider" class="text-xs font-extrabold text-[#2C2523] flex items-center gap-2">
-                <i class="fa-solid fa-volume-high text-[#E9C46A] w-4 text-center"></i>
-                <span>SFX 볼륨</span>
-              </label>
-              <span id="settings-sfx-value" class="text-xs font-black text-[#7C6F64] bg-[#FAF4EC] border border-[#E2D4C3] px-2 py-0.5 rounded-lg min-w-[46px] text-center">85%</span>
-            </div>
-            <input id="settings-sfx-slider" type="range" min="0" max="100" value="85" class="cozy-slider w-full" />
+          <!-- 2. 해상도 -->
+          <div class="grid grid-cols-[138px_1fr] sm:grid-cols-[152px_1fr] items-center gap-3">
+            <label for="setting-resolution" class="cozy-setting-label-pill py-2 px-2 text-center text-xs font-black">해상도</label>
+            <select id="setting-resolution" class="cozy-setting-control-box w-full py-2 px-3 text-xs font-black text-center cursor-pointer outline-none">
+              <option value="1920x1080">1920x1080</option>
+              <option value="1600x900">1600x900</option>
+              <option value="1280x720">1280x720</option>
+              <option value="4X3">4X3</option>
+            </select>
           </div>
 
-          <!-- Display Mode & Language -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
-            <div class="space-y-1.5">
-              <label for="settings-display-mode" class="text-xs font-extrabold text-[#2C2523] flex items-center gap-1.5">
-                <i class="fa-solid fa-display text-[#7C6F64] text-[11px]"></i>
-                <span>화면 모드</span>
-              </label>
-              <select id="settings-display-mode" class="w-full bg-[#FAF4EC] border-2 border-[#E2D4C3] focus:border-[#E76F51] rounded-xl px-3 py-2 text-xs font-extrabold text-[#2C2523] outline-none cursor-pointer transition">
-                <option value="windowed">창 모드</option>
-                <option value="fullscreen">전체 화면</option>
-              </select>
-            </div>
+          <!-- 3. 언어 -->
+          <div class="grid grid-cols-[138px_1fr] sm:grid-cols-[152px_1fr] items-center gap-3">
+            <label for="setting-language" class="cozy-setting-label-pill py-2 px-2 text-center text-xs font-black">언어</label>
+            <select id="setting-language" class="cozy-setting-control-box w-full py-2 px-3 text-xs font-black text-center cursor-pointer outline-none">
+              <option value="ko">한국어</option>
+              <option value="en">English</option>
+            </select>
+          </div>
 
-            <div class="space-y-1.5">
-              <label for="settings-language" class="text-xs font-extrabold text-[#2C2523] flex items-center gap-1.5">
-                <i class="fa-solid fa-globe text-[#7C6F64] text-[11px]"></i>
-                <span>언어</span>
-              </label>
-              <select id="settings-language" class="w-full bg-[#FAF4EC] border-2 border-[#E2D4C3] focus:border-[#E76F51] rounded-xl px-3 py-2 text-xs font-extrabold text-[#2C2523] outline-none cursor-pointer transition">
-                <option value="ko">한국어</option>
-                <option value="en">English</option>
-              </select>
+          <!-- 4. 전체 볼륨 -->
+          <div class="grid grid-cols-[138px_1fr] sm:grid-cols-[152px_1fr] items-center gap-3">
+            <label for="setting-master-vol" class="cozy-setting-label-pill py-2 px-2 text-center text-xs font-black">전체 볼륨</label>
+            <div class="flex items-center gap-2.5 px-1">
+              <input id="setting-master-vol" type="range" min="0" max="100" value="80" class="cozy-slider-warm w-full" />
+              <span id="setting-master-vol-val" class="text-[11px] font-black text-[#5C5046] tabular-nums w-9 text-right shrink-0">80%</span>
             </div>
           </div>
 
-          <!-- Return to Main Title (Channel Screen Only) -->
-          <div id="settings-return-title-wrap" class="hidden pt-2 border-t border-[#EFE6D9]">
-            <button type="button" id="settings-return-title-btn" class="cozy-btn-normal w-full py-2.5 rounded-xl font-extrabold text-xs text-[#2C2523] flex items-center justify-center gap-2 cursor-pointer">
-              <i class="fa-solid fa-house text-xs"></i>
-              <span>메인 타이틀로 돌아가기</span>
-            </button>
+          <!-- 5. 음악 -->
+          <div class="grid grid-cols-[138px_1fr] sm:grid-cols-[152px_1fr] items-center gap-3">
+            <label for="setting-bgm-vol" class="cozy-setting-label-pill py-2 px-2 text-center text-xs font-black">음악</label>
+            <div class="flex items-center gap-2.5 px-1">
+              <input id="setting-bgm-vol" type="range" min="0" max="100" value="70" class="cozy-slider-warm w-full" />
+              <span id="setting-bgm-vol-val" class="text-[11px] font-black text-[#5C5046] tabular-nums w-9 text-right shrink-0">70%</span>
+            </div>
+          </div>
+
+          <!-- 6. 효과음 -->
+          <div class="grid grid-cols-[138px_1fr] sm:grid-cols-[152px_1fr] items-center gap-3">
+            <label for="setting-sfx-vol" class="cozy-setting-label-pill py-2 px-2 text-center text-xs font-black">효과음</label>
+            <div class="flex items-center gap-2.5 px-1">
+              <input id="setting-sfx-vol" type="range" min="0" max="100" value="85" class="cozy-slider-warm w-full" />
+              <span id="setting-sfx-vol-val" class="text-[11px] font-black text-[#5C5046] tabular-nums w-9 text-right shrink-0">85%</span>
+            </div>
           </div>
         </div>
 
-        <div class="px-6 pb-6 pt-1">
-          <button type="button" id="settings-save-btn" class="cozy-btn-coral w-full py-3 rounded-xl font-black text-sm text-white flex items-center justify-center gap-2 cursor-pointer">
-            <i class="fa-solid fa-check text-xs"></i>
-            <span>저장 및 닫기</span>
+        <!-- Channel Studio Only: Return to Main Title -->
+        <div id="settings-return-title-wrap" class="hidden mt-5 pt-4 border-t border-[#D5C6B3]">
+          <button type="button" id="settings-return-title-btn" class="cozy-btn-normal w-full py-2.5 rounded-xl font-black text-xs text-[#2C2523] flex items-center justify-center gap-2 cursor-pointer">
+            <span>메인 타이틀로 돌아가기</span>
           </button>
         </div>
       </div>
@@ -195,28 +205,69 @@
     document.body.appendChild(modal);
     settingsModalEl = modal;
 
-    const bgmSlider = modal.querySelector('#settings-bgm-slider');
-    const bgmVal = modal.querySelector('#settings-bgm-value');
-    const sfxSlider = modal.querySelector('#settings-sfx-slider');
-    const sfxVal = modal.querySelector('#settings-sfx-value');
-    const displaySelect = modal.querySelector('#settings-display-mode');
-    const langSelect = modal.querySelector('#settings-language');
+    const displaySelect = modal.querySelector('#setting-display-mode');
+    const resolutionSelect = modal.querySelector('#setting-resolution');
+    const langSelect = modal.querySelector('#setting-language');
+    const masterSlider = modal.querySelector('#setting-master-vol');
+    const masterVal = modal.querySelector('#setting-master-vol-val');
+    const bgmSlider = modal.querySelector('#setting-bgm-vol');
+    const bgmVal = modal.querySelector('#setting-bgm-vol-val');
+    const sfxSlider = modal.querySelector('#setting-sfx-vol');
+    const sfxVal = modal.querySelector('#setting-sfx-vol-val');
     const closeXBtn = modal.querySelector('#settings-close-x');
-    const saveBtn = modal.querySelector('#settings-save-btn');
     const returnTitleBtn = modal.querySelector('#settings-return-title-btn');
 
-    bgmSlider.addEventListener('input', () => {
-      bgmVal.textContent = `${bgmSlider.value}%`;
+    function updateSetting(key, value, shouldEmit) {
+      const api = getStateApi();
+      if (!api || !api.state || !api.state.settings) return;
+      api.state.settings[key] = value;
+      api.save();
+      if (shouldEmit) {
+        api.emit('settings', api.state.settings);
+      }
+    }
+
+    displaySelect.addEventListener('change', () => {
+      const mode = displaySelect.value;
+      updateSetting('displayMode', mode, true);
+      applyDisplayMode(mode);
     });
 
-    sfxSlider.addEventListener('input', () => {
-      sfxVal.textContent = `${sfxSlider.value}%`;
+    resolutionSelect.addEventListener('change', () => {
+      updateSetting('resolution', resolutionSelect.value, true);
     });
 
-    closeXBtn.addEventListener('click', closeSettings);
+    langSelect.addEventListener('change', () => {
+      updateSetting('language', langSelect.value, true);
+    });
+
+    function bindVolumeSlider(slider, readoutEl, stateKey) {
+      slider.addEventListener('input', () => {
+        const val = Number(slider.value);
+        readoutEl.textContent = `${val}%`;
+        updateSetting(stateKey, val, false);
+      });
+      slider.addEventListener('change', () => {
+        const val = Number(slider.value);
+        readoutEl.textContent = `${val}%`;
+        updateSetting(stateKey, val, true);
+      });
+    }
+
+    bindVolumeSlider(masterSlider, masterVal, 'masterVolume');
+    bindVolumeSlider(bgmSlider, bgmVal, 'bgmVolume');
+    bindVolumeSlider(sfxSlider, sfxVal, 'sfxVolume');
+
+    closeXBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeSettings();
+    });
 
     modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeSettings();
+      if (e.target === modal) {
+        e.stopPropagation();
+        closeSettings();
+      }
     });
 
     returnTitleBtn.addEventListener('click', () => {
@@ -227,22 +278,6 @@
       if (api) api.showToast('메인 타이틀 화면으로 이동했습니다.');
     });
 
-    saveBtn.addEventListener('click', () => {
-      const api = getStateApi();
-      if (api && api.state && api.state.settings) {
-        api.state.settings.bgmVolume = Number(bgmSlider.value);
-        api.state.settings.sfxVolume = Number(sfxSlider.value);
-        api.state.settings.displayMode = displaySelect.value;
-        api.state.settings.language = langSelect.value;
-        api.save();
-        api.emit('settings', api.state.settings);
-        api.emit('change', 'settings');
-        applyDisplayMode(displaySelect.value);
-        api.showToast('환경 설정이 저장되었습니다.', 'teal');
-      }
-      closeSettings();
-    });
-
     bindGlobalEscape();
     return settingsModalEl;
   }
@@ -251,30 +286,46 @@
     const modal = ensureSettingsModal();
     const api = getStateApi();
     const s = (api && api.state && api.state.settings) || {
-      bgmVolume: 70,
-      sfxVolume: 85,
       displayMode: 'windowed',
-      language: 'ko'
+      resolution: '1920x1080',
+      language: 'ko',
+      masterVolume: 80,
+      bgmVolume: 70,
+      sfxVolume: 85
     };
 
-    const bgmSlider = modal.querySelector('#settings-bgm-slider');
-    const bgmVal = modal.querySelector('#settings-bgm-value');
-    const sfxSlider = modal.querySelector('#settings-sfx-slider');
-    const sfxVal = modal.querySelector('#settings-sfx-value');
-    const displaySelect = modal.querySelector('#settings-display-mode');
-    const langSelect = modal.querySelector('#settings-language');
+    const displaySelect = modal.querySelector('#setting-display-mode');
+    const resolutionSelect = modal.querySelector('#setting-resolution');
+    const langSelect = modal.querySelector('#setting-language');
+    const masterSlider = modal.querySelector('#setting-master-vol');
+    const masterVal = modal.querySelector('#setting-master-vol-val');
+    const bgmSlider = modal.querySelector('#setting-bgm-vol');
+    const bgmVal = modal.querySelector('#setting-bgm-vol-val');
+    const sfxSlider = modal.querySelector('#setting-sfx-vol');
+    const sfxVal = modal.querySelector('#setting-sfx-vol-val');
     const returnWrap = modal.querySelector('#settings-return-title-wrap');
 
-    bgmSlider.value = String(s.bgmVolume ?? 70);
-    bgmVal.textContent = `${bgmSlider.value}%`;
-    sfxSlider.value = String(s.sfxVolume ?? 85);
-    sfxVal.textContent = `${sfxSlider.value}%`;
-    displaySelect.value = s.displayMode || 'windowed';
-    langSelect.value = s.language || 'ko';
+    displaySelect.value = s.displayMode === 'fullscreen' ? 'fullscreen' : 'windowed';
+    const validResolutions = ['1920x1080', '1600x900', '1280x720', '4X3'];
+    resolutionSelect.value = validResolutions.includes(s.resolution) ? s.resolution : '1920x1080';
+    langSelect.value = s.language === 'en' ? 'en' : 'ko';
 
-    const showReturn = options && typeof options.showReturnToTitle === 'boolean'
+    const masterNum = Number.isFinite(Number(s.masterVolume)) ? Number(s.masterVolume) : 80;
+    const bgmNum = Number.isFinite(Number(s.bgmVolume)) ? Number(s.bgmVolume) : 70;
+    const sfxNum = Number.isFinite(Number(s.sfxVolume)) ? Number(s.sfxVolume) : 85;
+
+    masterSlider.value = String(masterNum);
+    masterVal.textContent = `${masterNum}%`;
+    bgmSlider.value = String(bgmNum);
+    bgmVal.textContent = `${bgmNum}%`;
+    sfxSlider.value = String(sfxNum);
+    sfxVal.textContent = `${sfxNum}%`;
+
+    const fromInGame = Boolean(options && options.fromInGame) || isInsideInGameScreen();
+    const wantsReturn = options && typeof options.showReturnToTitle === 'boolean'
       ? options.showReturnToTitle
       : isInsideChannelScreen();
+    const showReturn = wantsReturn && !fromInGame;
     returnWrap.classList.toggle('hidden', !showReturn);
 
     modal.classList.remove('hidden');
@@ -469,6 +520,7 @@
     refresh,
     openSettings,
     closeSettings,
+    isSettingsOpen,
     openResetModal,
     closeResetModal
   };

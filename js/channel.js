@@ -677,7 +677,7 @@
           </span>
         </div>
 
-        <div class="w-full lg:w-[54%] space-y-3">
+        <div class="w-full lg:w-[54%] space-y-2.5">
           <div>
             <span class="inline-flex items-center gap-1.5 bg-[#FBF0D4] border border-[#E9C46A] text-[#8A6116] text-[11px] font-black px-3 py-1 rounded-full">
               <i class="fa-solid fa-crown text-[10px] text-[#D59A2B]"></i>
@@ -689,37 +689,37 @@
             ${escapeHtml(featured.featuredTitle || ('【Session ' + featured.session + '】 영상 제목'))}
           </h2>
 
-          <div class="space-y-2.5 pt-1">
-            <div class="flex items-center gap-2.5 text-sm font-bold text-[#7C6F64]">
-              <span class="w-7 h-7 rounded-lg bg-[#FAF4EC] border border-[#E2D4C3] flex items-center justify-center shrink-0">
-                <i class="fa-solid fa-eye text-xs text-[#4A90E2]"></i>
+          <div class="space-y-1.5 pt-0.5 max-w-[320px]">
+            <div class="flex items-center gap-3 px-2.5 py-1 rounded-xl bg-[#FDF9F3] border border-[#EDE2D3]">
+              <span class="w-8 h-8 rounded-xl bg-[#FAF4EC] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+                <img src="assets/icons/icon_view.png" alt="조회수" class="w-5 h-5 object-contain" />
               </span>
-              <span>조회수</span>
-              <span class="font-black text-[#2C2523]">${api.formatCompact(featured.views)}</span>
+              <span class="text-xs font-bold text-[#7C6F64] min-w-[44px]">조회수</span>
+              <span class="text-sm font-black text-[#2C2523] tabular-nums">${api.formatCompact(featured.views)}</span>
             </div>
 
-            <div class="flex items-center gap-2.5 text-sm font-bold text-[#7C6F64]">
-              <span class="w-7 h-7 rounded-lg bg-[#FAF4EC] border border-[#E2D4C3] flex items-center justify-center shrink-0">
-                <i class="fa-solid fa-thumbs-up text-xs text-[#4A90E2]"></i>
+            <div class="flex items-center gap-3 px-2.5 py-1 rounded-xl bg-[#FDF9F3] border border-[#EDE2D3]">
+              <span class="w-8 h-8 rounded-xl bg-[#FAF4EC] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+                <img src="assets/icons/icon_like.png" alt="좋아요" class="w-5 h-5 object-contain" />
               </span>
-              <span>좋아요</span>
-              <span class="font-black text-[#2C2523]">${api.formatCompact(featured.likes)}</span>
+              <span class="text-xs font-bold text-[#7C6F64] min-w-[44px]">좋아요</span>
+              <span class="text-sm font-black text-[#2C2523] tabular-nums">${api.formatCompact(featured.likes)}</span>
             </div>
 
-            <div class="flex items-center gap-2.5 text-sm font-bold text-[#7C6F64]">
-              <span class="w-7 h-7 rounded-lg bg-[#FAF4EC] border border-[#E2D4C3] flex items-center justify-center shrink-0">
-                <i class="fa-solid fa-user-plus text-xs text-[#588157]"></i>
+            <div class="flex items-center gap-3 px-2.5 py-1 rounded-xl bg-[#FDF9F3] border border-[#EDE2D3]">
+              <span class="w-8 h-8 rounded-xl bg-[#FAF4EC] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+                <img src="assets/icons/icon_subscribers.png" alt="구독" class="w-5 h-5 object-contain" />
               </span>
-              <span>구독</span>
-              <span class="font-black text-[#2C2523]">${api.formatCompact(featured.subs)}</span>
+              <span class="text-xs font-bold text-[#7C6F64] min-w-[44px]">구독</span>
+              <span class="text-sm font-black text-[#2C2523] tabular-nums">${api.formatCompact(featured.subs)}</span>
             </div>
 
-            <div class="flex items-center gap-2.5 text-sm font-bold text-[#7C6F64]">
-              <span class="w-7 h-7 rounded-lg bg-[#FAF4EC] border border-[#E2D4C3] flex items-center justify-center shrink-0">
-                <i class="fa-solid fa-comment-dots text-xs text-[#E76F51]"></i>
+            <div class="flex items-center gap-3 px-2.5 py-1 rounded-xl bg-[#FDF9F3] border border-[#EDE2D3]">
+              <span class="w-8 h-8 rounded-xl bg-[#FAF4EC] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+                <img src="assets/icons/icon_comment.png" alt="댓글" class="w-5 h-5 object-contain" />
               </span>
-              <span>댓글</span>
-              <span class="font-black text-[#2C2523]">${api.formatCompact(featured.comments)}</span>
+              <span class="text-xs font-bold text-[#7C6F64] min-w-[44px]">댓글</span>
+              <span class="text-sm font-black text-[#2C2523] tabular-nums">${api.formatCompact(featured.comments)}</span>
             </div>
           </div>
         </div>

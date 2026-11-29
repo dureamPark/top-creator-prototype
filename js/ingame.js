@@ -1,9 +1,10 @@
 // ============================================================================
 // Top Creator - In-Game Session Screen (Crown-Jewel Interactive Canvas Module)
-// Progressive World Map Zoom-Out (Session 1 South Korea -> Session 20 Global),
-// Cozy Animated Viewer Sprites, Auto+Click Attack Aura, Organic Day-to-Night
-// Brightness Progression (NO timer UI), Minimal Non-Intrusive Bottom-Left HUD,
-// and Cozy Session Result Overlay -> Return to Channel Studio.
+// 1) Korea-Centered Radial World Map Zoom-Out with Seamless Horizontal Tiling
+// 2) Real Curved Earth Day-to-Night Solar Terminator Shadow (East -> West)
+// 3) All 5 Sub-Attacks: SuperChat Bomb, Collab Creator, Share Chain,
+//    Guest Blackhole Vortex, and Sequential HYPE! Mega Laser
+// 4) Cozy ESC Pause Menu (PDF Page 5 Right Mockup) & Minimal Bottom-Left HUD
 // ============================================================================
 (function () {
   'use strict';
@@ -11,9 +12,10 @@
   window.TopCreatorModules = window.TopCreatorModules || {};
 
   // --------------------------------------------------------------------------
-  // Sprite Manifest (Exact pixel dimensions verified against assets/viewers/)
+  // Sprite & Sub-Attack Icon Manifest
   // --------------------------------------------------------------------------
-  const MAP_SRC = 'assets/world_map_cozy.png';
+  const FALLBACK_MAP_SRC = 'assets/world_map_cozy.png';
+
   const SPRITE_SPECS = {
     // 4-frame horizontal sprite sheets (1024x341 -> 256x341 per frame)
     bed:            { src: 'assets/viewers/bed.png',            frames: 4, fw: 256, fh: 341, fps: 2.6, mobile: false, defaultFacing: 1,  scaleBoost: 1.08 },
@@ -29,25 +31,69 @@
     beanbag_green:  { src: 'assets/viewers/beanbag_green.png',  frames: 1, fw: 256, fh: 256, fps: 0,   mobile: false, defaultFacing: 1,  scaleBoost: 0.98 }
   };
 
+  const SUB_ICON_SRCS = {
+    bomb: 'assets/upgrade_icons/bomb_unlock.png',
+    collab: 'assets/upgrade_icons/collab_unlock.png',
+    blackhole: 'assets/upgrade_icons/blackhole_unlock.png',
+    chain: 'assets/upgrade_icons/chain_unlock.png',
+    laser: 'assets/upgrade_icons/laser_unlock.png'
+  };
+
   const NORMAL_SPRITES = ['bed', 'armchair', 'desk_chair', 'sofa_red', 'beanbag_purple', 'beanbag_green'];
   const COZY_CONFETTI = ['#E76F51', '#E9C46A', '#63A389', '#4A90E2', '#F4A261', '#FFFCF8'];
+
+  // Deterministic warm night-side starlight / city-light sparkles
+  const NIGHT_SPARKLES = Array.from({ length: 58 }, (_, i) => {
+    const s1 = Math.sin(i * 127.1 + 311.7) * 43758.5453;
+    const s2 = Math.sin(i * 269.5 + 183.3) * 43758.5453;
+    const s3 = Math.sin(i * 419.2 + 97.1) * 43758.5453;
+    const rx = s1 - Math.floor(s1);
+    const ry = s2 - Math.floor(s2);
+    const sz = s3 - Math.floor(s3);
+    return {
+      rx: 0.03 + rx * 0.94,
+      ry: 0.04 + ry * 0.92,
+      radius: 1.2 + sz * 1.9,
+      phase: (i * 1.73) % (Math.PI * 2),
+      speed: 1.6 + (i % 7) * 0.42,
+      isCross: i % 4 === 0,
+      color: i % 5 === 0 ? '#FFE6A3' : (i % 3 === 0 ? '#F9C784' : '#FFF7DC')
+    };
+  });
 
   // Shared preloaded images
   let worldMapImg = null;
   const spriteImages = {};
+  const subIcons = {};
   let assetsInitialized = false;
 
   function preloadAssets() {
     if (assetsInitialized) return;
     assetsInitialized = true;
 
+    const mapApi = window.TopCreatorMapData;
+    const primaryMapSrc = (mapApi && mapApi.mapAsset) || 'assets/world_map_korea_center.png';
+
     worldMapImg = new Image();
-    worldMapImg.src = MAP_SRC;
+    let triedFallback = false;
+    worldMapImg.onerror = () => {
+      if (!triedFallback && worldMapImg.src.indexOf(FALLBACK_MAP_SRC) === -1) {
+        triedFallback = true;
+        worldMapImg.src = FALLBACK_MAP_SRC;
+      }
+    };
+    worldMapImg.src = primaryMapSrc;
 
     Object.keys(SPRITE_SPECS).forEach((key) => {
       const img = new Image();
       img.src = SPRITE_SPECS[key].src;
       spriteImages[key] = img;
+    });
+
+    Object.keys(SUB_ICON_SRCS).forEach((key) => {
+      const img = new Image();
+      img.src = SUB_ICON_SRCS[key];
+      subIcons[key] = img;
     });
   }
 
@@ -75,6 +121,10 @@
   let canvasH = 720;
   let dpr = 1;
 
+  // ESC coordination guards (prevents closing Settings Modal from unpausing game)
+  let settingsWasOpenOnEsc = false;
+  let escHandledThisTick = false;
+
   // Active session state
   let running = false;
   let paused = false;
@@ -88,11 +138,11 @@
   // Camera intro settle glide (0.65s ease-out from scale * 1.12 -> scale)
   const GLIDE_DURATION = 0.65;
   let sessionElapsed = 0;
-  let curCamScale = 8.2;
-  let curCamCx = 0.793;
+  let curCamScale = 8.4;
+  let curCamCx = 0.3597;
   let curCamCy = 0.406;
 
-  // Time (strictly represented via daylight -> night brightness, NEVER a timer UI)
+  // Time (strictly represented via Earth solar terminator shadow — ZERO timer UI)
   let maxDuration = 25;
   let remainingTime = 25;
   let totalRegenAdded = 0;
@@ -109,14 +159,42 @@
   let autoAttackTimer = 0;
   let clickCooldown = 0;
   let spawnTimer = 0;
-  let bombTimer = 2.8;
   let cursorPulse = 0;
 
   // Internal cozy fever momentum (visual aura only, zero HUD clutter)
   let feverCharge = 0;
   let feverTimeLeft = 0;
   let feverPowerBonus = 0;
-  let subAttackMult = 1;
+
+  // --------------------------------------------------------------------------
+  // 5 Sub-Attack Runtime State
+  // --------------------------------------------------------------------------
+  // 1. 폭탄형 (슈퍼챗)
+  let superchatBombs = [];
+  let bombSpawnTimer = 2.0;
+  let bombBursts = [];
+  let nextBombId = 1;
+
+  // 2. 합방형 (드론 대체: 다른 크리에이터 공격 공간)
+  let collabAgents = [];
+  let collabCooldownTimer = 3.0;
+
+  // 3. 체인(전이)형 (공유: 전환 충전 -> 다음 기본 공격 시 연쇄 튕김)
+  let chainGauge = 0;
+  let chainReady = false;
+  let chainArcs = [];
+
+  // 4. 설치 및 블랙홀형 (게스트 출현: 중앙 오브 -> 커서 접촉 시 흡인 + 범위 확장)
+  let blackholeState = {
+    cooldownTimer: 4.5,
+    orb: null,
+    active: null
+  };
+
+  // 5. 대형 광선형 (인기 급상승 동영상 HYPE!: 자동+전환 충전 -> 순차 발사)
+  let laserGauge = 0;
+  let laserQueueRemaining = 0;
+  let activeLaser = null;
 
   // Session counters
   let earned = {
@@ -146,8 +224,6 @@
   let ripples = [];
   let floatingTexts = [];
   let flyingOrbs = [];
-  let chainArcs = [];
-  let bombBursts = [];
 
   // --------------------------------------------------------------------------
   // Helpers
@@ -182,6 +258,35 @@
     return Math.floor(n).toLocaleString('ko-KR');
   }
 
+  function isSettingsModalCurrentlyOpen() {
+    if (window.TopCreatorModules?.title?.isSettingsOpen?.()) return true;
+    const modal = document.getElementById('cozy-settings-modal');
+    if (modal && !modal.classList.contains('hidden')) return true;
+    const resetModal = document.getElementById('cozy-reset-confirm-modal');
+    if (resetModal && !resetModal.classList.contains('hidden')) return true;
+    return false;
+  }
+
+  function getTerminatorProgress() {
+    if (maxDuration <= 0) return 1;
+    return clamp(1 - remainingTime / maxDuration, 0, 1);
+  }
+
+  function getTerminatorGeometry(progress) {
+    const p = clamp(progress, 0, 1);
+    const termX = canvasW * (1.22 - p * 1.50);
+    const bulgePx = Math.min(canvasW * 0.065, canvasH * 0.12);
+    const bandFront = canvasW * 0.13;
+    const bandBack = canvasW * 0.19;
+    return { termX, bulgePx, bandFront, bandBack };
+  }
+
+  function getTerminatorCurveX(y, geom) {
+    const midY = canvasH * 0.5 || 1;
+    const u = (y - midY) / midY;
+    return geom.termX + geom.bulgePx * u * u;
+  }
+
   // --------------------------------------------------------------------------
   // Aspect-Correct World Map Projection (Norm <-> Screen)
   // --------------------------------------------------------------------------
@@ -193,9 +298,8 @@
     const cx = cxOverride !== undefined ? cxOverride : curCamCx;
     const cy = cyOverride !== undefined ? cyOverride : curCamCy;
 
-    // Fit full 1920x1080 world map cleanly at Session 20 (scale = 1.0) without
-    // distortion or clipping continents; seamless #F5EFE6 ocean fills any extra margin.
-    // At early sessions (scale > 1), map fills 100% of viewport and centers Korea dead-center.
+    // Fit full 1920x1080 world map cleanly at Session 20 (scale = 1.0)
+    // while tiling horizontally keeps South Korea DEAD CENTER across Sessions 1..14!
     const baseScale = Math.min(canvasW / mapW, canvasH / mapH);
     const drawW = mapW * baseScale * sc;
     const drawH = mapH * baseScale * sc;
@@ -222,7 +326,6 @@
 
   function getViewerBaseSize() {
     const t = targetCam ? targetCam.t : 0;
-    // Cozy ~64px in Session 1 (South Korea), smoothly tightening to ~44px by Session 20 (Global)
     const responsiveScale = clamp(Math.min(canvasW / 1280, canvasH / 720), 0.78, 1.18);
     return Math.round(lerp(64, 44, t) * responsiveScale);
   }
@@ -233,7 +336,6 @@
   }
 
   function isInsideHudAvoidZone(sx, sy) {
-    // Keep spawns clear of the compact bottom-left HUD rectangle
     return sx < 192 && sy > canvasH - 186;
   }
 
@@ -248,7 +350,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // Viewer Spawning (Land-Aware inside Visible Bounds)
+  // Viewer Spawning (Horizontally Wrapped Land-Aware Viewport Sampling)
   // --------------------------------------------------------------------------
   function pickViewerArchetype() {
     const subUpgradeLv = (window.TopCreatorState && window.TopCreatorState.state.upgradeLevels.sub_unlock) || 0;
@@ -274,21 +376,21 @@
     return { type: 'normal', spriteKey };
   }
 
-  function findSpawnNormPoint(viewerSize) {
-    const md = window.TopCreatorMapData;
+  function findSpawnNormPoint(viewerSize, avoidPoints) {
+    const mapApi = window.TopCreatorMapData;
     const settledMetrics = getMapMetrics(targetCam.scale, targetCam.cx, targetCam.cy);
-    const margin = Math.max(42, viewerSize * 0.72);
+    const margin = Math.max(44, viewerSize * 0.72);
     const minSpacing = viewerSize * 0.52;
     const isEarlyKorea = sessionNumber <= 2;
 
     let bestFallback = null;
 
-    for (let attempt = 0; attempt < 24; attempt++) {
+    for (let attempt = 0; attempt < 28; attempt++) {
       let sx;
       let sy;
 
-      // For Session 1..2 gently bias ~35% of attempts near center (Korean peninsula)
-      if (isEarlyKorea && attempt < 8 && Math.random() < 0.45) {
+      // For Session 1..2 gently bias ~40% of early attempts near center (Korean peninsula)
+      if (isEarlyKorea && attempt < 8 && Math.random() < 0.42) {
         sx = canvasW * 0.5 + randRange(-canvasW * 0.24, canvasW * 0.24);
         sy = canvasH * 0.5 + randRange(-canvasH * 0.24, canvasH * 0.24);
       } else {
@@ -299,15 +401,31 @@
       if (isInsideHudAvoidZone(sx, sy)) continue;
 
       const norm = screenToNorm(sx, sy, settledMetrics);
-      if (norm.x < 0.015 || norm.x > 0.985 || norm.y < 0.02 || norm.y > 0.98) continue;
+      // norm.x wraps seamlessly across horizontal tiles (mapApi.isLand wraps normX mod 1)
+      if (norm.y < 0.025 || norm.y > 0.975) continue;
 
-      const onLand = md && typeof md.isLand === 'function' ? md.isLand(norm.x, norm.y) : true;
+      const onLand = mapApi && typeof mapApi.isLand === 'function' ? mapApi.isLand(norm.x, norm.y) : true;
       if (!onLand) continue;
 
       if (!bestFallback) bestFallback = norm;
 
+      // Optional extra spacing away from existing entities (e.g., SuperChat bombs)
+      if (avoidPoints && avoidPoints.length > 0 && attempt < 18) {
+        let tooCloseAvoid = false;
+        for (let a = 0; a < avoidPoints.length; a++) {
+          const ap = avoidPoints[a];
+          const dx = ap.x - sx;
+          const dy = ap.y - sy;
+          if (dx * dx + dy * dy < 95 * 95) {
+            tooCloseAvoid = true;
+            break;
+          }
+        }
+        if (tooCloseAvoid) continue;
+      }
+
       // Prefer cozy spacing away from existing viewers on early attempts
-      if (attempt < 14) {
+      if (attempt < 14 && !avoidPoints) {
         let tooClose = false;
         for (let i = 0; i < viewers.length; i++) {
           const vp = normToScreen(viewers[i].nx, viewers[i].ny, settledMetrics);
@@ -326,13 +444,13 @@
 
     if (bestFallback) return bestFallback;
 
-    // Clean center-biased fallback if land mask sampling was crowded
-    for (let k = 0; k < 8; k++) {
-      const fx = canvasW * 0.5 + randRange(-canvasW * 0.30, canvasW * 0.30);
-      const fy = canvasH * 0.5 + randRange(-canvasH * 0.28, canvasH * 0.28);
+    // Clean center-biased fallback if land sampling was crowded
+    for (let k = 0; k < 10; k++) {
+      const fx = canvasW * 0.5 + randRange(-canvasW * 0.28, canvasW * 0.28);
+      const fy = canvasH * 0.5 + randRange(-canvasH * 0.26, canvasH * 0.26);
       if (!isInsideHudAvoidZone(fx, fy)) {
         const n = screenToNorm(fx, fy, settledMetrics);
-        return { x: clamp(n.x, 0.04, 0.96), y: clamp(n.y, 0.05, 0.95) };
+        return { x: n.x, y: clamp(n.y, 0.05, 0.95) };
       }
     }
     return { x: targetCam.cx, y: targetCam.cy };
@@ -354,7 +472,6 @@
     const maxHp = Math.max(1, hpBase * typeHpMult);
     const isLuckyCat = Boolean(combat.hasLuckyCat && Math.random() < 0.04);
 
-    // Velocity in screen pixels/sec for walking viewers (converted to norm coords each frame)
     let vxPx = 0;
     let vyPx = 0;
     let facing = Math.random() < 0.5 ? 1 : -1;
@@ -395,19 +512,33 @@
   }
 
   // --------------------------------------------------------------------------
-  // Combat, Conversions, Chain, Viral Bomb & Rewards
+  // Combat Radius & Active Blackhole Scale
   // --------------------------------------------------------------------------
-  function getEffectiveAttackRadius() {
-    const feverScale = feverTimeLeft > 0 ? (1 + 0.12 + feverPowerBonus * 0.003) : 1;
-    return combat.attackRadius * feverScale;
+  function getBlackholeRadiusBoost() {
+    const active = blackholeState.active;
+    if (!active) return 1;
+    const inT = clamp(active.age / 0.22, 0, 1);
+    const outT = clamp((active.duration - active.age) / 0.26, 0, 1);
+    const blend = Math.min(easeOutCubic(inT), easeOutCubic(outT));
+    return lerp(1, active.radiusMultiplier || 1.35, blend);
   }
 
+  function getEffectiveAttackRadius() {
+    const feverScale = feverTimeLeft > 0 ? (1 + 0.12 + feverPowerBonus * 0.003) : 1;
+    const bhScale = getBlackholeRadiusBoost();
+    return combat.attackRadius * feverScale * bhScale;
+  }
+
+  // --------------------------------------------------------------------------
+  // Core Player Attack, Damage & Viewer Conversion
+  // --------------------------------------------------------------------------
   function performAttack(cx, cy, isManualClick) {
     if (!running || paused || ended || !combat) return;
 
     const radius = getEffectiveAttackRadius();
     const metrics = getMapMetrics();
     const isFever = feverTimeLeft > 0;
+    const isBhActive = Boolean(blackholeState.active);
     const feverDmgMult = isFever ? (1.3 + feverPowerBonus * 0.005) : 1.0;
 
     earned.attacks += 1;
@@ -420,7 +551,7 @@
       r: radius * 0.18,
       maxR: radius * (isManualClick ? 1.08 : 1.0),
       alpha: isManualClick ? 0.65 : 0.44,
-      color: isFever ? '#E9A825' : '#E76F51',
+      color: isBhActive ? '#9B7EDE' : (isFever ? '#E9A825' : '#E76F51'),
       lineWidth: isManualClick ? 3.2 : 2.2
     });
     if (isManualClick) {
@@ -435,6 +566,9 @@
       });
     }
 
+    let firstHitId = null;
+    let firstHitPos = null;
+
     // Iterate backwards because conversions remove viewers from array
     for (let i = viewers.length - 1; i >= 0; i--) {
       const v = viewers[i];
@@ -443,14 +577,25 @@
       const dy = sp.y - cy;
       const reach = radius + v.hitRadius;
       if (dx * dx + dy * dy <= reach * reach) {
+        if (firstHitPos === null) {
+          firstHitId = v.id;
+          firstHitPos = { x: sp.x, y: sp.y };
+        }
         const isCrit = Math.random() * 100 < combat.critChance;
         const dmg = combat.damage * feverDmgMult * (isCrit ? combat.critMult : 1) * (isManualClick ? 1.05 : 1.0);
-        damageViewer(v, dmg, isCrit, cx, cy, 0);
+        damageViewer(v, dmg, isCrit, cx, cy, 'basic');
       }
+    }
+
+    // Sub-Attack 3: Share Chain triggers on the next basic attack hit when charged!
+    if (chainReady && firstHitPos && combat.chain && combat.chain.unlocked) {
+      chainReady = false;
+      chainGauge = 0;
+      triggerShareChain(firstHitId, firstHitPos, metrics);
     }
   }
 
-  function damageViewer(v, dmg, isCrit, srcX, srcY, chainDepth) {
+  function damageViewer(v, dmg, isCrit, srcX, srcY, source) {
     if (!v || v.hp <= 0) return;
 
     const metrics = getMapMetrics();
@@ -460,46 +605,51 @@
       earned.crits += 1;
     }
 
-    // Visual hit reaction
     v.hitFlash = 0.14;
     v.squash = 1.0;
     const dx = sp.x - srcX;
     const dy = sp.y - srcY;
     const dist = Math.hypot(dx, dy) || 1;
-    v.knockX = (dx / dist) * 5.5;
-    v.knockY = (dy / dist) * 5.5;
+    v.knockX = (dx / dist) * (source === 'laser' ? 8.0 : 5.5);
+    v.knockY = (dy / dist) * (source === 'laser' ? 8.0 : 5.5);
 
     // Lucky Cat artifact: instant 1-hit conversion!
     if (v.isLuckyCat) {
       v.hp = 0;
       spawnFloatingText(sp.x, sp.y - v.size * 0.46, '★ LUCKY!', true, '#E76F51');
-      convertViewer(v, sp.x, sp.y, chainDepth);
+      convertViewer(v, sp.x, sp.y);
       return;
     }
 
     v.hp -= dmg;
     const dmgLabel = dmg >= 100 ? fmtCompact(dmg) : (dmg >= 10 ? String(Math.round(dmg)) : dmg.toFixed(1).replace(/\.0$/, ''));
+    const textColor =
+      source === 'chain' ? '#0284C7' :
+      source === 'laser' ? '#2563EB' :
+      source === 'collab' ? '#3E6B47' :
+      isCrit ? '#E76F51' : '#3E322C';
+
     spawnFloatingText(
       sp.x + randRange(-10, 10),
       sp.y - v.size * 0.42,
       isCrit ? `${dmgLabel}!` : dmgLabel,
       isCrit,
-      isCrit ? '#E76F51' : '#3E322C'
+      textColor
     );
 
     if (v.hp <= 0) {
-      convertViewer(v, sp.x, sp.y, chainDepth);
+      convertViewer(v, sp.x, sp.y);
     }
   }
 
-  function convertViewer(v, sx, sy, chainDepth) {
+  function convertViewer(v, sx, sy) {
     const idx = viewers.indexOf(v);
     if (idx !== -1) viewers.splice(idx, 1);
 
     earned.kills += 1;
     if (v.type === 'sub_bonus') earned.subKills += 1;
 
-    // Kill time regeneration (bounded so night always eventually arrives naturally)
+    // Kill time regeneration (bounded so night always arrives naturally)
     if (combat.killTimeRegen > 0 && remainingTime > 0) {
       const maxRegenAllowed = maxDuration * 0.45;
       if (totalRegenAdded < maxRegenAllowed) {
@@ -509,6 +659,28 @@
       }
     }
 
+    // Sub-Attack 3: Share Chain gauge charge (+1 per viewer conversion)
+    if (combat.chain && combat.chain.unlocked && !chainReady) {
+      chainGauge += 1;
+      if (chainGauge >= combat.chain.requiredGauge) {
+        chainReady = true;
+        ripples.push({
+          x: pointerX,
+          y: pointerY,
+          r: 14,
+          maxR: getEffectiveAttackRadius() * 1.18,
+          alpha: 0.72,
+          color: '#38BDF8',
+          lineWidth: 3.0
+        });
+      }
+    }
+
+    // Sub-Attack 5: HYPE! Mega Laser gauge charge on viewer conversion
+    if (combat.laser && combat.laser.unlocked && !activeLaser && laserQueueRemaining === 0 && !ended) {
+      laserGauge = Math.min(combat.laser.requiredGauge || 100, laserGauge + (combat.laser.killCharge || 12));
+    }
+
     // Internal Fever momentum (no noisy HUD gauge)
     if (feverTimeLeft <= 0) {
       feverCharge += 1;
@@ -516,7 +688,6 @@
         feverCharge = 0;
         const baseFever = 3.0 * (ownedSet.has('premium_mic') ? 1.05 : 1.0);
         feverTimeLeft = baseFever;
-        // Subtle cozy golden burst around cursor
         ripples.push({
           x: pointerX,
           y: pointerY,
@@ -582,14 +753,14 @@
       goldDrop = Math.round(goldDrop * 1.1);
     }
 
-    // Credit immediately so no rewards are ever lost if night falls mid-flight
+    // Credit immediately so no rewards are lost if night falls mid-flight
     earned.views += viewsDrop;
     earned.likes += likesDrop;
     earned.comments += commentsDrop;
     earned.subs += subsDrop;
     earned.gold += goldDrop;
 
-    // Pop-out ghost of the converted viewer sprite
+    // Pop-out ghost of converted viewer sprite
     popGhosts.push({
       spriteKey: v.spriteKey,
       x: sx,
@@ -601,24 +772,7 @@
     });
 
     // Cozy confetti / sparkle burst
-    const count = v.type === 'normal' ? 7 : 12;
-    for (let p = 0; p < count; p++) {
-      const ang = (Math.PI * 2 * p) / count + randRange(-0.28, 0.28);
-      const spd = randRange(48, 128);
-      particles.push({
-        x: sx,
-        y: sy,
-        vx: Math.cos(ang) * spd,
-        vy: Math.sin(ang) * spd - randRange(12, 34),
-        size: randRange(3.2, 6.2),
-        color: COZY_CONFETTI[Math.floor(Math.random() * COZY_CONFETTI.length)],
-        rot: randRange(0, Math.PI * 2),
-        vrot: randRange(-6, 6),
-        age: 0,
-        duration: randRange(0.38, 0.68),
-        shape: Math.random() < 0.5 ? 'circle' : 'diamond'
-      });
-    }
+    spawnParticles(sx, sy, v.type === 'normal' ? 7 : 12, COZY_CONFETTI);
 
     // Launch flying icon orbs curving cleanly toward the bottom-left HUD
     const orbSpecs = [];
@@ -652,91 +806,31 @@
     if (combat.hasAddictiveBgm && Math.random() < 0.01) {
       spawnViewer(v.type, v.spriteKey);
     }
-
-    // Chain Kill upgrade: golden-coral arc jumps to nearest viewer!
-    if (combat.chainChance > 0 && chainDepth < 3 && viewers.length > 0 && Math.random() * 100 < combat.chainChance) {
-      const metrics = getMapMetrics();
-      let nearest = null;
-      let nearestDistSq = 220 * 220;
-      let nearestPos = null;
-      for (let i = 0; i < viewers.length; i++) {
-        const cand = viewers[i];
-        if (cand.hp <= 0) continue;
-        const cp = normToScreen(cand.nx, cand.ny, metrics);
-        const dx = cp.x - sx;
-        const dy = cp.y - sy;
-        const d2 = dx * dx + dy * dy;
-        if (d2 < nearestDistSq) {
-          nearestDistSq = d2;
-          nearest = cand;
-          nearestPos = cp;
-        }
-      }
-      if (nearest && nearestPos) {
-        chainArcs.push({
-          x1: sx,
-          y1: sy,
-          x2: nearestPos.x,
-          y2: nearestPos.y,
-          age: 0,
-          duration: 0.28
-        });
-        const chainDmg = combat.damage * 1.18 * subAttackMult;
-        damageViewer(nearest, chainDmg, false, sx, sy, chainDepth + 1);
-      }
-    }
   }
 
-  function triggerViralBomb() {
-    if (!combat || combat.bombLevel <= 0 || viewers.length === 0) return;
-
-    const metrics = getMapMetrics();
-    const bombRadius = 86 + combat.bombLevel * 12;
-
-    // Pick densest cluster of surviving viewers
-    let bestTarget = null;
-    let bestCount = -1;
-    const sampleLimit = Math.min(viewers.length, 16);
-    for (let i = 0; i < sampleLimit; i++) {
-      const v = viewers[Math.floor(Math.random() * viewers.length)];
-      const vp = normToScreen(v.nx, v.ny, metrics);
-      let near = 0;
-      for (let j = 0; j < viewers.length; j++) {
-        const vp2 = normToScreen(viewers[j].nx, viewers[j].ny, metrics);
-        const dx = vp2.x - vp.x;
-        const dy = vp2.y - vp.y;
-        if (dx * dx + dy * dy <= bombRadius * bombRadius) near++;
-      }
-      if (near > bestCount) {
-        bestCount = near;
-        bestTarget = vp;
-      }
-    }
-
-    if (!bestTarget) return;
-
-    bombBursts.push({
-      x: bestTarget.x,
-      y: bestTarget.y,
-      maxR: bombRadius,
-      age: 0,
-      duration: 0.45
-    });
-
-    const bombDmg = combat.damage * (1.75 + combat.bombLevel * 0.55) * subAttackMult;
-    for (let i = viewers.length - 1; i >= 0; i--) {
-      const v = viewers[i];
-      const vp = normToScreen(v.nx, v.ny, metrics);
-      const dx = vp.x - bestTarget.x;
-      const dy = vp.y - bestTarget.y;
-      if (dx * dx + dy * dy <= (bombRadius + v.hitRadius) * (bombRadius + v.hitRadius)) {
-        damageViewer(v, bombDmg, true, bestTarget.x, bestTarget.y, 1);
-      }
+  function spawnParticles(x, y, count, palette, speedScale) {
+    const spdMult = speedScale || 1;
+    for (let p = 0; p < count; p++) {
+      const ang = (Math.PI * 2 * p) / Math.max(1, count) + randRange(-0.28, 0.28);
+      const spd = randRange(48, 128) * spdMult;
+      particles.push({
+        x,
+        y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - randRange(12, 34),
+        size: randRange(3.2, 6.2),
+        color: palette[Math.floor(Math.random() * palette.length)],
+        rot: randRange(0, Math.PI * 2),
+        vrot: randRange(-6, 6),
+        age: 0,
+        duration: randRange(0.38, 0.68),
+        shape: Math.random() < 0.5 ? 'circle' : 'diamond'
+      });
     }
   }
 
   function spawnFloatingText(x, y, text, isCrit, color) {
-    if (floatingTexts.length > 48) floatingTexts.shift();
+    if (floatingTexts.length > 56) floatingTexts.shift();
     floatingTexts.push({
       x,
       y,
@@ -744,9 +838,617 @@
       isCrit,
       color,
       age: 0,
-      duration: isCrit ? 0.68 : 0.52,
+      duration: isCrit ? 0.72 : 0.52,
       vy: isCrit ? -48 : -34
     });
+  }
+
+  // --------------------------------------------------------------------------
+  // Sub-Attack 1: 폭탄형 (슈퍼챗)
+  // --------------------------------------------------------------------------
+  function updateSuperchatBombs(dt, metrics) {
+    if (!combat || !combat.bomb || !combat.bomb.unlocked) return;
+
+    if (!ended) {
+      bombSpawnTimer -= dt;
+      if (bombSpawnTimer <= 0) {
+        bombSpawnTimer = combat.bomb.spawnInterval || 4.8;
+        const spawnCount = combat.bomb.spawnCount || 1;
+        for (let c = 0; c < spawnCount && superchatBombs.length < 4; c++) {
+          const avoid = superchatBombs.map((b) => normToScreen(b.nx, b.ny, metrics));
+          const pos = findSpawnNormPoint(56, avoid);
+          superchatBombs.push({
+            id: nextBombId++,
+            nx: pos.x,
+            ny: pos.y,
+            age: 0,
+            autoExplode: Boolean(combat.bomb.autoExplode),
+            fuseDuration: combat.bomb.autoExplodeDelay || 3.2,
+            pulsePhase: randRange(0, Math.PI * 2)
+          });
+        }
+      }
+    }
+
+    const touchReach = getEffectiveAttackRadius() + 24;
+    for (let i = superchatBombs.length - 1; i >= 0; i--) {
+      const b = superchatBombs[i];
+      b.age += dt;
+      if (ended) continue;
+
+      const sp = normToScreen(b.nx, b.ny, metrics);
+      const touched = pointerInside && Math.hypot(sp.x - pointerX, sp.y - pointerY) < touchReach;
+      const autoDet = b.autoExplode && b.age >= b.fuseDuration;
+
+      if (touched || autoDet) {
+        detonateSuperchatBomb(i, sp, metrics);
+      }
+    }
+  }
+
+  function detonateSuperchatBomb(index, sp, metrics) {
+    superchatBombs.splice(index, 1);
+
+    const radius = combat.bomb.radius || 122;
+    const dmg = combat.damage * (combat.bomb.damageMult || 2.6);
+
+    bombBursts.push({
+      x: sp.x,
+      y: sp.y,
+      maxR: radius,
+      age: 0,
+      duration: 0.52
+    });
+
+    ripples.push({
+      x: sp.x,
+      y: sp.y,
+      r: 18,
+      maxR: radius * 1.12,
+      alpha: 0.85,
+      color: '#E9C46A',
+      lineWidth: 4.2
+    });
+
+    spawnParticles(sp.x, sp.y, 18, ['#E76F51', '#E9C46A', '#F4A261', '#FFFCF8'], 1.35);
+    spawnFloatingText(sp.x, sp.y - 26, '슈퍼챗!', true, '#E76F51');
+
+    for (let i = viewers.length - 1; i >= 0; i--) {
+      const v = viewers[i];
+      const vp = normToScreen(v.nx, v.ny, metrics);
+      const dx = vp.x - sp.x;
+      const dy = vp.y - sp.y;
+      const reach = radius + v.hitRadius;
+      if (dx * dx + dy * dy <= reach * reach) {
+        damageViewer(v, dmg, true, sp.x, sp.y, 'bomb');
+      }
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Sub-Attack 2: 합방형 (드론 대체: 다른 크리에이터 공격 공간)
+  // --------------------------------------------------------------------------
+  function pickCollabClusterTarget(agent, metrics) {
+    if (viewers.length === 0) {
+      const ang = sessionElapsed * 0.7 + agent.angleOffset;
+      return {
+        x: clamp(canvasW * 0.5 + Math.cos(ang) * 165, 80, canvasW - 80),
+        y: clamp(canvasH * 0.5 + Math.sin(ang) * 110, 80, canvasH - 80)
+      };
+    }
+
+    let bestPos = null;
+    let bestScore = -Infinity;
+    const searchR = Math.max(95, agent.radius * 1.45);
+    const sampleCount = Math.min(viewers.length, 16);
+
+    for (let s = 0; s < sampleCount; s++) {
+      const cand = viewers[Math.floor(Math.random() * viewers.length)];
+      const cp = normToScreen(cand.nx, cand.ny, metrics);
+      if (cp.x < 45 || cp.x > canvasW - 45 || cp.y < 45 || cp.y > canvasH - 45) continue;
+
+      let clusterScore = 0;
+      for (let j = 0; j < viewers.length; j++) {
+        const vp = normToScreen(viewers[j].nx, viewers[j].ny, metrics);
+        const dx = vp.x - cp.x;
+        const dy = vp.y - cp.y;
+        if (dx * dx + dy * dy <= searchR * searchR) {
+          clusterScore += 1.0;
+        }
+      }
+
+      // Gently separate multiple collab creators so they cover different viewer clusters
+      for (let k = 0; k < collabAgents.length; k++) {
+        const other = collabAgents[k];
+        if (other === agent || other.state !== 'roaming') continue;
+        const distOther = Math.hypot(other.targetX - cp.x, other.targetY - cp.y);
+        if (distOther < agent.radius * 1.8) {
+          clusterScore -= 2.4;
+        }
+      }
+
+      // Mild proximity bias so collab glides naturally between nearby clusters
+      const distSelf = Math.hypot(cp.x - agent.x, cp.y - agent.y);
+      clusterScore -= distSelf * 0.0022;
+
+      if (clusterScore > bestScore) {
+        bestScore = clusterScore;
+        bestPos = cp;
+      }
+    }
+
+    return bestPos || { x: canvasW * 0.5, y: canvasH * 0.5 };
+  }
+
+  function updateCollabAgents(dt, metrics) {
+    if (!combat || !combat.collab || !combat.collab.unlocked) return;
+
+    const spec = combat.collab;
+    if (!ended) {
+      collabCooldownTimer -= dt;
+      if (collabCooldownTimer <= 0) {
+        collabCooldownTimer = spec.cooldown || 8.0;
+        const roamingCount = collabAgents.filter((a) => a.state === 'roaming').length;
+        const toSpawn = Math.max(0, (spec.count || 1) - roamingCount);
+        if (toSpawn > 0) {
+          for (let i = 0; i < toSpawn; i++) {
+            const ang = (Math.PI * 2 * i) / Math.max(1, toSpawn) + randRange(-0.5, 0.5);
+            const agent = {
+              x: pointerX,
+              y: pointerY,
+              vx: Math.cos(ang) * (spec.moveSpeed || 200) * 0.65,
+              vy: Math.sin(ang) * (spec.moveSpeed || 200) * 0.65,
+              radius: spec.radius || 61,
+              age: 0,
+              duration: spec.duration || 7.2,
+              attackTimer: 0.25,
+              attackPulse: 0,
+              state: 'roaming',
+              targetX: pointerX + Math.cos(ang) * 140,
+              targetY: pointerY + Math.sin(ang) * 140,
+              retargetTimer: 0.1,
+              angleOffset: ang,
+              phase: randRange(0, Math.PI * 2)
+            };
+            collabAgents.push(agent);
+          }
+          spawnFloatingText(pointerX, pointerY - getEffectiveAttackRadius() * 0.72, '합방 출격!', true, '#588157');
+        }
+      }
+    }
+
+    const moveSpeed = spec.moveSpeed || 200;
+    const attackInterval = 1 / Math.max(0.5, spec.attackSpeed || 2.0);
+    const margin = 52;
+
+    for (let i = collabAgents.length - 1; i >= 0; i--) {
+      const a = collabAgents[i];
+      a.age += dt;
+      if (a.attackPulse > 0) a.attackPulse = Math.max(0, a.attackPulse - dt * 4.2);
+
+      if (a.state === 'roaming') {
+        if (ended || a.age >= a.duration) {
+          a.state = 'returning';
+          continue;
+        }
+
+        // Smartly steer toward live viewer clusters
+        a.retargetTimer -= dt;
+        const distToTarget = Math.hypot(a.targetX - a.x, a.targetY - a.y);
+        if (a.retargetTimer <= 0 || distToTarget < 24) {
+          a.retargetTimer = 0.45;
+          const nextT = pickCollabClusterTarget(a, metrics);
+          a.targetX = clamp(nextT.x, margin, canvasW - margin);
+          a.targetY = clamp(nextT.y, margin, canvasH - margin);
+        }
+
+        const dx = a.targetX - a.x;
+        const dy = a.targetY - a.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const desiredSpeed = d < 36 ? moveSpeed * (d / 36) : moveSpeed;
+        const desiredVx = (dx / d) * desiredSpeed;
+        const desiredVy = (dy / d) * desiredSpeed;
+        const steer = 1 - Math.exp(-6.5 * dt);
+        a.vx = lerp(a.vx, desiredVx, steer);
+        a.vy = lerp(a.vy, desiredVy, steer);
+
+        a.x = clamp(a.x + a.vx * dt, margin, canvasW - margin);
+        a.y = clamp(a.y + a.vy * dt, margin, canvasH - margin);
+
+        // Automatic attacks on viewers inside collab radius
+        a.attackTimer += dt;
+        if (a.attackTimer >= attackInterval) {
+          a.attackTimer -= attackInterval;
+          a.attackPulse = 1.0;
+
+          ripples.push({
+            x: a.x,
+            y: a.y,
+            r: a.radius * 0.22,
+            maxR: a.radius * 1.04,
+            alpha: 0.54,
+            color: '#588157',
+            lineWidth: 2.3
+          });
+
+          for (let vIdx = viewers.length - 1; vIdx >= 0; vIdx--) {
+            const v = viewers[vIdx];
+            const vp = normToScreen(v.nx, v.ny, metrics);
+            const vdx = vp.x - a.x;
+            const vdy = vp.y - a.y;
+            const reach = a.radius + v.hitRadius;
+            if (vdx * vdx + vdy * vdy <= reach * reach) {
+              const isCrit = Math.random() * 100 < combat.critChance;
+              const dmg = combat.damage * (spec.damageMult || 0.9) * (isCrit ? combat.critMult : 1);
+              damageViewer(v, dmg, isCrit, a.x, a.y, 'collab');
+            }
+          }
+        }
+      } else {
+        // Returning smoothly to player cursor and vanishing upon arrival
+        const dx = pointerX - a.x;
+        const dy = pointerY - a.y;
+        const dist = Math.hypot(dx, dy);
+        const returnSpeed = Math.max(moveSpeed * 1.9, 380);
+        if (dist <= 26 || a.age >= a.duration + 2.6) {
+          spawnParticles(pointerX, pointerY, 6, ['#588157', '#E9C46A', '#FFFCF8'], 0.75);
+          collabAgents.splice(i, 1);
+          continue;
+        }
+        const step = Math.min(dist, returnSpeed * dt);
+        a.x += (dx / dist) * step;
+        a.y += (dy / dist) * step;
+      }
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Sub-Attack 3: 체인(전이)형 (공유 — 스태틱 단검)
+  // --------------------------------------------------------------------------
+  function buildJaggedArcPoints(x1, y1, x2, y2) {
+    const pts = [{ x: x1, y: y1 }];
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy / len;
+    const ny = dx / len;
+    const segs = 5;
+    for (let s = 1; s < segs; s++) {
+      const t = s / segs;
+      const amp = Math.min(22, len * 0.14) * (s % 2 === 0 ? 1 : -1) * randRange(0.55, 1.15);
+      pts.push({
+        x: x1 + dx * t + nx * amp,
+        y: y1 + dy * t + ny * amp
+      });
+    }
+    pts.push({ x: x2, y: y2 });
+    return pts;
+  }
+
+  function triggerShareChain(originViewerId, originPos, metrics) {
+    const spec = combat.chain;
+    if (!spec || !spec.unlocked) return;
+
+    const visited = new Set();
+    if (originViewerId !== null && originViewerId !== undefined) {
+      visited.add(originViewerId);
+    }
+
+    let curPos = { x: originPos.x, y: originPos.y };
+    const maxBounces = spec.bounceCount || 5;
+    const chainDmg = combat.damage * (spec.damageMult || 1.55);
+    const maxJumpSq = 310 * 310;
+    let bounced = 0;
+
+    for (let step = 0; step < maxBounces; step++) {
+      let nearest = null;
+      let nearestPos = null;
+      let bestDistSq = maxJumpSq;
+
+      for (let i = 0; i < viewers.length; i++) {
+        const cand = viewers[i];
+        if (cand.hp <= 0 || visited.has(cand.id)) continue;
+        const cp = normToScreen(cand.nx, cand.ny, metrics);
+        const dx = cp.x - curPos.x;
+        const dy = cp.y - curPos.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < bestDistSq) {
+          bestDistSq = d2;
+          nearest = cand;
+          nearestPos = cp;
+        }
+      }
+
+      if (!nearest || !nearestPos) break;
+      visited.add(nearest.id);
+      bounced += 1;
+
+      chainArcs.push({
+        points: buildJaggedArcPoints(curPos.x, curPos.y, nearestPos.x, nearestPos.y),
+        age: -step * 0.032,
+        duration: 0.36
+      });
+
+      spawnParticles(nearestPos.x, nearestPos.y, 4, ['#38BDF8', '#FDE047', '#FFFCF8'], 0.75);
+      damageViewer(nearest, chainDmg, false, curPos.x, curPos.y, 'chain');
+      curPos = nearestPos;
+    }
+
+    if (bounced > 0) {
+      spawnFloatingText(originPos.x, originPos.y - 30, `공유 ×${bounced}!`, true, '#0284C7');
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Sub-Attack 4: 설치 및 블랙홀형 (게스트 출현 — 아우솔 E)
+  // --------------------------------------------------------------------------
+  function updateBlackholeGuest(dt, metrics) {
+    if (!combat || !combat.blackhole || !combat.blackhole.unlocked) return;
+
+    const spec = combat.blackhole;
+
+    // Cooldown ticks ONLY while no guest orb or active blackhole exists
+    if (!blackholeState.orb && !blackholeState.active) {
+      if (!ended) {
+        blackholeState.cooldownTimer -= dt;
+        if (blackholeState.cooldownTimer <= 0) {
+          const ox = canvasW * 0.5 + randRange(-58, 58);
+          const oy = canvasH * 0.5 + randRange(-42, 42);
+          blackholeState.orb = {
+            x: ox,
+            y: oy,
+            age: 0
+          };
+          ripples.push({
+            x: ox,
+            y: oy,
+            r: 12,
+            maxR: 72,
+            alpha: 0.78,
+            color: '#8B6BC7',
+            lineWidth: 3.0
+          });
+          spawnFloatingText(ox, oy - 34, '게스트 대기중!', true, '#7C5CBF');
+        }
+      }
+      return;
+    }
+
+    // Pulsing Guest Profile pickup near center awaiting player cursor contact
+    if (blackholeState.orb) {
+      const orb = blackholeState.orb;
+      orb.age += dt;
+      if (!ended && pointerInside) {
+        const dist = Math.hypot(orb.x - pointerX, orb.y - pointerY);
+        if (dist < getEffectiveAttackRadius() + 28) {
+          const dust = Array.from({ length: 24 }, (_, idx) => ({
+            angle: (Math.PI * 2 * idx) / 24 + randRange(-0.2, 0.2),
+            dist: randRange(48, 210),
+            speed: randRange(95, 165),
+            size: randRange(2.0, 4.2),
+            color: idx % 3 === 0 ? '#E9C46A' : (idx % 2 === 0 ? '#C4B5FD' : '#FFFCF8')
+          }));
+          blackholeState.active = {
+            x: orb.x,
+            y: orb.y,
+            age: 0,
+            duration: spec.duration || 3.65,
+            gravityForce: spec.gravityForce || 172,
+            radiusMultiplier: spec.radiusMultiplier || 1.41,
+            dust
+          };
+          blackholeState.orb = null;
+
+          ripples.push({
+            x: orb.x,
+            y: orb.y,
+            r: 20,
+            maxR: 185,
+            alpha: 0.85,
+            color: '#9B7EDE',
+            lineWidth: 4.0
+          });
+          spawnParticles(orb.x, orb.y, 16, ['#9B7EDE', '#E9C46A', '#7C5CBF', '#FFFCF8'], 1.25);
+          spawnFloatingText(orb.x, orb.y - 34, '게스트 출현!', true, '#7C5CBF');
+        }
+      }
+      return;
+    }
+
+    // Active Blackhole Vortex: pulls ALL viewers toward center + expands cursor radius
+    if (blackholeState.active) {
+      const active = blackholeState.active;
+      active.age += dt;
+
+      // Animate inward vortex dust streaks
+      for (let d = 0; d < active.dust.length; d++) {
+        const pt = active.dust[d];
+        pt.dist -= pt.speed * dt;
+        pt.angle += (2.4 + (1 - clamp(pt.dist / 220, 0, 1)) * 4.5) * dt;
+        if (pt.dist < 14) {
+          pt.dist = randRange(155, 225);
+          pt.angle = randRange(0, Math.PI * 2);
+        }
+      }
+
+      // Pull ALL active viewers smoothly toward blackhole center
+      if (!ended) {
+        const force = active.gravityForce;
+        for (let i = 0; i < viewers.length; i++) {
+          const v = viewers[i];
+          const sp = normToScreen(v.nx, v.ny, metrics);
+          const dx = active.x - sp.x;
+          const dy = active.y - sp.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist > 14) {
+            const pull = Math.min(dist - 10, force * dt);
+            const ux = dx / dist;
+            const uy = dy / dist;
+            // Subtle swirl tangent for organic vortex feel
+            const swirl = pull * 0.22;
+            const moveX = ux * pull - uy * swirl;
+            const moveY = uy * pull + ux * swirl;
+            v.nx += moveX / metrics.drawW;
+            v.ny = clamp(v.ny + moveY / metrics.drawH, 0.02, 0.98);
+          }
+        }
+      }
+
+      if (active.age >= active.duration) {
+        blackholeState.active = null;
+        blackholeState.cooldownTimer = spec.cooldown || 9.5;
+      }
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Sub-Attack 5: 대형 광선형 (인기 급상승 동영상 — Sequential HYPE! Mega Laser)
+  // --------------------------------------------------------------------------
+  function spawnNextHypeLaser(metrics) {
+    const spec = combat.laser;
+    if (!spec || !spec.unlocked) return;
+
+    // Aim straight through a live viewer cluster (or near center)
+    let tx = canvasW * 0.5 + randRange(-140, 140);
+    let ty = canvasH * 0.5 + randRange(-95, 95);
+    if (viewers.length > 0) {
+      let bestScore = -1;
+      const samples = Math.min(viewers.length, 14);
+      for (let s = 0; s < samples; s++) {
+        const cand = viewers[Math.floor(Math.random() * viewers.length)];
+        const cp = normToScreen(cand.nx, cand.ny, metrics);
+        if (cp.x < 60 || cp.x > canvasW - 60 || cp.y < 60 || cp.y > canvasH - 60) continue;
+        let near = 0;
+        for (let j = 0; j < viewers.length; j++) {
+          const vp = normToScreen(viewers[j].nx, viewers[j].ny, metrics);
+          const dx = vp.x - cp.x;
+          const dy = vp.y - cp.y;
+          if (dx * dx + dy * dy <= 140 * 140) near += 1;
+        }
+        if (near > bestScore) {
+          bestScore = near;
+          tx = cp.x;
+          ty = cp.y;
+        }
+      }
+    }
+
+    // Choose a dramatic diagonal direction from a random point just OUTSIDE screen perimeter
+    const baseQuad = Math.floor(Math.random() * 4);
+    const diagAngles = [
+      randRange(0.26, 0.72),                  // Top-Left -> Bottom-Right
+      randRange(Math.PI - 0.72, Math.PI - 0.26), // Top-Right -> Bottom-Left
+      randRange(-0.72, -0.26),                // Bottom-Left -> Top-Right
+      randRange(-Math.PI + 0.26, -Math.PI + 0.72) // Bottom-Right -> Top-Left
+    ];
+    const ang = diagAngles[baseQuad];
+    const ux = Math.cos(ang);
+    const uy = Math.sin(ang);
+
+    // Backtrack from (tx, ty) along (-ux, -uy) to find exact point just outside viewport perimeter
+    const padOut = 95;
+    let backDist = Math.hypot(canvasW, canvasH);
+    const candidates = [];
+    if (ux > 0.001) candidates.push((tx - (-padOut)) / ux);
+    if (ux < -0.001) candidates.push((tx - (canvasW + padOut)) / ux);
+    if (uy > 0.001) candidates.push((ty - (-padOut)) / uy);
+    if (uy < -0.001) candidates.push((ty - (canvasH + padOut)) / uy);
+    const posDists = candidates.filter((d) => d > 0);
+    if (posDists.length > 0) {
+      backDist = Math.min.apply(null, posDists);
+    }
+
+    const ox = tx - ux * backDist;
+    const oy = ty - uy * backDist;
+    const len = Math.hypot(canvasW, canvasH) + 380;
+
+    // Keep HYPE! text readable right-side-up along the beam
+    let textAngle = ang;
+    if (textAngle > Math.PI * 0.5) textAngle -= Math.PI;
+    if (textAngle < -Math.PI * 0.5) textAngle += Math.PI;
+
+    activeLaser = {
+      ox,
+      oy,
+      ux,
+      uy,
+      tx,
+      ty,
+      len,
+      ang,
+      textAngle,
+      width: spec.width || 90,
+      age: 0,
+      telegraphDur: 0.16,
+      fireDur: 0.42,
+      fadeDur: 0.17,
+      hasDealtDamage: false
+    };
+  }
+
+  function updateHypeLaser(dt, metrics) {
+    if (!combat || !combat.laser || !combat.laser.unlocked) return;
+
+    const spec = combat.laser;
+
+    // Passive charge only when no laser sequence is actively firing
+    if (!activeLaser && laserQueueRemaining === 0 && !ended) {
+      laserGauge += (spec.autoChargePerSec || 9.2) * dt;
+      if (laserGauge >= (spec.requiredGauge || 100)) {
+        laserGauge = 0;
+        const totalBeams = Math.max(1, spec.count || 2);
+        laserQueueRemaining = totalBeams - 1;
+        spawnNextHypeLaser(metrics);
+      }
+      return;
+    }
+
+    if (activeLaser) {
+      activeLaser.age += dt;
+
+      // Deal ONE massive hit per viewer inside oriented bounding strip when beam ignites
+      if (!activeLaser.hasDealtDamage && activeLaser.age >= activeLaser.telegraphDur) {
+        activeLaser.hasDealtDamage = true;
+
+        const halfW = activeLaser.width * 0.5;
+        const laserDmg = combat.damage * (spec.damageMult || 4.45);
+        const { ox, oy, ux, uy, len } = activeLaser;
+
+        // Burst sparks along the beam path inside the visible viewport
+        for (let s = 0; s < 14; s++) {
+          const distAlong = randRange(120, Math.min(len - 120, Math.hypot(canvasW, canvasH)));
+          const px = ox + ux * distAlong;
+          const py = oy + uy * distAlong;
+          if (px >= 0 && px <= canvasW && py >= 0 && py <= canvasH) {
+            spawnParticles(px, py, 2, ['#3B82D6', '#FFFCF8', '#E76F51', '#93C5FD'], 1.2);
+          }
+        }
+
+        for (let i = viewers.length - 1; i >= 0; i--) {
+          const v = viewers[i];
+          const sp = normToScreen(v.nx, v.ny, metrics);
+          const rx = sp.x - ox;
+          const ry = sp.y - oy;
+          const along = rx * ux + ry * uy;
+          const perp = Math.abs(-rx * uy + ry * ux);
+          if (along >= 0 && along <= len && perp <= halfW + v.hitRadius) {
+            damageViewer(v, laserDmg, true, sp.x - ux * 28, sp.y - uy * 28, 'laser');
+          }
+        }
+      }
+
+      const totalDur = activeLaser.telegraphDur + activeLaser.fireDur + activeLaser.fadeDur;
+      if (activeLaser.age >= totalDur) {
+        activeLaser = null;
+        // Fire next queued beam SEQUENTIALLY (not simultaneously!)
+        if (laserQueueRemaining > 0 && !ended) {
+          laserQueueRemaining -= 1;
+          spawnNextHypeLaser(metrics);
+        } else {
+          laserQueueRemaining = 0;
+        }
+      }
+    }
   }
 
   // --------------------------------------------------------------------------
@@ -767,7 +1469,6 @@
       return;
     }
     const rect = hudEl.getBoundingClientRect();
-    // Closest point distance from pointer to the bottom-left HUD card
     const nearestX = clamp(pointerX, rect.left, rect.right);
     const nearestY = clamp(pointerY, rect.top, rect.bottom);
     const dist = Math.hypot(pointerX - nearestX, pointerY - nearestY);
@@ -797,22 +1498,24 @@
     trailX = lerp(trailX, pointerX, trailLerp);
     trailY = lerp(trailY, pointerY, trailLerp);
 
-    if (sunBurstFlash > 0) sunBurstFlash = Math.max(0, sunBurstFlash - dt * 0.9);
+    if (sunBurstFlash > 0) sunBurstFlash = Math.max(0, sunBurstFlash - dt * 0.85);
     if (cursorPulse > 0) cursorPulse = Math.max(0, cursorPulse - dt * 4.5);
     if (clickCooldown > 0) clickCooldown = Math.max(0, clickCooldown - dt);
 
-    // Update active gameplay when night has not completely fallen
+    const metrics = getMapMetrics();
+
+    // Update active gameplay while session daylight remains
     if (!ended) {
-      // Progress daylight -> twilight -> night
       const mildScaleDecay = 1 + (sessionNumber - 1) * 0.01;
       remainingTime = Math.max(0, remainingTime - dt * mildScaleDecay);
 
-      // Energy Drink artifact: once when <= 5% daylight left, restore a warm sliver of daylight
+      // Energy Drink artifact: once when <= 5% daylight left, push back night with golden sunrise flash!
       const timeRatio = maxDuration > 0 ? remainingTime / maxDuration : 0;
       if (combat.hasEnergyDrink && !energyDrinkUsed && timeRatio <= 0.05 && remainingTime > 0) {
         energyDrinkUsed = true;
         remainingTime = Math.min(maxDuration, remainingTime + maxDuration * 0.14);
         sunBurstFlash = 1.0;
+        spawnFloatingText(canvasW * 0.5, canvasH * 0.28, '에너지 드링크! 낮 연장!', true, '#E9A825');
       }
 
       // Fever decay
@@ -822,7 +1525,7 @@
         feverCharge = Math.max(0, feverCharge - dt * 1.35);
       }
 
-      // Auto-attack pulse
+      // Player auto-attack pulse
       const feverSpd = feverTimeLeft > 0 ? 1.3 : 1.0;
       const attackInterval = 1 / Math.max(0.5, combat.attackSpeed * feverSpd);
       autoAttackTimer += dt;
@@ -844,24 +1547,20 @@
         }
       }
 
-      // Viral Shorts Bomb auxiliary attack
-      if (combat.bombLevel > 0) {
-        bombTimer -= dt;
-        if (bombTimer <= 0) {
-          bombTimer = Math.max(2.5, 5.1 - combat.bombLevel * 0.32);
-          triggerViralBomb();
-        }
-      }
-
-      // Check session end when daylight reaches full night (0)
+      // Check session end when Earth solar terminator fully covers the map
       if (remainingTime <= 0) {
         finishSession();
       }
     }
 
+    // Update ALL 5 Sub-Attacks cleanly
+    updateSuperchatBombs(dt, metrics);
+    updateCollabAgents(dt, metrics);
+    updateBlackholeGuest(dt, metrics);
+    updateHypeLaser(dt, metrics);
+
     // Update viewers (animations, gentle walking, hit recovery)
-    const metrics = getMapMetrics();
-    const md = window.TopCreatorMapData;
+    const mapApi = window.TopCreatorMapData;
     const pad = 42;
     for (let i = 0; i < viewers.length; i++) {
       const v = viewers[i];
@@ -878,8 +1577,8 @@
         v.knockY *= decay;
       }
 
-      // Walking viewers gently roam across visible land
-      if (spec.mobile && !ended) {
+      // Walking viewers gently roam across visible land (unless actively pulled by blackhole)
+      if (spec.mobile && !ended && !blackholeState.active) {
         v.walkSteerTimer -= dt;
         if (v.walkSteerTimer <= 0) {
           v.walkSteerTimer = randRange(1.8, 4.0);
@@ -908,10 +1607,10 @@
           bounced = true;
         }
 
-        // Gently keep walkers on land when feasible
-        if (!bounced && md && typeof md.isLand === 'function') {
-          const curOnLand = md.isLand(v.nx, v.ny);
-          const nextOnLand = md.isLand(nextNx, nextNy);
+        // Gently keep walkers on land (mapApi.isLand wraps normX mod 1)
+        if (!bounced && mapApi && typeof mapApi.isLand === 'function') {
+          const curOnLand = mapApi.isLand(v.nx, v.ny);
+          const nextOnLand = mapApi.isLand(nextNx, nextNy);
           if (curOnLand && !nextOnLand) {
             const turnAng = Math.atan2(v.vyPx, v.vxPx) + Math.PI * randRange(0.7, 1.3);
             const spd = Math.hypot(v.vxPx, v.vyPx) || 30;
@@ -922,8 +1621,8 @@
         }
 
         if (!bounced) {
-          v.nx = clamp(nextNx, 0.01, 0.99);
-          v.ny = clamp(nextNy, 0.01, 0.99);
+          v.nx = nextNx;
+          v.ny = clamp(nextNy, 0.015, 0.985);
         }
         if (Math.abs(v.vxPx) > 1) {
           v.facing = v.vxPx >= 0 ? 1 : -1;
@@ -952,7 +1651,7 @@
       p.rot += p.vrot * dt;
     }
 
-    // Update cursor attack ripples
+    // Update ripples
     for (let i = ripples.length - 1; i >= 0; i--) {
       const rp = ripples[i];
       rp.r += (rp.maxR - rp.r) * Math.min(1, dt * 13);
@@ -960,7 +1659,7 @@
       if (rp.alpha <= 0.01) ripples.splice(i, 1);
     }
 
-    // Update floating damage texts
+    // Update floating texts
     for (let i = floatingTexts.length - 1; i >= 0; i--) {
       const ft = floatingTexts[i];
       ft.age += dt;
@@ -969,13 +1668,13 @@
       if (ft.age >= ft.duration) floatingTexts.splice(i, 1);
     }
 
-    // Update chain arcs
+    // Update Share Chain arcs
     for (let i = chainArcs.length - 1; i >= 0; i--) {
       chainArcs[i].age += dt;
       if (chainArcs[i].age >= chainArcs[i].duration) chainArcs.splice(i, 1);
     }
 
-    // Update viral bomb bursts
+    // Update SuperChat Bomb bursts
     for (let i = bombBursts.length - 1; i >= 0; i--) {
       bombBursts[i].age += dt;
       if (bombBursts[i].age >= bombBursts[i].duration) bombBursts.splice(i, 1);
@@ -1010,28 +1709,53 @@
   }
 
   // --------------------------------------------------------------------------
-  // Rendering Pipeline (Cozy Map -> Grid -> Viewers -> FX -> Day/Night Light -> Aura)
+  // Rendering Helpers
   // --------------------------------------------------------------------------
-  function drawWorldMapAndGrid(metrics) {
-    // 1. Warm cozy parchment ocean fill (exact #F5EFE6 match with world_map_cozy.png)
+  function roundRectPath(c, x, y, w, h, r) {
+    const rr = Math.min(r, w * 0.5, h * 0.5);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.lineTo(x + w - rr, y);
+    c.quadraticCurveTo(x + w, y, x + w, y + rr);
+    c.lineTo(x + w, y + h - rr);
+    c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    c.lineTo(x + rr, y + h);
+    c.quadraticCurveTo(x, y + h, x, y + h - rr);
+    c.lineTo(x, y + rr);
+    c.quadraticCurveTo(x, y, x + rr, y);
+    c.closePath();
+  }
+
+  // --------------------------------------------------------------------------
+  // 1) Korea-Centered Radial World Map with Seamless Horizontal Tiling
+  // --------------------------------------------------------------------------
+  function drawWorldMap(metrics) {
+    // Warm cozy parchment ocean fill
     ctx.fillStyle = '#F5EFE6';
     ctx.fillRect(0, 0, canvasW, canvasH);
 
-    // 2. Cozy World Map image
+    // Tile horizontally (-1, 0, +1) around camera so South Korea stays DEAD CENTER
+    // while zooming out radially in all 360 degrees with zero seam or drift!
     if (worldMapImg && worldMapImg.complete && worldMapImg.naturalWidth > 0) {
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(worldMapImg, metrics.imgX, metrics.imgY, metrics.drawW, metrics.drawH);
+      const drawW = metrics.drawW;
+      const drawH = metrics.drawH;
+      for (let tile = -1; tile <= 1; tile++) {
+        const tx = metrics.imgX + tile * drawW;
+        if (tx + drawW < -2 || tx > canvasW + 2) continue;
+        // Slight 0.6px horizontal overlap avoids any subpixel hairline between wrapped tiles
+        ctx.drawImage(worldMapImg, tx, metrics.imgY, drawW + 0.6, drawH);
+      }
     }
 
-    // 3. Subtle cartographic latitude/longitude hairlines (~4.2% mocha alpha)
+    // Subtle cartographic latitude/longitude hairlines (~4.5% mocha alpha)
     ctx.save();
     const step = curCamScale > 3.6 ? 0.025 : 0.05;
     ctx.strokeStyle = 'rgba(124, 111, 100, 0.045)';
     ctx.lineWidth = 1;
     ctx.beginPath();
 
-    // Visible normalized bounds
     const topLeft = screenToNorm(0, 0, metrics);
     const botRight = screenToNorm(canvasW, canvasH, metrics);
     const startX = Math.floor(topLeft.x / step) * step;
@@ -1053,6 +1777,9 @@
     ctx.restore();
   }
 
+  // --------------------------------------------------------------------------
+  // Viewers Rendering
+  // --------------------------------------------------------------------------
   function drawViewerSprite(spriteKey, x, y, drawSize, facing, animTime, alpha, hitFlash, squash, isStaticBreathing, animPhase) {
     const spec = SPRITE_SPECS[spriteKey] || SPRITE_SPECS.bed;
     const img = spriteImages[spriteKey];
@@ -1061,7 +1788,6 @@
     ctx.translate(x, y);
     ctx.globalAlpha = alpha;
 
-    // Gentle alive breathing + tiny tilt bobbing for static sprites, plus hit squash-bounce
     let sx = 1;
     let sy = 1;
     let rot = 0;
@@ -1081,7 +1807,6 @@
       sy *= 1 - sq * 0.16;
     }
 
-    // Horizontal facing flip for walking sprites
     const flipX = spec.mobile && (facing * spec.defaultFacing < 0) ? -1 : 1;
 
     ctx.rotate(rot);
@@ -1099,7 +1824,6 @@
         -finalW * 0.5, -finalH * 0.5, finalW, finalH
       );
 
-      // Warm white hit flash highlight
       if (hitFlash > 0) {
         ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = clamp(hitFlash * 3.8, 0, 0.55);
@@ -1110,7 +1834,6 @@
         );
       }
     } else {
-      // Fallback cozy circle while PNG loads
       ctx.fillStyle = '#E2D4C3';
       ctx.beginPath();
       ctx.arc(0, 0, drawSize * 0.34, 0, Math.PI * 2);
@@ -1124,7 +1847,6 @@
     ctx.save();
     ctx.translate(x, y);
 
-    // Coral circular badge with cream border
     ctx.fillStyle = '#E76F51';
     ctx.strokeStyle = '#FFFCF8';
     ctx.lineWidth = 1.8;
@@ -1133,7 +1855,6 @@
     ctx.fill();
     ctx.stroke();
 
-    // Cute tiny cream paw pad inside
     ctx.fillStyle = '#FFFCF8';
     ctx.beginPath();
     ctx.ellipse(0, r * 0.16, r * 0.36, r * 0.28, 0, 0, Math.PI * 2);
@@ -1153,7 +1874,6 @@
   }
 
   function drawViewers(metrics) {
-    // Sort by vertical Y for cozy top-down overlap depth
     const sorted = viewers.slice().sort((a, b) => a.ny - b.ny);
 
     for (let i = 0; i < sorted.length; i++) {
@@ -1164,7 +1884,7 @@
       const scaleIn = easeOutCubic(v.spawnScale);
       const curSize = v.size * scaleIn;
 
-      // Soft warm ground contact shadow
+      // Ground contact shadow
       ctx.save();
       ctx.fillStyle = 'rgba(74, 58, 45, 0.15)';
       ctx.beginPath();
@@ -1172,7 +1892,7 @@
       ctx.fill();
       ctx.restore();
 
-      // Subtle cozy type halo (without clutter)
+      // Subtle cozy type halo
       if (v.type !== 'normal' || v.isLuckyCat) {
         const pulse = 0.92 + Math.sin(sessionElapsed * 4.2 + v.animPhase) * 0.08;
         const haloR = curSize * 0.48 * pulse;
@@ -1201,7 +1921,6 @@
         ctx.restore();
       }
 
-      // Draw actual viewer sprite
       drawViewerSprite(
         v.spriteKey,
         drawX,
@@ -1216,13 +1935,12 @@
         v.animPhase
       );
 
-      // Cute coral paw badge for Lucky Cat artifact marked viewers
       if (v.isLuckyCat) {
         const bob = Math.sin(sessionElapsed * 5.0 + v.animPhase) * 2.5;
         drawPawBadge(drawX + curSize * 0.34, drawY - curSize * 0.32 + bob, Math.max(7.5, curSize * 0.15));
       }
 
-      // Ultra-slim rounded HP bar ONLY under damaged viewers (< 100% HP)
+      // Ultra-slim rounded HP bar only under damaged viewers
       if (v.hp < v.maxHp && v.hp > 0) {
         const hpRatio = clamp(v.hp / v.maxHp, 0, 1);
         const barW = Math.max(28, curSize * 0.56);
@@ -1253,22 +1971,506 @@
     }
   }
 
-  function roundRectPath(c, x, y, w, h, r) {
-    const rr = Math.min(r, w * 0.5, h * 0.5);
-    c.beginPath();
-    c.moveTo(x + rr, y);
-    c.lineTo(x + w - rr, y);
-    c.quadraticCurveTo(x + w, y, x + w, y + rr);
-    c.lineTo(x + w, y + h - rr);
-    c.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
-    c.lineTo(x + rr, y + h);
-    c.quadraticCurveTo(x, y + h, x, y + h - rr);
-    c.lineTo(x, y + rr);
-    c.quadraticCurveTo(x, y, x + rr, y);
-    c.closePath();
+  // --------------------------------------------------------------------------
+  // Sub-Attack Renderers (Bomb, Collab, Blackhole Vortex & Guest Orb, HYPE! Laser)
+  // --------------------------------------------------------------------------
+  function drawSuperchatBombs(metrics) {
+    if (superchatBombs.length === 0) return;
+
+    const bombImg = subIcons.bomb;
+    for (let i = 0; i < superchatBombs.length; i++) {
+      const b = superchatBombs[i];
+      const sp = normToScreen(b.nx, b.ny, metrics);
+      const spawnEase = easeOutCubic(clamp(b.age / 0.25, 0, 1));
+      const bobY = Math.sin(sessionElapsed * 4.4 + b.pulsePhase) * 3.2;
+      const pulse = 1 + Math.sin(sessionElapsed * 6.0 + b.pulsePhase) * 0.07;
+      const x = sp.x;
+      const y = sp.y + bobY;
+      const r = 21 * spawnEase;
+
+      ctx.save();
+
+      // Ground contact shadow
+      ctx.fillStyle = 'rgba(74, 58, 45, 0.18)';
+      ctx.beginPath();
+      ctx.ellipse(sp.x, sp.y + 21, 16 * spawnEase, 6.5 * spawnEase, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Warm coral pulsing invite ring
+      ctx.strokeStyle = 'rgba(231, 111, 81, 0.58)';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(x, y, (r + 7) * pulse, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Cozy cream token medallion
+      ctx.fillStyle = '#FFFCF8';
+      ctx.strokeStyle = '#E76F51';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner warm gold rim
+      ctx.strokeStyle = '#E9C46A';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(1, r - 3.5), 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Icon image or cozy vector bomb fallback
+      if (bombImg && bombImg.complete && bombImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, Math.max(1, r - 4), 0, Math.PI * 2);
+        ctx.clip();
+        const iconSize = r * 1.52;
+        ctx.drawImage(bombImg, x - iconSize * 0.5, y - iconSize * 0.5, iconSize, iconSize);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = '#2C2523';
+        ctx.beginPath();
+        ctx.arc(x, y + 2, r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#E9C46A';
+        ctx.font = '900 12px Pretendard, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('$', x, y + 2);
+      }
+
+      // Auto-explode fuse ring countdown
+      if (b.autoExplode) {
+        const ratio = clamp(1 - b.age / Math.max(0.1, b.fuseDuration), 0, 1);
+        ctx.strokeStyle = ratio < 0.3 ? '#E76F51' : '#E9A825';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(x, y, r + 4.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
+        ctx.stroke();
+      }
+
+      // Crisp cozy pill tag
+      const pillW = 44 * spawnEase;
+      const pillH = 15 * spawnEase;
+      ctx.fillStyle = '#E76F51';
+      roundRectPath(ctx, x - pillW * 0.5, y + r - 3, pillW, pillH, 7);
+      ctx.fill();
+      ctx.fillStyle = '#FFFCF8';
+      ctx.font = '900 9.5px Pretendard, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('슈퍼챗', x, y + r + pillH * 0.5 - 2.5);
+
+      ctx.restore();
+    }
   }
 
-  function drawCombatEffects() {
+  function drawCollabAgents() {
+    if (collabAgents.length === 0) return;
+
+    const collabImg = subIcons.collab;
+    for (let i = 0; i < collabAgents.length; i++) {
+      const a = collabAgents[i];
+      const isReturning = a.state === 'returning';
+      const enterScale = easeOutCubic(clamp(a.age / 0.24, 0, 1));
+      const pulseScale = 1 + a.attackPulse * 0.065;
+      const r = a.radius * enterScale * pulseScale;
+
+      ctx.save();
+      ctx.globalAlpha = isReturning ? 0.68 : 1.0;
+
+      // Subtle dotted return tether while gliding back to player cursor
+      if (isReturning) {
+        ctx.strokeStyle = 'rgba(88, 129, 87, 0.45)';
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 6]);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(pointerX, pointerY);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Soft sage-emerald & cream attack space fill (mirrors player attack ring silhouette!)
+      const fillGrad = ctx.createRadialGradient(a.x, a.y, 4, a.x, a.y, Math.max(6, r));
+      fillGrad.addColorStop(0, 'rgba(255, 252, 248, 0.24)');
+      fillGrad.addColorStop(0.72, 'rgba(88, 129, 87, 0.14)');
+      fillGrad.addColorStop(1, 'rgba(233, 196, 106, 0.04)');
+      ctx.fillStyle = fillGrad;
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, r, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotating dashed outer ring in sage-emerald & warm cream
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.rotate(-sessionElapsed * 0.72 + a.phase);
+      ctx.strokeStyle = 'rgba(88, 129, 87, 0.85)';
+      ctx.lineWidth = 2.4;
+      ctx.setLineDash([10, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Warm gold accent pips orbiting ring
+      for (let k = 0; k < 3; k++) {
+        const ang = (Math.PI * 2 * k) / 3;
+        ctx.fillStyle = '#E9C46A';
+        ctx.beginPath();
+        ctx.arc(Math.cos(ang) * r, Math.sin(ang) * r, 3.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Remaining active time arc softly framing inner medallion
+      const badgeR = 17 * enterScale;
+      if (!isReturning) {
+        const lifeRatio = clamp(1 - a.age / Math.max(0.1, a.duration), 0, 1);
+        ctx.strokeStyle = '#E9C46A';
+        ctx.lineWidth = 2.8;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, badgeR + 3.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * lifeRatio);
+        ctx.stroke();
+      }
+
+      // Center cream creator badge with miniature collab icon
+      ctx.fillStyle = '#FFFCF8';
+      ctx.strokeStyle = '#588157';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(a.x, a.y, badgeR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      if (collabImg && collabImg.complete && collabImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(a.x, a.y, Math.max(1, badgeR - 2.5), 0, Math.PI * 2);
+        ctx.clip();
+        const iconSize = badgeR * 1.55;
+        ctx.drawImage(collabImg, a.x - iconSize * 0.5, a.y - iconSize * 0.5, iconSize, iconSize);
+        ctx.restore();
+      }
+
+      // Crisp '합방' pill badge
+      const pillW = 34 * enterScale;
+      const pillH = 14 * enterScale;
+      ctx.fillStyle = '#588157';
+      ctx.strokeStyle = '#E9C46A';
+      ctx.lineWidth = 1.2;
+      roundRectPath(ctx, a.x - pillW * 0.5, a.y + badgeR - 2, pillW, pillH, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFFCF8';
+      ctx.font = '900 9.5px Pretendard, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('합방', a.x, a.y + badgeR + pillH * 0.5 - 1.5);
+
+      ctx.restore();
+    }
+  }
+
+  function drawBlackholeVortex() {
+    const active = blackholeState.active;
+    if (!active) return;
+
+    const enterT = easeOutCubic(clamp(active.age / 0.25, 0, 1));
+    const exitT = easeOutCubic(clamp((active.duration - active.age) / 0.30, 0, 1));
+    const scale = Math.min(enterT, exitT);
+    const maxR = 178 * scale;
+
+    ctx.save();
+    ctx.translate(active.x, active.y);
+
+    // Outer swirling violet-mocha gravity well
+    const wellGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, Math.max(14, maxR));
+    wellGrad.addColorStop(0, 'rgba(38, 24, 58, 0.78)');
+    wellGrad.addColorStop(0.28, 'rgba(104, 74, 158, 0.38)');
+    wellGrad.addColorStop(0.65, 'rgba(155, 126, 222, 0.16)');
+    wellGrad.addColorStop(1, 'rgba(155, 126, 222, 0)');
+    ctx.fillStyle = wellGrad;
+    ctx.beginPath();
+    ctx.arc(0, 0, maxR, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Swirling concentric vortex arcs
+    for (let ring = 0; ring < 3; ring++) {
+      const rr = (36 + ring * 44) * scale;
+      ctx.save();
+      ctx.rotate(sessionElapsed * (2.6 - ring * 0.55) * (ring % 2 === 0 ? 1 : -1));
+      ctx.strokeStyle = ring === 0 ? 'rgba(233, 196, 106, 0.72)' : 'rgba(167, 139, 250, 0.45)';
+      ctx.lineWidth = ring === 0 ? 2.6 : 1.8;
+      ctx.setLineDash([18, 12]);
+      ctx.beginPath();
+      ctx.arc(0, 0, rr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.setLineDash([]);
+
+    // Inward dust streaks spiraling into center
+    for (let d = 0; d < active.dust.length; d++) {
+      const pt = active.dust[d];
+      const dist = pt.dist * scale;
+      const x1 = Math.cos(pt.angle) * dist;
+      const y1 = Math.sin(pt.angle) * dist;
+      const x2 = Math.cos(pt.angle - 0.16) * (dist + 14);
+      const y2 = Math.sin(pt.angle - 0.16) * (dist + 14);
+      ctx.strokeStyle = pt.color;
+      ctx.globalAlpha = clamp(1 - dist / 230, 0.18, 0.85) * scale;
+      ctx.lineWidth = pt.size * 0.75;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x1, y1);
+      ctx.stroke();
+    }
+
+    // Cozy dark plum core with glowing golden rim
+    ctx.globalAlpha = scale;
+    ctx.fillStyle = '#251936';
+    ctx.strokeStyle = '#E9C46A';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, 0, 22 * scale, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle guest icon shimmering inside core
+    const bhImg = subIcons.blackhole;
+    if (bhImg && bhImg.complete && bhImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.max(1, 18 * scale), 0, Math.PI * 2);
+      ctx.clip();
+      const s = 30 * scale;
+      ctx.drawImage(bhImg, -s * 0.5, -s * 0.5, s, s);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawGuestOrb() {
+    const orb = blackholeState.orb;
+    if (!orb) return;
+
+    const enter = easeOutCubic(clamp(orb.age / 0.30, 0, 1));
+    const bob = Math.sin(sessionElapsed * 3.8) * 4;
+    const pulse = 1 + Math.sin(sessionElapsed * 5.2) * 0.08;
+    const x = orb.x;
+    const y = orb.y + bob;
+    const r = 25 * enter;
+
+    ctx.save();
+
+    // Soft swirling violet-mocha portal aura
+    const aura = ctx.createRadialGradient(x, y, 6, x, y, r * 2.1 * pulse);
+    aura.addColorStop(0, 'rgba(139, 107, 199, 0.42)');
+    aura.addColorStop(0.6, 'rgba(139, 107, 199, 0.16)');
+    aura.addColorStop(1, 'rgba(139, 107, 199, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 2.1 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating outer portal ring
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(sessionElapsed * 1.6);
+    ctx.strokeStyle = 'rgba(139, 107, 199, 0.86)';
+    ctx.lineWidth = 2.6;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.arc(0, 0, (r + 8) * pulse, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Cozy profile medallion
+    ctx.fillStyle = '#FAF5FF';
+    ctx.strokeStyle = '#7C5CBF';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    const bhImg = subIcons.blackhole;
+    if (bhImg && bhImg.complete && bhImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(x, y, Math.max(1, r - 3.5), 0, Math.PI * 2);
+      ctx.clip();
+      const s = r * 1.6;
+      ctx.drawImage(bhImg, x - s * 0.5, y - s * 0.5, s, s);
+      ctx.restore();
+    }
+
+    // Crisp '게스트' label pill
+    const pillW = 46 * enter;
+    const pillH = 16 * enter;
+    ctx.fillStyle = '#7C5CBF';
+    ctx.strokeStyle = '#E9C46A';
+    ctx.lineWidth = 1.4;
+    roundRectPath(ctx, x - pillW * 0.5, y + r - 3, pillW, pillH, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FFFCF8';
+    ctx.font = '900 10px Pretendard, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('게스트', x, y + r + pillH * 0.5 - 2.5);
+
+    ctx.restore();
+  }
+
+  function drawHypeLaser() {
+    if (!activeLaser) return;
+
+    const L = activeLaser;
+    const { ox, oy, len, ang, textAngle, width, age, telegraphDur, fireDur, fadeDur } = L;
+
+    ctx.save();
+    ctx.translate(ox, oy);
+    ctx.rotate(ang);
+
+    if (age < telegraphDur) {
+      // Phase 1: Crisp telegraph targeting lane
+      const tp = clamp(age / telegraphDur, 0, 1);
+      const halfW = width * 0.5;
+
+      ctx.fillStyle = `rgba(59, 130, 214, ${(0.10 + tp * 0.14).toFixed(3)})`;
+      ctx.fillRect(0, -halfW, len, width);
+
+      ctx.strokeStyle = `rgba(255, 252, 248, ${(0.35 + tp * 0.55).toFixed(3)})`;
+      ctx.lineWidth = 2.0;
+      ctx.setLineDash([14, 10]);
+      ctx.beginPath();
+      ctx.moveTo(0, -halfW);
+      ctx.lineTo(len, -halfW);
+      ctx.moveTo(0, halfW);
+      ctx.lineTo(len, halfW);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Narrow charging core line
+      ctx.strokeStyle = `rgba(231, 111, 81, ${(0.45 + tp * 0.50).toFixed(3)})`;
+      ctx.lineWidth = 2.5 + tp * 3.5;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(len, 0);
+      ctx.stroke();
+    } else {
+      // Phase 2 & 3: Full dazzling royal-blue & cream/coral HYPE! Mega Laser + smooth fade
+      const fireAge = age - telegraphDur;
+      let alpha = 1;
+      let widthScale = 1;
+
+      if (fireAge < 0.07) {
+        const punch = fireAge / 0.07;
+        widthScale = lerp(0.35, 1.12, easeOutCubic(punch));
+      } else if (fireAge < 0.14) {
+        widthScale = lerp(1.12, 1.0, (fireAge - 0.07) / 0.07);
+      } else if (fireAge > fireDur) {
+        const fp = clamp((fireAge - fireDur) / fadeDur, 0, 1);
+        alpha = 1 - fp;
+        widthScale = lerp(1.0, 0.25, fp);
+      }
+
+      const curW = width * widthScale;
+      const halfW = curW * 0.5;
+
+      ctx.globalAlpha = clamp(alpha, 0, 1);
+
+      // 1. Vibrant coral-blue outer edge glow
+      const outerGrad = ctx.createLinearGradient(0, -halfW * 1.48, 0, halfW * 1.48);
+      outerGrad.addColorStop(0, 'rgba(231, 111, 81, 0)');
+      outerGrad.addColorStop(0.18, 'rgba(231, 111, 81, 0.38)');
+      outerGrad.addColorStop(0.32, 'rgba(59, 130, 214, 0.55)');
+      outerGrad.addColorStop(0.68, 'rgba(59, 130, 214, 0.55)');
+      outerGrad.addColorStop(0.82, 'rgba(231, 111, 81, 0.38)');
+      outerGrad.addColorStop(1, 'rgba(231, 111, 81, 0)');
+      ctx.fillStyle = outerGrad;
+      ctx.fillRect(0, -halfW * 1.48, len, curW * 1.48);
+
+      // 2. Main bold royal-blue beam body (#3B82D6)
+      const bodyGrad = ctx.createLinearGradient(0, -halfW, 0, halfW);
+      bodyGrad.addColorStop(0, '#2765BA');
+      bodyGrad.addColorStop(0.18, '#3B82D6');
+      bodyGrad.addColorStop(0.5, '#60A5FA');
+      bodyGrad.addColorStop(0.82, '#3B82D6');
+      bodyGrad.addColorStop(1, '#2765BA');
+      ctx.fillStyle = bodyGrad;
+      ctx.fillRect(0, -halfW, len, curW);
+
+      // 3. Crisp cream-white inner sheen & edge trim (#FFFCF8)
+      ctx.fillStyle = 'rgba(255, 252, 248, 0.32)';
+      ctx.fillRect(0, -halfW * 0.52, len, curW * 0.52);
+
+      ctx.strokeStyle = '#FFFCF8';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -halfW);
+      ctx.lineTo(len, -halfW);
+      ctx.moveTo(0, halfW);
+      ctx.lineTo(len, halfW);
+      ctx.stroke();
+
+      // 4. High-speed luminous motion streaks
+      const streakOffset = (fireAge * 1450) % 240;
+      ctx.fillStyle = 'rgba(255, 252, 248, 0.42)';
+      for (let sx = -240 + streakOffset; sx < len; sx += 240) {
+        ctx.fillRect(sx, -halfW * 0.78, 92, 3.5);
+        ctx.fillRect(sx + 110, halfW * 0.66, 76, 3.5);
+      }
+
+      // 5. Huge bold rotated white 'HYPE!' typography painted right inside the beam!
+      const fontSize = Math.round(clamp(curW * 0.54, 24, 68));
+      const flipText = Math.abs(textAngle - ang) > 0.5;
+      const textScroll = (fireAge * 320) % 260;
+      ctx.font = `900 ${fontSize}px Pretendard, system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+
+      for (let txPos = 140 + textScroll; txPos < len - 100; txPos += 260) {
+        ctx.save();
+        ctx.translate(txPos, 0);
+        if (flipText) ctx.rotate(Math.PI);
+        ctx.lineWidth = Math.max(4, fontSize * 0.14);
+        ctx.strokeStyle = '#1D4ED8';
+        ctx.strokeText('HYPE!', 0, 1);
+        ctx.fillStyle = '#FFFCF8';
+        ctx.fillText('HYPE!', 0, 1);
+        ctx.restore();
+      }
+
+      // 6. Warm coral-cream origin flare (#E76F51) near perimeter entry
+      const flareDist = 85;
+      const flareR = curW * 0.95;
+      const flareGrad = ctx.createRadialGradient(flareDist, 0, 6, flareDist, 0, flareR);
+      flareGrad.addColorStop(0, 'rgba(255, 252, 248, 0.95)');
+      flareGrad.addColorStop(0.45, 'rgba(231, 111, 81, 0.72)');
+      flareGrad.addColorStop(1, 'rgba(231, 111, 81, 0)');
+      ctx.fillStyle = flareGrad;
+      ctx.beginPath();
+      ctx.arc(flareDist, 0, flareR, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // --------------------------------------------------------------------------
+  // Combat VFX Passes (Ground Layer & Bright Overlay Layer)
+  // --------------------------------------------------------------------------
+  function drawGroundCombatEffects() {
     // 1. Expanding attack ripples
     for (let i = 0; i < ripples.length; i++) {
       const rp = ripples[i];
@@ -1282,50 +2484,38 @@
       ctx.restore();
     }
 
-    // 2. Viral Shorts Bomb bursts
+    // 2. SuperChat Bomb shockwaves
     for (let i = 0; i < bombBursts.length; i++) {
       const b = bombBursts[i];
       const p = clamp(b.age / b.duration, 0, 1);
       const eased = easeOutCubic(p);
+      const curR = b.maxR * eased;
       ctx.save();
-      ctx.globalAlpha = (1 - p) * 0.34;
-      ctx.fillStyle = '#E76F51';
+      const grad = ctx.createRadialGradient(b.x, b.y, curR * 0.15, b.x, b.y, Math.max(8, curR));
+      grad.addColorStop(0, `rgba(255, 252, 248, ${((1 - p) * 0.42).toFixed(3)})`);
+      grad.addColorStop(0.55, `rgba(233, 196, 106, ${((1 - p) * 0.36).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(231, 111, 81, ${((1 - p) * 0.42).toFixed(3)})`);
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(b.x, b.y, b.maxR * eased, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, curR, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.globalAlpha = (1 - p) * 0.85;
-      ctx.strokeStyle = '#E9C46A';
-      ctx.lineWidth = 4 * (1 - p * 0.6);
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, b.maxR * eased, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // 3. Golden-coral Chain Kill arcs
-    for (let i = 0; i < chainArcs.length; i++) {
-      const arc = chainArcs[i];
-      const p = clamp(arc.age / arc.duration, 0, 1);
-      const midX = (arc.x1 + arc.x2) * 0.5;
-      const midY = (arc.y1 + arc.y2) * 0.5 - 26;
-      ctx.save();
-      ctx.globalAlpha = 1 - p;
-      ctx.strokeStyle = '#E9C46A';
-      ctx.lineWidth = 3.5 * (1 - p * 0.5);
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(arc.x1, arc.y1);
-      ctx.quadraticCurveTo(midX, midY, arc.x2, arc.y2);
-      ctx.stroke();
-
+      ctx.globalAlpha = (1 - p) * 0.92;
       ctx.strokeStyle = '#E76F51';
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = 5 * (1 - p * 0.55);
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, curR, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#E9C46A';
+      ctx.lineWidth = 2.4 * (1 - p * 0.5);
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, curR * 0.84, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
 
-    // 4. Cozy confetti / sparkle particles
+    // 3. Cozy confetti / sparkle particles
     for (let i = 0; i < particles.length; i++) {
       const pt = particles[i];
       const p = clamp(pt.age / pt.duration, 0, 1);
@@ -1344,8 +2534,54 @@
       }
       ctx.restore();
     }
+  }
 
-    // 5. Flying icon orbs curving smoothly into the bottom-left HUD card
+  function drawBrightOverlayEffects() {
+    // 1. Jagged cyan-gold Share Chain electric arcs
+    for (let i = 0; i < chainArcs.length; i++) {
+      const arc = chainArcs[i];
+      if (arc.age < 0) continue;
+      const p = clamp(arc.age / arc.duration, 0, 1);
+      const pts = arc.points;
+      if (!pts || pts.length < 2) continue;
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // Outer electric cyan glow
+      ctx.globalAlpha = (1 - p) * 0.45;
+      ctx.strokeStyle = '#38BDF8';
+      ctx.lineWidth = 7.5 * (1 - p * 0.35);
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y);
+      ctx.stroke();
+
+      // Golden-cyan main bolt
+      ctx.globalAlpha = 1 - p;
+      ctx.strokeStyle = '#FDE047';
+      ctx.lineWidth = 3.2 * (1 - p * 0.4);
+      ctx.stroke();
+
+      // Crisp cream-white inner core
+      ctx.strokeStyle = '#FFFCF8';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Electric node flash at target endpoint
+      const endPt = pts[pts.length - 1];
+      ctx.fillStyle = '#38BDF8';
+      ctx.beginPath();
+      ctx.arc(endPt.x, endPt.y, 5.5 * (1 - p * 0.5), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 2. Sequential HYPE! Mega Laser
+    drawHypeLaser();
+
+    // 3. Flying icon orbs curving smoothly into the bottom-left HUD
     for (let i = 0; i < flyingOrbs.length; i++) {
       const orb = flyingOrbs[i];
       if (orb.age < 0) continue;
@@ -1366,7 +2602,6 @@
       ctx.fill();
       ctx.stroke();
 
-      // Tiny inner sparkle highlight
       ctx.fillStyle = 'rgba(255, 252, 248, 0.85)';
       ctx.beginPath();
       ctx.arc(x - r * 0.25, y - r * 0.25, r * 0.28, 0, Math.PI * 2);
@@ -1374,7 +2609,7 @@
       ctx.restore();
     }
 
-    // 6. Floating damage popups
+    // 4. Floating damage & sub-attack popups
     for (let i = 0; i < floatingTexts.length; i++) {
       const ft = floatingTexts[i];
       const p = clamp(ft.age / ft.duration, 0, 1);
@@ -1396,136 +2631,174 @@
   }
 
   // --------------------------------------------------------------------------
-  // CRITICAL: Organic Daylight -> Golden Hour -> Dusk -> Twilight -> Night
-  // Lighting Pass (Replaces any timer UI cleanly and intuitively!)
+  // 2) Real Curved Earth Day-to-Night Solar Terminator Shadow (East -> West)
+  // Zero timer bars, zero timer numbers — pure atmospheric Earth shadow sweep!
   // --------------------------------------------------------------------------
-  function drawDaylightToNightLighting() {
-    const timeRatio = maxDuration > 0 ? clamp(remainingTime / maxDuration, 0, 1) : 0;
-    const maxDim = Math.hypot(canvasW, canvasH);
+  function drawEarthTerminator(progress) {
+    const p = clamp(progress, 0, 1);
+    const geom = getTerminatorGeometry(p);
+    const { termX, bulgePx, bandFront, bandBack } = geom;
+    const midY = canvasH * 0.5;
 
-    // 1. Gentle warm sunlight wash at the start of the session (fading smoothly toward golden hour)
-    if (timeRatio > 0.45) {
-      const sunStrength = clamp((timeRatio - 0.45) / 0.55, 0, 1);
+    // 1. Subtle warm daylight sheen on the sunlit western side early in the session
+    if (p < 0.72) {
+      const sunStrength = clamp(1 - p / 0.72, 0, 1);
+      const sunX = clamp(termX - canvasW * 0.42, canvasW * 0.14, canvasW * 0.62);
       const sunGrad = ctx.createRadialGradient(
-        canvasW * 0.52, canvasH * 0.16, 10,
-        canvasW * 0.52, canvasH * 0.35, maxDim * 0.65
+        sunX, canvasH * 0.20, 16,
+        sunX, canvasH * 0.35, Math.hypot(canvasW, canvasH) * 0.58
       );
-      sunGrad.addColorStop(0, `rgba(255, 246, 220, ${(0.18 * sunStrength).toFixed(3)})`);
-      sunGrad.addColorStop(1, 'rgba(255, 246, 220, 0)');
+      sunGrad.addColorStop(0, `rgba(255, 246, 218, ${(0.15 * sunStrength).toFixed(3)})`);
+      sunGrad.addColorStop(1, 'rgba(255, 246, 218, 0)');
       ctx.fillStyle = sunGrad;
       ctx.fillRect(0, 0, canvasW, canvasH);
     }
 
-    // 2. Energy drink brief warm daylight recovery glow
+    // 2. Curved planetary solar terminator sweeping RIGHT (East) -> LEFT (West)
+    // Exact aspect-ratio invariant elliptical radial gradient:
+    //   - Center far off to the right (centerX = termX + R, always > canvasW)
+    //   - Leading curve bows smoothly westward at mid-latitude (bulgePx at poles)
+    //   - progress = 0.0 -> 100% pure sunlit daylight
+    //   - progress = 1.0 -> 100% calm deep cozy night
+    if (p > 0.001) {
+      const R = Math.max(canvasW * 2.2, 2000);
+      const dy = Math.max(1, midY);
+      const k = Math.sqrt(Math.max(1, 2 * R * bulgePx - bulgePx * bulgePx)) / dy;
+      const scaleY = 1 / k;
+      const centerX = termX + R;
+      const r0 = Math.max(10, R - bandBack);
+      const r1 = R + bandFront;
+
+      ctx.save();
+      ctx.translate(0, midY);
+      ctx.scale(1, scaleY);
+      ctx.translate(0, -midY);
+
+      const termGrad = ctx.createRadialGradient(centerX, midY, r0, centerX, midY, r1);
+      // Inner (east / night side) -> Outer (west / sunlit day side)
+      termGrad.addColorStop(0.00, 'rgba(15, 13, 22, 0.78)');    // Deep rich cozy night
+      termGrad.addColorStop(0.26, 'rgba(24, 19, 34, 0.68)');    // Calm late twilight
+      termGrad.addColorStop(0.47, 'rgba(76, 48, 56, 0.44)');    // Dusk violet-mauve band
+      termGrad.addColorStop(0.62, 'rgba(224, 128, 72, 0.24)');  // Glowing golden-coral sunset ridge
+      termGrad.addColorStop(0.79, 'rgba(244, 182, 104, 0.10)'); // Soft golden-hour bleed
+      termGrad.addColorStop(1.00, 'rgba(255, 226, 168, 0.00)'); // 100% bright sunlit day
+
+      ctx.fillStyle = termGrad;
+      ctx.fillRect(0, midY - dy * k - 12, canvasW, canvasH * k + 24);
+      ctx.restore();
+    }
+
+    // 3. Tiny warm golden twinkling starlight / city-light sparkles inside darkened night region
+    if (termX < canvasW - 20) {
+      ctx.save();
+      for (let i = 0; i < NIGHT_SPARKLES.length; i++) {
+        const star = NIGHT_SPARKLES[i];
+        const sx = star.rx * canvasW;
+        const sy = star.ry * canvasH;
+        const curveX = getTerminatorCurveX(sy, geom);
+        if (sx <= curveX + 60) continue;
+
+        const nightDepth = clamp((sx - (curveX + 60)) / 145, 0, 1);
+        const twinkle = 0.34 + 0.66 * (0.5 + 0.5 * Math.sin(sessionElapsed * star.speed + star.phase));
+        const alpha = nightDepth * twinkle * 0.78;
+        if (alpha <= 0.02) continue;
+
+        // Soft warm city-light / star halo
+        ctx.globalAlpha = alpha * 0.36;
+        ctx.fillStyle = star.color;
+        ctx.beginPath();
+        ctx.arc(sx, sy, star.radius * 2.4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp twinkling core
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = '#FFFDF5';
+        if (star.isCross) {
+          const arm = star.radius * 2.1;
+          ctx.fillRect(sx - arm, sy - 0.65, arm * 2, 1.3);
+          ctx.fillRect(sx - 0.65, sy - arm, 1.3, arm * 2);
+        } else {
+          ctx.beginPath();
+          ctx.arc(sx, sy, star.radius * 0.72, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
+
+    // 4. Energy Drink brief warm golden sunrise pushback flash from the West
     if (sunBurstFlash > 0) {
-      const flashGrad = ctx.createRadialGradient(
-        canvasW * 0.5, canvasH * 0.5, 20,
-        canvasW * 0.5, canvasH * 0.5, maxDim * 0.58
-      );
-      flashGrad.addColorStop(0, `rgba(255, 234, 178, ${(sunBurstFlash * 0.38).toFixed(3)})`);
-      flashGrad.addColorStop(1, 'rgba(255, 224, 150, 0)');
+      const flashGrad = ctx.createLinearGradient(0, 0, canvasW, 0);
+      flashGrad.addColorStop(0, `rgba(255, 224, 138, ${(sunBurstFlash * 0.44).toFixed(3)})`);
+      flashGrad.addColorStop(0.55, `rgba(244, 162, 97, ${(sunBurstFlash * 0.24).toFixed(3)})`);
+      flashGrad.addColorStop(1, 'rgba(255, 224, 138, 0)');
       ctx.fillStyle = flashGrad;
       ctx.fillRect(0, 0, canvasW, canvasH);
     }
 
-    // 3. Continuous Day -> Sunset -> Dusk -> Night tint & dimming curve
-    let dimR = 62;
-    let dimG = 38;
-    let dimB = 26;
-    let dimAlpha = 0;
-    let sunsetAlpha = 0;
-    let vigInner = maxDim * 0.48;
-    let vigOuterAlpha = 0.08;
-    let vigColor = 'rgba(92, 72, 54, ';
-
-    if (timeRatio >= 0.65) {
-      // Bright sunlit cozy parchment -> very subtle afternoon warmth
-      const p = (1 - timeRatio) / 0.35; // 0..1
-      dimR = 84; dimG = 58; dimB = 38;
-      dimAlpha = p * 0.08;
-      vigOuterAlpha = 0.07 + p * 0.07;
-      vigInner = maxDim * lerp(0.54, 0.48, p);
-      vigColor = 'rgba(86, 64, 46, ';
-    } else if (timeRatio >= 0.30) {
-      // Golden Hour / Late afternoon peach-amber -> cozy dusk dimming
-      const p = (0.65 - timeRatio) / 0.35; // 0..1
-      sunsetAlpha = Math.sin(p * Math.PI) * 0.14;
-      dimR = Math.round(lerp(84, 44, p));
-      dimG = Math.round(lerp(58, 28, p));
-      dimB = Math.round(lerp(38, 24, p));
-      dimAlpha = lerp(0.08, 0.36, p);
-      vigOuterAlpha = lerp(0.14, 0.40, p);
-      vigInner = maxDim * lerp(0.48, 0.36, p);
-      vigColor = 'rgba(42, 24, 18, ';
-    } else {
-      // Twilight -> Deep Cozy Night (reaches ~0.76 overall darkness + closing vignette)
-      const p = (0.30 - timeRatio) / 0.30; // 0..1
-      dimR = Math.round(lerp(44, 15, p));
-      dimG = Math.round(lerp(28, 12, p));
-      dimB = Math.round(lerp(24, 19, p));
-      dimAlpha = lerp(0.36, 0.76, p);
-      vigOuterAlpha = lerp(0.40, 0.80, p);
-      vigInner = maxDim * lerp(0.36, 0.16, p);
-      vigColor = 'rgba(12, 10, 16, ';
-
-      // Intuitive gentle breathing vignette in final 15% of daylight
-      if (timeRatio < 0.15 && timeRatio > 0 && !ended) {
-        const urgency = (0.15 - timeRatio) / 0.15;
-        const breath = (Math.sin(sessionElapsed * 5.0) * 0.5 + 0.5) * 0.075 * urgency;
-        vigOuterAlpha = clamp(vigOuterAlpha + breath, 0, 0.88);
-        dimAlpha = clamp(dimAlpha + breath * 0.45, 0, 0.82);
-      }
-    }
-
-    // Apply subtle amber sunset tint during golden hour
-    if (sunsetAlpha > 0.002) {
-      ctx.fillStyle = `rgba(218, 126, 62, ${sunsetAlpha.toFixed(3)})`;
+    // 5. Gentle breathing dusk urgency at edges when night is nearly complete (final 10%)
+    if (p > 0.90 && p < 1.0 && !ended) {
+      const urgency = (p - 0.90) / 0.10;
+      const breath = (Math.sin(sessionElapsed * 5.2) * 0.5 + 0.5) * 0.10 * urgency;
+      const maxDim = Math.hypot(canvasW, canvasH);
+      const vig = ctx.createRadialGradient(
+        canvasW * 0.5, canvasH * 0.5, maxDim * 0.24,
+        canvasW * 0.5, canvasH * 0.5, maxDim * 0.56
+      );
+      vig.addColorStop(0, 'rgba(12, 10, 18, 0)');
+      vig.addColorStop(1, `rgba(12, 10, 18, ${breath.toFixed(3)})`);
+      ctx.fillStyle = vig;
       ctx.fillRect(0, 0, canvasW, canvasH);
     }
-
-    // Apply continuous atmospheric darkness veil
-    if (dimAlpha > 0.002) {
-      ctx.fillStyle = `rgba(${dimR}, ${dimG}, ${dimB}, ${dimAlpha.toFixed(3)})`;
-      ctx.fillRect(0, 0, canvasW, canvasH);
-    }
-
-    // Apply soft cozy border vignette -> closing night vignette
-    const vigGrad = ctx.createRadialGradient(
-      canvasW * 0.5, canvasH * 0.5, vigInner,
-      canvasW * 0.5, canvasH * 0.5, maxDim * 0.56
-    );
-    vigGrad.addColorStop(0, vigColor + '0)');
-    vigGrad.addColorStop(1, vigColor + vigOuterAlpha.toFixed(3) + ')');
-    ctx.fillStyle = vigGrad;
-    ctx.fillRect(0, 0, canvasW, canvasH);
   }
 
-  function drawCursorAttackAura() {
+  // --------------------------------------------------------------------------
+  // Player Cursor Attack Aura (with Fever, Blackhole Expansion & Chain Ready Cues)
+  // --------------------------------------------------------------------------
+  function drawCursorAttackAura(progress) {
     if (!pointerInside || ended || paused || !combat) return;
 
     const radius = getEffectiveAttackRadius();
     const isFever = feverTimeLeft > 0;
+    const isBhExpanded = Boolean(blackholeState.active);
     const pulseScale = 1 + cursorPulse * 0.055;
     const r = radius * pulseScale;
 
     ctx.save();
 
-    // Subtle warm lamp glow at dusk/night so cursor stays comfortably legible
-    const timeRatio = maxDuration > 0 ? clamp(remainingTime / maxDuration, 0, 1) : 0;
-    if (timeRatio < 0.5) {
-      const lampAlpha = (1 - timeRatio / 0.5) * 0.15;
-      const lamp = ctx.createRadialGradient(pointerX, pointerY, 4, pointerX, pointerY, r * 1.45);
-      lamp.addColorStop(0, `rgba(255, 232, 184, ${lampAlpha.toFixed(3)})`);
-      lamp.addColorStop(1, 'rgba(255, 232, 184, 0)');
+    // Warm cozy desk-lamp glow whenever pointer enters twilight/night side of the terminator
+    const geom = getTerminatorGeometry(progress);
+    const curveX = getTerminatorCurveX(pointerY, geom);
+    if (pointerX > curveX - 60) {
+      const nightAmt = clamp((pointerX - (curveX - 60)) / 180, 0, 1);
+      const lamp = ctx.createRadialGradient(pointerX, pointerY, 4, pointerX, pointerY, r * 1.48);
+      lamp.addColorStop(0, `rgba(255, 234, 186, ${(nightAmt * 0.20).toFixed(3)})`);
+      lamp.addColorStop(1, 'rgba(255, 234, 186, 0)');
       ctx.fillStyle = lamp;
       ctx.beginPath();
-      ctx.arc(pointerX, pointerY, r * 1.45, 0, Math.PI * 2);
+      ctx.arc(pointerX, pointerY, r * 1.48, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Soft glowing violet-gold outer halo while Blackhole Guest radius boost is active
+    if (isBhExpanded) {
+      const bhHalo = ctx.createRadialGradient(pointerX, pointerY, r * 0.72, pointerX, pointerY, r * 1.18);
+      bhHalo.addColorStop(0, 'rgba(155, 126, 222, 0.26)');
+      bhHalo.addColorStop(0.65, 'rgba(233, 196, 106, 0.16)');
+      bhHalo.addColorStop(1, 'rgba(155, 126, 222, 0)');
+      ctx.fillStyle = bhHalo;
+      ctx.beginPath();
+      ctx.arc(pointerX, pointerY, r * 1.18, 0, Math.PI * 2);
       ctx.fill();
     }
 
     // Soft translucent fill inside cursor attack zone
     const fillGrad = ctx.createRadialGradient(pointerX, pointerY, 4, pointerX, pointerY, r);
-    if (isFever) {
+    if (isBhExpanded) {
+      fillGrad.addColorStop(0, 'rgba(255, 252, 248, 0.16)');
+      fillGrad.addColorStop(0.75, 'rgba(155, 126, 222, 0.14)');
+      fillGrad.addColorStop(1, 'rgba(233, 196, 106, 0.05)');
+    } else if (isFever) {
       fillGrad.addColorStop(0, 'rgba(233, 196, 106, 0.22)');
       fillGrad.addColorStop(0.75, 'rgba(231, 111, 81, 0.12)');
       fillGrad.addColorStop(1, 'rgba(233, 196, 106, 0.04)');
@@ -1540,7 +2813,9 @@
     ctx.fill();
 
     // Gentle trailing echo ring
-    ctx.strokeStyle = isFever ? 'rgba(233, 196, 106, 0.28)' : 'rgba(231, 111, 81, 0.20)';
+    ctx.strokeStyle = isBhExpanded
+      ? 'rgba(155, 126, 222, 0.34)'
+      : (isFever ? 'rgba(233, 196, 106, 0.28)' : 'rgba(231, 111, 81, 0.20)');
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.arc(trailX, trailY, r * 0.96, 0, Math.PI * 2);
@@ -1550,20 +2825,45 @@
     ctx.save();
     ctx.translate(pointerX, pointerY);
     ctx.rotate(sessionElapsed * (isFever ? 1.5 : 0.45));
-    ctx.strokeStyle = isFever ? 'rgba(233, 196, 106, 0.92)' : 'rgba(231, 111, 81, 0.72)';
-    ctx.lineWidth = isFever ? 2.8 : 2.1;
+    ctx.strokeStyle = isBhExpanded
+      ? 'rgba(167, 139, 250, 0.92)'
+      : (isFever ? 'rgba(233, 196, 106, 0.92)' : 'rgba(231, 111, 81, 0.76)');
+    ctx.lineWidth = isBhExpanded || isFever ? 2.8 : 2.1;
     ctx.setLineDash([10, 7]);
     ctx.beginPath();
     ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Fever orbiting cozy sparkles (visual-only cue, zero HUD gauge)
+    // Share Chain Ready: electric cyan-gold orbiting sparkles around player cursor!
+    if (chainReady) {
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+      ctx.stroke();
+
+      for (let c = 0; c < 3; c++) {
+        const ang = (Math.PI * 2 * c) / 3 + sessionElapsed * 3.8;
+        const sx = Math.cos(ang) * (r + 5);
+        const sy = Math.sin(ang) * (r + 5);
+        ctx.fillStyle = c % 2 === 0 ? '#38BDF8' : '#FDE047';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 3.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFCF8';
+        ctx.beginPath();
+        ctx.arc(sx, sy, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Fever orbiting cozy sparkles
     if (isFever) {
       for (let k = 0; k < 4; k++) {
         const ang = (Math.PI * 0.5) * k + sessionElapsed * 2.2;
-        const sx = Math.cos(ang) * (r + 5);
-        const sy = Math.sin(ang) * (r + 5);
+        const sx = Math.cos(ang) * (r + 6);
+        const sy = Math.sin(ang) * (r + 6);
         ctx.fillStyle = k % 2 === 0 ? '#E9C46A' : '#E76F51';
         ctx.beginPath();
         ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
@@ -1574,7 +2874,7 @@
 
     // Crisp cozy cream-coral center pointer dot
     ctx.fillStyle = '#FFFCF8';
-    ctx.strokeStyle = isFever ? '#E9A825' : '#E76F51';
+    ctx.strokeStyle = chainReady ? '#0EA5E9' : (isBhExpanded ? '#7C5CBF' : (isFever ? '#E9A825' : '#E76F51'));
     ctx.lineWidth = 2.4;
     ctx.beginPath();
     ctx.arc(pointerX, pointerY, 5.2, 0, Math.PI * 2);
@@ -1589,11 +2889,18 @@
     ensureCanvasSize();
 
     const metrics = getMapMetrics();
-    drawWorldMapAndGrid(metrics);
+    const progress = getTerminatorProgress();
+
+    drawWorldMap(metrics);
+    drawBlackholeVortex();
     drawViewers(metrics);
-    drawCombatEffects();
-    drawDaylightToNightLighting();
-    drawCursorAttackAura();
+    drawSuperchatBombs(metrics);
+    drawGuestOrb();
+    drawCollabAgents();
+    drawGroundCombatEffects();
+    drawEarthTerminator(progress);
+    drawBrightOverlayEffects();
+    drawCursorAttackAura(progress);
   }
 
   // --------------------------------------------------------------------------
@@ -1613,8 +2920,25 @@
   }
 
   // --------------------------------------------------------------------------
-  // Session End & Return to Channel Studio
+  // Session End, Artifact Discovery Roll & Return to Channel Studio
   // --------------------------------------------------------------------------
+  function rollArtifactDiscovery() {
+    const stateApi = window.TopCreatorState;
+    if (!stateApi || !Array.isArray(stateApi.ARTIFACTS)) return null;
+    if (earned.kills < 10) return null;
+
+    const owned = new Set((stateApi.state && stateApi.state.ownedArtifacts) || []);
+    const unowned = stateApi.ARTIFACTS.filter((art) => !owned.has(art.id));
+    if (unowned.length === 0) return null;
+
+    const luckLv = (stateApi.state && stateApi.state.upgradeLevels && stateApi.state.upgradeLevels.artifact_luck) || 0;
+    const chance = clamp(0.35 + luckLv * 0.05, 0.35, 0.85);
+    if (Math.random() < chance) {
+      return unowned[Math.floor(Math.random() * unowned.length)];
+    }
+    return null;
+  }
+
   function finishSession() {
     if (ended) return;
     ended = true;
@@ -1631,11 +2955,12 @@
     if (hudEl) hudEl.classList.remove('is-ghosted');
     if (escOverlayEl) escOverlayEl.classList.add('hidden');
 
-    // Compute final MCP & bonus ticket rewards
+    // Compute final MCP, bonus tickets & fair unowned artifact discovery
     const mcpMult = combat ? combat.mcpMult : 1;
     const mcpEarned = Math.max(15, Math.round((18 + earned.kills * 1.8 + earned.subKills * 3.5 + sessionNumber * 6) * mcpMult));
     const rerollDropped = (earned.kills >= 12 && Math.random() < 0.35) ? 1 : 0;
     const levelTicketDropped = (earned.kills >= 30 && Math.random() < 0.16) ? 1 : 0;
+    const unlockedArtifact = rollArtifactDiscovery();
 
     finalResultPayload = {
       session: sessionNumber,
@@ -1651,7 +2976,9 @@
       crits: earned.crits,
       durationSec: Math.max(1, Math.round(sessionElapsed)),
       rerollDropped,
-      levelTicketDropped
+      levelTicketDropped,
+      unlockedArtifactId: unlockedArtifact ? unlockedArtifact.id : null,
+      unlockedArtifact
     };
 
     renderSessionResultCard(finalResultPayload);
@@ -1673,6 +3000,22 @@
       ticketBadges.push('<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF4EC] border border-[#E2D4C3] text-[11px] font-extrabold text-[#E76F51]"><i class="fa-solid fa-ticket"></i>레벨권 +1</span>');
     }
 
+    const artifactCardHtml = res.unlockedArtifact ? `
+      <div class="w-full bg-gradient-to-r from-[#FFF8E6] via-[#FAF4EC] to-[#FFF8E6] border-2 border-[#E9C46A] rounded-2xl p-3 mb-4 flex items-center gap-3 text-left shadow-sm">
+        <div class="w-12 h-12 rounded-xl bg-[#FFFCF8] border border-[#E9C46A] flex items-center justify-center p-1.5 shrink-0 shadow-2xs">
+          <img src="${res.unlockedArtifact.icon}" alt="${res.unlockedArtifact.name}" class="w-full h-full object-contain" />
+        </div>
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-1.5 mb-0.5">
+            <span class="px-1.5 py-0.5 rounded bg-[#E9C46A] text-[#2C2523] text-[9px] font-black tracking-wide">NEW ARTIFACT</span>
+            <span class="text-[11px] font-extrabold text-[#B87D14]">신규 아티팩트 발굴!</span>
+          </div>
+          <div class="text-xs font-black text-[#2C2523] truncate">${res.unlockedArtifact.name}</div>
+          <div class="text-[10px] font-semibold text-[#7C6F64] line-clamp-1 mt-0.5">${res.unlockedArtifact.desc}</div>
+        </div>
+      </div>
+    ` : '';
+
     resultCardEl.innerHTML = `
       <div class="flex flex-col items-center text-center">
         <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF4EC] border border-[#E2D4C3] text-[11px] font-extrabold text-[#7C6F64] mb-3">
@@ -1683,11 +3026,11 @@
         <h2 class="text-2xl font-black text-[#2C2523] tracking-tight mb-1.5">
           Session ${res.session} 업로드 완료!
         </h2>
-        <p class="text-xs font-bold text-[#7C6F64] mb-5">
+        <p class="text-xs font-bold text-[#7C6F64] mb-4">
           ${expansionNote}
         </p>
 
-        <div class="grid grid-cols-2 gap-2.5 w-full mb-4">
+        <div class="grid grid-cols-2 gap-2.5 w-full mb-3.5">
           <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-3.5 py-3 flex items-center justify-between">
             <span class="flex items-center gap-2 text-xs font-bold text-[#7C6F64]">
               <i class="fa-solid fa-eye text-[#7C6F64]"></i>조회수
@@ -1714,7 +3057,7 @@
           </div>
         </div>
 
-        <div class="w-full bg-[#F0E6D8]/75 border border-[#E2D4C3] rounded-2xl px-4 py-3 mb-5">
+        <div class="w-full bg-[#F0E6D8]/75 border border-[#E2D4C3] rounded-2xl px-4 py-3 mb-4">
           <div class="flex items-center justify-between text-xs font-extrabold">
             <span class="text-[#7C6F64]">전환 시청자 <strong class="text-[#2C2523]">${fmtNumber(res.kills)}명</strong></span>
             <div class="flex items-center gap-2.5 tabular-nums">
@@ -1725,6 +3068,8 @@
           ${ticketBadges.length > 0 ? `<div class="flex items-center justify-center gap-2 mt-2 pt-2 border-t border-[#E2D4C3]/80">${ticketBadges.join('')}</div>` : ''}
         </div>
 
+        ${artifactCardHtml}
+
         <button id="ingame-return-btn" type="button" class="cozy-btn-coral w-full py-3.5 rounded-2xl text-white font-black text-sm flex items-center justify-center gap-2 cursor-pointer">
           <i class="fa-solid fa-house"></i>
           <span>채널창으로 돌아가기</span>
@@ -1733,7 +3078,6 @@
     `;
 
     resultOverlayEl.classList.remove('hidden');
-    // Smooth fade-in on next frame
     resultOverlayEl.style.opacity = '0';
     window.requestAnimationFrame(() => {
       if (resultOverlayEl) {
@@ -1763,9 +3107,9 @@
   }
 
   // --------------------------------------------------------------------------
-  // Quiet ESC Pause Confirm Overlay (Invisible During Normal Play)
+  // 4) Cozy ESC Pause Menu (PDF Revision Item 8 — Right Mockup)
   // --------------------------------------------------------------------------
-  function toggleEscConfirm(forceState) {
+  function toggleEscPauseMenu(forceState) {
     if (!running || ended || !escOverlayEl) return;
     const nextPaused = typeof forceState === 'boolean' ? forceState : !paused;
     paused = nextPaused;
@@ -1777,6 +3121,35 @@
       if (canvas) canvas.classList.add('cursor-none');
       lastFrameTime = performance.now();
     }
+  }
+
+  function handleEscape() {
+    if (!running || ended) return;
+    if (settingsWasOpenOnEsc || isSettingsModalCurrentlyOpen()) return;
+    if (escHandledThisTick) return;
+
+    escHandledThisTick = true;
+    setTimeout(() => {
+      escHandledThisTick = false;
+    }, 0);
+    toggleEscPauseMenu();
+  }
+
+  function handleCaptureKeyDown(e) {
+    if (e.key !== 'Escape') return;
+    settingsWasOpenOnEsc = isSettingsModalCurrentlyOpen();
+    if (settingsWasOpenOnEsc) {
+      setTimeout(() => {
+        settingsWasOpenOnEsc = false;
+      }, 0);
+    }
+  }
+
+  function handleKeyDown(e) {
+    if (e.key !== 'Escape' || !running || ended) return;
+    if (settingsWasOpenOnEsc || isSettingsModalCurrentlyOpen() || escHandledThisTick) return;
+    e.preventDefault();
+    handleEscape();
   }
 
   // --------------------------------------------------------------------------
@@ -1826,13 +3199,6 @@
     updateHudGhosting();
   }
 
-  function handleKeyDown(e) {
-    if (e.key === 'Escape' && running && !ended) {
-      e.preventDefault();
-      toggleEscConfirm();
-    }
-  }
-
   function handleResize() {
     ensureCanvasSize();
     if (running) render();
@@ -1848,7 +3214,7 @@
       <div class="relative w-full h-full overflow-hidden bg-[#F5EFE6]">
         <canvas id="ingame-canvas" class="block w-full h-full cursor-none touch-none"></canvas>
 
-        <!-- Minimal Non-Intrusive Bottom-Left HUD (NO timer UI, NO extra buttons) -->
+        <!-- Minimal Non-Intrusive Bottom-Left HUD (ZERO timer UI, ZERO extra buttons) -->
         <div id="ingame-hud" class="fixed bottom-5 left-5 z-20 ingame-hud-card px-3.5 py-2.5 min-w-[128px]">
           <div id="ingame-hud-session" class="text-xs font-black text-[#2C2523] border-b border-[#E2D4C3] pb-1.5 mb-2">
             Session 1
@@ -1873,22 +3239,26 @@
           </div>
         </div>
 
-        <!-- Quiet ESC Abort Confirm Overlay (Hidden during normal play) -->
-        <div id="ingame-esc-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-[#100D12]/55 backdrop-blur-[2px]">
-          <div class="bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-6 max-w-xs w-[88%] shadow-2xl text-center">
-            <div class="w-11 h-11 rounded-2xl bg-[#FAF4EC] border border-[#E2D4C3] flex items-center justify-center mx-auto mb-3 text-[#E76F51]">
-              <i class="fa-solid fa-door-open text-lg"></i>
-            </div>
-            <p class="text-sm font-black text-[#2C2523] mb-1.5">세션을 종료하고 채널창으로 돌아갈까요?</p>
-            <p class="text-xs font-semibold text-[#7C6F64] mb-5">진행 중인 세션 기록은 저장되지 않습니다.</p>
-            <div class="flex gap-2.5">
-              <button id="ingame-esc-resume" type="button" class="cozy-btn-normal flex-1 py-2.5 rounded-xl text-xs font-black text-[#2C2523] cursor-pointer">계속 플레이</button>
-              <button id="ingame-esc-leave" type="button" class="cozy-btn-coral flex-1 py-2.5 rounded-xl text-xs font-black text-white cursor-pointer">돌아가기</button>
-            </div>
+        <!-- Cozy Vertical ESC Pause Menu (PDF Revision Item 8 — Right Mockup) -->
+        <div id="ingame-esc-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-black/45 backdrop-blur-[2px]">
+          <div class="cozy-setting-panel w-[256px] p-5 flex flex-col gap-2.5" role="dialog" aria-modal="true" aria-label="일시정지">
+            <div class="cozy-setting-label-pill py-2 text-center text-sm font-black mb-1">일시정지</div>
+            <button id="ingame-esc-resume" type="button" class="bg-[#EAE2D6] hover:bg-[#E1D6C6] border border-[#C9B9A4] rounded-lg py-2.5 text-xs font-black text-[#2C2523] shadow-[0_2px_0_#B8A896] transition cursor-pointer">
+              재개
+            </button>
+            <button id="ingame-esc-settings" type="button" class="bg-[#EAE2D6] hover:bg-[#E1D6C6] border border-[#C9B9A4] rounded-lg py-2.5 text-xs font-black text-[#2C2523] shadow-[0_2px_0_#B8A896] transition cursor-pointer">
+              설정창
+            </button>
+            <button id="ingame-esc-upgrade" type="button" class="bg-[#EAE2D6] hover:bg-[#E1D6C6] border border-[#C9B9A4] rounded-lg py-2.5 text-xs font-black text-[#2C2523] shadow-[0_2px_0_#B8A896] transition cursor-pointer">
+              업그레이드창
+            </button>
+            <button id="ingame-esc-leave" type="button" class="cozy-btn-coral rounded-lg py-2.5 text-xs font-black text-[#2C2523] cursor-pointer">
+              나가기
+            </button>
           </div>
         </div>
 
-        <!-- Session End Result Overlay (Fades in gently as night settles) -->
+        <!-- Session End Result Overlay (Fades in gently as night envelopes the globe) -->
         <div id="ingame-result-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center transition-opacity duration-500">
           <div id="ingame-result-card" class="bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-7 max-w-md w-[92%] shadow-2xl"></div>
         </div>
@@ -1914,9 +3284,25 @@
     }
 
     const escResumeBtn = document.getElementById('ingame-esc-resume');
+    const escSettingsBtn = document.getElementById('ingame-esc-settings');
+    const escUpgradeBtn = document.getElementById('ingame-esc-upgrade');
     const escLeaveBtn = document.getElementById('ingame-esc-leave');
+
     if (escResumeBtn) {
-      escResumeBtn.addEventListener('click', () => toggleEscConfirm(false));
+      escResumeBtn.addEventListener('click', () => toggleEscPauseMenu(false));
+    }
+    if (escSettingsBtn) {
+      escSettingsBtn.addEventListener('click', () => {
+        window.TopCreatorModules?.title?.openSettings?.({ showReturnToTitle: false, fromInGame: true });
+      });
+    }
+    if (escUpgradeBtn) {
+      escUpgradeBtn.addEventListener('click', () => {
+        stopSession();
+        if (window.TopCreatorApp && typeof window.TopCreatorApp.openChannel === 'function') {
+          window.TopCreatorApp.openChannel('upgrade');
+        }
+      });
     }
     if (escLeaveBtn) {
       escLeaveBtn.addEventListener('click', () => {
@@ -1930,6 +3316,7 @@
     if (!listenersBound) {
       listenersBound = true;
       window.addEventListener('resize', handleResize);
+      window.addEventListener('keydown', handleCaptureKeyDown, true);
       window.addEventListener('keydown', handleKeyDown);
     }
 
@@ -1964,16 +3351,20 @@
       session: { level: sessionNumber, viewerHp: 2, dropMult: 1, startSpawn: 14, spawnInterval: 1.2, periodicSpawn: 2, baseDuration: 24, timeDecay: 1 },
       damage: 3, attackSpeed: 2.2, attackRadius: 68, critChance: 15, critMult: 1.8,
       sessionLength: 25, killTimeRegen: 0.06, resourceMult: 1, subBonusMult: 1, mcpMult: 1,
-      chainChance: 6, bombLevel: 0, startSpawn: 16, hasEnergyDrink: true, hasLuckyCat: true, hasAddictiveBgm: true
+      startSpawn: 16, hasEnergyDrink: true, hasLuckyCat: true, hasAddictiveBgm: true,
+      bomb: { unlocked: true, damageMult: 2.65, radius: 122, spawnInterval: 5.1, spawnCount: 1, autoExplode: false, autoExplodeDelay: 3.6 },
+      collab: { unlocked: true, damageMult: 0.91, radius: 61, attackSpeed: 2.0, count: 1, duration: 7.2, moveSpeed: 200, cooldown: 8.55 },
+      chain: { unlocked: true, damageMult: 1.55, requiredGauge: 6, bounceCount: 5 },
+      blackhole: { unlocked: true, cooldown: 10.0, gravityForce: 172, radiusMultiplier: 1.41, duration: 3.65 },
+      laser: { unlocked: true, damageMult: 4.45, requiredGauge: 100, autoChargePerSec: 9.2, killCharge: 13.5, width: 90, count: 2 }
     };
 
     ownedSet = new Set((st && st.ownedArtifacts) ? st.ownedArtifacts : []);
     feverPowerBonus = (st && st.upgradeLevels ? (st.upgradeLevels.fever_power || 0) : 0) * 10;
-    subAttackMult = ownedSet.has('streaming_pc') ? 1.05 : 1.0;
 
     targetCam = mapApi
       ? mapApi.getCameraForSession(sessionNumber)
-      : { session: sessionNumber, scale: 8.2, cx: 0.793, cy: 0.406, t: 0, regionLabel: '대한민국 (한국)' };
+      : { session: sessionNumber, scale: 8.4, cx: 0.3597, cy: 0.406, t: 0, regionLabel: '대한민국 (한국)' };
 
     // Initialize intro settle glide (from 1.12x down to target scale over 0.65s)
     sessionElapsed = 0;
@@ -1981,7 +3372,7 @@
     curCamCx = targetCam.cx;
     curCamCy = targetCam.cy;
 
-    // Initialize daylight duration (no timer UI — screen brightness shows time)
+    // Initialize daylight duration (represented exclusively via Earth solar terminator)
     maxDuration = Math.max(12, combat.sessionLength || 24);
     remainingTime = maxDuration;
     totalRegenAdded = 0;
@@ -1998,10 +3389,27 @@
     autoAttackTimer = 0;
     clickCooldown = 0;
     spawnTimer = 0;
-    bombTimer = 2.4;
     cursorPulse = 0;
     feverCharge = 0;
     feverTimeLeft = 0;
+
+    // Reset all 5 Sub-Attacks cleanly
+    superchatBombs = [];
+    bombSpawnTimer = 2.0;
+    bombBursts = [];
+    collabAgents = [];
+    collabCooldownTimer = 3.0;
+    chainGauge = 0;
+    chainReady = false;
+    chainArcs = [];
+    blackholeState = {
+      cooldownTimer: combat.blackhole ? Math.min(4.2, (combat.blackhole.cooldown || 9.0) * 0.45) : 5.0,
+      orb: null,
+      active: null
+    };
+    laserGauge = 0;
+    laserQueueRemaining = 0;
+    activeLaser = null;
 
     // Reset earned counters & entities
     earned = { views: 0, likes: 0, comments: 0, subs: 0, gold: 0, kills: 0, subKills: 0, attacks: 0, crits: 0 };
@@ -2014,8 +3422,6 @@
     ripples = [];
     floatingTexts = [];
     flyingOrbs = [];
-    chainArcs = [];
-    bombBursts = [];
 
     // Update minimal bottom-left HUD
     if (hudSessionEl) hudSessionEl.textContent = `Session ${sessionNumber}`;
@@ -2066,6 +3472,7 @@
     mount,
     startSession,
     stopSession,
-    isRunning
+    isRunning,
+    handleEscape
   };
 })();

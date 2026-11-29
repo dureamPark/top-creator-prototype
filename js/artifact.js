@@ -1,7 +1,7 @@
 // ============================================================================
-// Top Creator - Artifact Collection Module (PDF Page 2-3 Exact Spec)
-// Clean 4x3 light-brown tile grid (12 artifacts) + right-side hover preview
-// panel displaying floating icon, artifact name, divider, and effect details.
+// Top Creator - Artifact Collection Module (PDF Page 1-3 + Revision Item 2)
+// Clean 4x3 light-brown tile grid (12 artifacts: full-color when owned, dark
+// charcoal silhouette when unowned) + right-side hover preview panel.
 // ============================================================================
 (function () {
   window.TopCreatorModules = window.TopCreatorModules || {};
@@ -10,7 +10,9 @@
   let gridEl = null;
   let detailIconEl = null;
   let detailNameEl = null;
+  let detailUnownedPillEl = null;
   let detailDescEl = null;
+  let detailUnownedNoteEl = null;
 
   const tileDomMap = new Map();
   let activeArtifactId = 'energy_drink';
@@ -18,6 +20,10 @@
 
   function getArtifacts() {
     return (window.TopCreatorState && window.TopCreatorState.ARTIFACTS) || [];
+  }
+
+  function isArtifactOwned(artifactId) {
+    return (window.TopCreatorState?.state?.ownedArtifacts || []).includes(artifactId);
   }
 
   function resolveArtifact(id) {
@@ -30,15 +36,46 @@
     );
   }
 
+  function applyOwnershipVisual(imgEl, isOwned, ownedShadowClass) {
+    if (!imgEl) return;
+    if (isOwned) {
+      imgEl.classList.remove('artifact-unowned-silhouette');
+      if (ownedShadowClass) imgEl.classList.add(ownedShadowClass);
+    } else {
+      if (ownedShadowClass) imgEl.classList.remove(ownedShadowClass);
+      imgEl.classList.add('artifact-unowned-silhouette');
+    }
+  }
+
+  function syncGridOwnership() {
+    tileDomMap.forEach((entry, id) => {
+      const isOwned = isArtifactOwned(id);
+      entry.tile.dataset.owned = String(isOwned);
+      applyOwnershipVisual(entry.img, isOwned, 'drop-shadow-[0_3px_6px_rgba(44,37,35,0.12)]');
+    });
+  }
+
   function updateDetailPanel(artifact) {
     if (!artifact || !detailIconEl || !detailNameEl || !detailDescEl) return;
+
+    const isOwned = isArtifactOwned(artifact.id);
 
     if (detailIconEl.getAttribute('src') !== artifact.icon) {
       detailIconEl.src = artifact.icon;
     }
     detailIconEl.alt = artifact.name;
+    applyOwnershipVisual(detailIconEl, isOwned, 'drop-shadow-[0_10px_18px_rgba(44,37,35,0.15)]');
+
     detailNameEl.textContent = artifact.name;
     detailDescEl.textContent = artifact.desc;
+
+    if (detailUnownedPillEl) {
+      detailUnownedPillEl.classList.toggle('hidden', isOwned);
+      detailUnownedPillEl.classList.toggle('inline-flex', !isOwned);
+    }
+    if (detailUnownedNoteEl) {
+      detailUnownedNoteEl.classList.toggle('hidden', isOwned);
+    }
   }
 
   function selectArtifact(artifactId) {
@@ -47,13 +84,13 @@
 
     activeArtifactId = art.id;
 
-    tileDomMap.forEach((tileEl, id) => {
+    tileDomMap.forEach((entry, id) => {
       if (id === activeArtifactId) {
-        tileEl.classList.add('is-active');
-        tileEl.setAttribute('aria-pressed', 'true');
+        entry.tile.classList.add('is-active');
+        entry.tile.setAttribute('aria-pressed', 'true');
       } else {
-        tileEl.classList.remove('is-active');
-        tileEl.setAttribute('aria-pressed', 'false');
+        entry.tile.classList.remove('is-active');
+        entry.tile.setAttribute('aria-pressed', 'false');
       }
     });
 
@@ -67,10 +104,13 @@
     tileDomMap.clear();
 
     artifacts.forEach((art) => {
+      const isOwned = isArtifactOwned(art.id);
+
       const tile = document.createElement('button');
       tile.type = 'button';
       tile.dataset.artifactId = art.id;
-      tile.setAttribute('aria-label', art.name);
+      tile.dataset.owned = String(isOwned);
+      tile.setAttribute('aria-label', isOwned ? art.name : `${art.name} (미보유)`);
       tile.className =
         'group artifact-tile rounded-xl flex items-center justify-center p-3 relative cursor-pointer overflow-hidden min-h-0 min-w-0 focus:outline-none';
 
@@ -79,7 +119,8 @@
       img.alt = art.name;
       img.draggable = false;
       img.className =
-        'max-w-[78%] max-h-[78%] object-contain drop-shadow-[0_3px_6px_rgba(44,37,35,0.12)] transition-transform duration-200 group-hover:scale-110 pointer-events-none select-none';
+        'max-w-[78%] max-h-[78%] object-contain transition-transform duration-200 group-hover:scale-110 pointer-events-none select-none';
+      applyOwnershipVisual(img, isOwned, 'drop-shadow-[0_3px_6px_rgba(44,37,35,0.12)]');
 
       tile.appendChild(img);
 
@@ -94,7 +135,7 @@
       });
 
       gridEl.appendChild(tile);
-      tileDomMap.set(art.id, tile);
+      tileDomMap.set(art.id, { tile, img });
     });
   }
 
@@ -102,6 +143,8 @@
     if (!container) return;
     if (tileDomMap.size !== getArtifacts().length) {
       buildGrid();
+    } else {
+      syncGridOwnership();
     }
     selectArtifact(activeArtifactId);
   }
@@ -128,19 +171,25 @@
           <!-- Right Side: Full-Height Warm Tan Hover Detail Panel -->
           <div class="lg:col-span-4 h-full min-h-0">
             <div class="bg-[#EAE1D3] border-2 border-[#DDD0BC] rounded-xl p-6 flex flex-col items-center justify-between h-full">
-              <!-- Upper Display Zone: Floating Icon + Bold Name -->
+              <!-- Upper Display Zone: Floating Icon + Bold Name (+ optional 미보유 pill) -->
               <div class="flex-1 flex flex-col items-center justify-center w-full gap-4 min-h-0">
                 <img
                   id="artifact-detail-icon"
                   src=""
                   alt=""
                   draggable="false"
-                  class="w-40 h-40 xl:w-48 xl:h-48 object-contain animate-float-artifact drop-shadow-[0_10px_18px_rgba(44,37,35,0.15)] select-none"
+                  class="w-40 h-40 xl:w-48 xl:h-48 object-contain animate-float-artifact select-none"
                 />
-                <h3
-                  id="artifact-detail-name"
-                  class="text-lg font-black text-[#2C2523] text-center tracking-tight break-keep"
-                ></h3>
+                <div class="flex flex-wrap items-center justify-center gap-2 px-1">
+                  <h3
+                    id="artifact-detail-name"
+                    class="text-lg font-black text-[#2C2523] text-center tracking-tight break-keep"
+                  ></h3>
+                  <span
+                    id="artifact-detail-unowned-pill"
+                    class="hidden items-center px-2 py-0.5 rounded-full bg-[#3A322E] text-[#F5EFE6] text-[10px] font-black tracking-wide shrink-0"
+                  >미보유</span>
+                </div>
               </div>
 
               <!-- Horizontal Divider -->
@@ -149,11 +198,15 @@
               <!-- Lower Effect Zone -->
               <div class="w-full flex-1 flex flex-col min-h-0">
                 <span class="text-sm font-black text-[#2C2523] mb-3 shrink-0">보유 효과</span>
-                <div class="flex-1 flex items-center justify-center px-2 overflow-y-auto">
+                <div class="flex-1 flex flex-col items-center justify-center px-2 overflow-y-auto">
                   <p
                     id="artifact-detail-desc"
                     class="text-sm font-bold text-[#6E6156] text-center leading-relaxed break-keep"
                   ></p>
+                  <p
+                    id="artifact-detail-unowned-note"
+                    class="hidden mt-3 text-[11px] font-semibold text-[#8E8176] text-center leading-snug break-keep"
+                  >세션 플레이 중 시청자 전환 시 일정 확률로 획득 가능</p>
                 </div>
               </div>
             </div>
@@ -165,7 +218,9 @@
     gridEl = container.querySelector('#artifact-grid');
     detailIconEl = container.querySelector('#artifact-detail-icon');
     detailNameEl = container.querySelector('#artifact-detail-name');
+    detailUnownedPillEl = container.querySelector('#artifact-detail-unowned-pill');
     detailDescEl = container.querySelector('#artifact-detail-desc');
+    detailUnownedNoteEl = container.querySelector('#artifact-detail-unowned-note');
 
     buildGrid();
     selectArtifact(activeArtifactId);

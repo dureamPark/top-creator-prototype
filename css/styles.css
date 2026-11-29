@@ -199,31 +199,47 @@ html, body {
   border-top: 10px solid #EAE1D3;
 }
 
-/* Upgrade Node Glows & Styles */
+/* Upgrade Node 4-State Frame Styles (PDF Revision Item 3: Red / Gray / Yellow / Sky Blue + Black Interior) */
 .upgrade-canvas-bg {
   background-color: #060606;
   background-image: radial-gradient(rgba(232, 214, 190, 0.08) 1.2px, transparent 1.2px);
   background-size: 28px 28px;
 }
 .cozy-node-card {
+  background-color: #000000;
+  border-width: 6px;
+  border-style: solid;
+  border-radius: 18px;
   transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
 }
 .cozy-node-card:hover {
   transform: scale(1.09);
 }
-.cozy-node-red {
-  box-shadow: 0 4px 0 #8F3220, 0 0 16px rgba(231, 111, 81, 0.38);
+/* 1. 재화 부족으로 구매 불가능 (Red) */
+.cozy-node-unaffordable {
+  border-color: #E35656;
+  box-shadow: 0 4px 0 #992F2F, 0 0 16px rgba(227, 86, 86, 0.36);
 }
-.cozy-node-gold {
-  box-shadow: 0 4px 0 #9D7722, 0 0 20px rgba(233, 196, 106, 0.55);
-}
-.cozy-node-maxed {
-  box-shadow: 0 4px 0 #3D6242, 0 0 16px rgba(99, 163, 137, 0.45);
-}
+/* 2. 자식 노드 아직 해금 자체가 안 된 상태 (Light Gray) */
 .cozy-node-locked {
-  box-shadow: 0 3px 0 #1C1917;
-  filter: saturate(0.25) brightness(0.72);
+  border-color: #D4D4D4;
+  box-shadow: 0 4px 0 #8A8A8A, 0 0 10px rgba(212, 212, 212, 0.16);
 }
+.cozy-node-locked img {
+  filter: grayscale(1) brightness(0.45);
+  opacity: 0.72;
+}
+/* 3. 재화 충분으로 구매 가능 (Yellow) */
+.cozy-node-affordable {
+  border-color: #EDE354;
+  box-shadow: 0 4px 0 #A79E26, 0 0 20px rgba(237, 227, 84, 0.45);
+}
+/* 4. 노드 업그레이드 최대 MAX (Sky Blue) */
+.cozy-node-maxed {
+  border-color: #56B4E9;
+  box-shadow: 0 4px 0 #2B77A3, 0 0 20px rgba(86, 180, 233, 0.50);
+}
+
 .upgrade-help-btn {
   background-color: #D9C8B2;
   box-shadow: 0 4px 0 #AE9B83, 0 6px 16px rgba(0, 0, 0, 0.45);
@@ -235,13 +251,17 @@ html, body {
   transform: translateY(-1px);
 }
 
-/* Artifact Grid & Float Animation (PDF Page 2 & 3) */
+/* Artifact Grid, Unowned Dark Silhouette & Float Animation (PDF Revision Item 2) */
 @keyframes floatArtifact {
   0%, 100% { transform: translateY(0px) rotate(0deg); }
   50% { transform: translateY(-7px) rotate(-1.5deg); }
 }
 .animate-float-artifact {
   animation: floatArtifact 3.2s ease-in-out infinite;
+}
+.artifact-unowned-silhouette {
+  filter: grayscale(1) brightness(0.20) contrast(1.38);
+  opacity: 0.94;
 }
 .artifact-tile {
   background-color: #F3ECE1;
@@ -254,6 +274,46 @@ html, body {
   border-color: #D8B884;
   box-shadow: 0 6px 18px rgba(92, 75, 60, 0.12);
   transform: translateY(-2px);
+}
+
+/* Cozy Settings & Pause Menu Panels (PDF Revision Item 8) */
+.cozy-setting-panel {
+  background-color: #F2ECE3;
+  border: 2px solid #D5C6B3;
+  border-radius: 16px;
+  box-shadow: 0 20px 50px rgba(24, 18, 14, 0.36);
+}
+.cozy-setting-label-pill {
+  background-color: #C4B7AC;
+  color: #2C2523;
+  border-radius: 7px;
+  box-shadow: 0 2px 0 #9D9085;
+}
+.cozy-setting-control-box {
+  background-color: #FBF8F3;
+  color: #2C2523;
+  border: 1.5px solid #C9B9A4;
+  border-radius: 7px;
+  box-shadow: 0 2px 0 #B8A896;
+}
+input[type="range"].cozy-slider-warm {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 7px;
+  border-radius: 999px;
+  background: #B7AAA0;
+  outline: none;
+}
+input[type="range"].cozy-slider-warm::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #8B7C70;
+  border: 2px solid #FBF8F3;
+  box-shadow: 0 2px 5px rgba(44, 37, 35, 0.32);
+  cursor: pointer;
 }
 
 /* Storyboard Block Content Exact Styles (from block_content.html) */

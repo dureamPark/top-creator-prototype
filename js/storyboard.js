@@ -78,16 +78,15 @@
   ];
 
   const TIER_SHOP_CONFIG = {
-    1: { minVal: 0.95, maxVal: 1.45, priceVal: 800, priceText: '0.8K G' },
-    2: { minVal: 2.15, maxVal: 2.95, priceVal: 2000, priceText: '2K G' },
-    3: { minVal: 3.85, maxVal: 4.85, priceVal: 4000, priceText: '4K G' },
-    4: { minVal: 6.30, maxVal: 7.75, priceVal: 8000, priceText: '8K G' },
-    5: { minVal: 10.90, maxVal: 13.40, priceVal: 15000, priceText: '15K G' }
+    1: { minVal: 0.95, maxVal: 1.45, priceVal: 800, priceText: '0.8K' },
+    2: { minVal: 2.15, maxVal: 2.95, priceVal: 2000, priceText: '2K' },
+    3: { minVal: 3.85, maxVal: 4.85, priceVal: 4000, priceText: '4K' },
+    4: { minVal: 6.30, maxVal: 7.75, priceVal: 8000, priceText: '8K' },
+    5: { minVal: 10.90, maxVal: 13.40, priceVal: 15000, priceText: '15K' }
   };
 
   // Module runtime state
   let rootContainer = null;
-  let activeFilter = 'all';
   let dragContext = null; // { source: 'inventory', block: {...} }
   let lastPreviewCoord = null; // [r, c]
   let activeSlotHover = null;
@@ -120,7 +119,7 @@
     if (!Array.isArray(sb.placedBlocks)) sb.placedBlocks = [];
     if (!Array.isArray(sb.inventoryBlocks)) sb.inventoryBlocks = [];
     if (!Array.isArray(sb.shopBlocks)) sb.shopBlocks = [];
-    if (!sb.synergy) sb.synergy = { atk: 0, crit: 0, gold: 0, total: 0 };
+    if (!sb.synergy) sb.synergy = { atk: 0, spd: 0, crit: 0, time: 0, gold: 0, total: 0 };
     return sb;
   }
 
@@ -139,12 +138,15 @@
     }
   }
 
-  function formatGoldPriceText(priceVal) {
-    const num = Number(priceVal) || 0;
-    if (num >= 1000) {
-      return `${(num / 1000).toFixed(1).replace(/\.0$/, '')}K G`;
+  function formatPriceNoG(priceValOrText) {
+    if (typeof priceValOrText === 'string') {
+      return priceValOrText.replace(/\s*G$/i, '').trim();
     }
-    return `${num} G`;
+    const num = Number(priceValOrText) || 0;
+    if (num >= 800) {
+      return `${(num / 1000).toFixed(1).replace(/\.0$/, '')}K`;
+    }
+    return `${num.toLocaleString('ko-KR')}`;
   }
 
   function cloneShape(shape) {
@@ -352,8 +354,8 @@
     tip.dataset.state = affordable ? 'available' : 'insufficient';
     tip.innerHTML = `
       <div class="slot-tooltip-heading"><span>슬롯 해금</span><span class="slot-tooltip-state">${affordable ? '구매 가능' : '구매 불가'}</span></div>
-      <div class="slot-tooltip-price">${SLOT_UNLOCK_COST.toLocaleString('ko-KR')} G</div>
-      <div class="slot-tooltip-hint">${affordable ? '클릭하여 해금' : `골드 부족 · ${(SLOT_UNLOCK_COST - currentGold).toLocaleString('ko-KR')} G 더 필요해요`}</div>
+      <div class="slot-tooltip-price">${SLOT_UNLOCK_COST.toLocaleString('ko-KR')}</div>
+      <div class="slot-tooltip-hint">${affordable ? '클릭하여 해금' : `골드 부족 · ${(SLOT_UNLOCK_COST - currentGold).toLocaleString('ko-KR')} 더 필요해요`}</div>
     `;
     tip.hidden = false;
     tile.setAttribute('aria-describedby', 'slot-unlock-tooltip');
@@ -431,7 +433,9 @@
   function updateSynergySummary() {
     const sb = ensureStoryboardState();
     let atk = 0;
+    let spd = 0;
     let crit = 0;
+    let time = 0;
     let gold = 0;
 
     sb.placedBlocks.forEach((b) => {
@@ -439,35 +443,47 @@
       const match = label.match(/[\d.]+/);
       const val = parseFloat(match ? match[0] : '0') || 0;
       if (label.includes('올스탯')) {
-        const share = val / 3;
+        const share = val / 5;
         atk += share;
+        spd += share;
         crit += share;
+        time += share;
         gold += share;
-      } else if (b.category === 'crit') {
+      } else if (b.category === 'spd' || label.includes('공속') || label.includes('공격속도')) {
+        spd += val;
+      } else if (b.category === 'crit' || label.includes('크리티컬') || label.includes('치명')) {
         crit += val;
-      } else if (b.category === 'gold') {
+      } else if (b.category === 'time' || label.includes('세션') || label.includes('시간')) {
+        time += val;
+      } else if (b.category === 'gold' || label.includes('골드') || label.includes('재화')) {
         gold += val;
       } else {
         atk += val;
       }
     });
 
-    const total = atk + crit + gold;
+    const total = atk + spd + crit + time + gold;
 
-    // Persist exact synergy numbers into TopCreatorState for In-Game Session combat stats
+    // Persist exact 5-stat synergy numbers into TopCreatorState for In-Game Session combat stats
     sb.synergy = {
       atk: Number(atk.toFixed(2)),
+      spd: Number(spd.toFixed(2)),
       crit: Number(crit.toFixed(2)),
+      time: Number(time.toFixed(2)),
       gold: Number(gold.toFixed(2)),
       total: Number(total.toFixed(2))
     };
 
     const atkEl = document.getElementById('stat-atk-val');
+    const spdEl = document.getElementById('stat-spd-val');
     const critEl = document.getElementById('stat-crit-val');
+    const timeEl = document.getElementById('stat-time-val');
     const goldEl = document.getElementById('stat-gold-val');
     const totalEl = document.getElementById('total-bonus-pct');
     if (atkEl) atkEl.textContent = `+${atk.toFixed(2)}%`;
+    if (spdEl) spdEl.textContent = `+${spd.toFixed(2)}%`;
     if (critEl) critEl.textContent = `+${crit.toFixed(2)}%`;
+    if (timeEl) timeEl.textContent = `+${time.toFixed(2)}%`;
     if (goldEl) goldEl.textContent = `+${gold.toFixed(2)}%`;
     if (totalEl) totalEl.textContent = `+${total.toFixed(2)}%`;
   }
@@ -683,7 +699,7 @@
       category: removed.category,
       statShort: statMatch ? statMatch[0] : '+1.50',
       statLabel: removed.statLabel,
-      price: formatGoldPriceText(basePrice),
+      price: formatPriceNoG(basePrice),
       sellPrice: sellPrice,
       shape: cloneShape(removed.shape)
     });
@@ -715,16 +731,6 @@
   // --------------------------------------------------------------------------
   // 5) Block Bag (Inventory) & Shop Rendering
   // --------------------------------------------------------------------------
-  function syncFilterButtonsUI() {
-    const scope = rootContainer || document;
-    scope.querySelectorAll('.inv-filter-btn').forEach((btn) => {
-      const isMatch = btn.dataset.filter === activeFilter;
-      btn.className = isMatch
-        ? 'inv-filter-btn px-2.5 py-1 rounded-lg text-[10px] font-black bg-[#E8DCC9] text-[#2C2523] border border-[#C9B9A4] cursor-pointer'
-        : 'inv-filter-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#7C6F64] hover:bg-[#F3E9DC] cursor-pointer';
-    });
-  }
-
   function renderInventory() {
     const container = document.getElementById('inventory-container');
     if (!container) return;
@@ -733,13 +739,12 @@
     const sb = ensureStoryboardState();
     container.innerHTML = '';
 
-    const filtered = activeFilter === 'all'
-      ? sb.inventoryBlocks
-      : sb.inventoryBlocks.filter((b) => b.category === activeFilter);
+    const blocks = sb.inventoryBlocks;
 
-    filtered.forEach((block) => {
+    blocks.forEach((block) => {
       const style = TIER_STYLES[block.tier] || TIER_STYLES[1];
       const award = CREATOR_AWARDS[block.tier] || CREATOR_AWARDS[1];
+      const displayPrice = formatPriceNoG(block.price);
       const card = document.createElement('div');
       card.draggable = true;
       card.className = `inventory-card border-2 rounded-2xl p-2.5 pt-3 flex flex-col justify-between h-36 cursor-grab active:cursor-grabbing transition shadow-2xs relative group overflow-visible ${style.cardClass}`;
@@ -786,7 +791,7 @@
         </div>
 
         <div class="flex items-center justify-between text-[11px] font-black text-[#2C2523] border-t border-[#E2D4C3]/60 pt-1">
-          <span class="text-[#7C6F64] text-[9px] font-bold">${block.price}</span>
+          <span class="text-[#7C6F64] text-[9px] font-bold">${displayPrice}</span>
           <span class="${style.textColor}">${block.statShort}</span>
         </div>
 
@@ -800,7 +805,7 @@
     });
 
     // Keep at least 6 slot boxes visible for clean 2-column grid cadence
-    const emptyCount = Math.max(0, 6 - filtered.length);
+    const emptyCount = Math.max(0, 6 - blocks.length);
     for (let i = 0; i < emptyCount; i++) {
       const empty = document.createElement('div');
       empty.className = 'bg-[#FAF4EC]/40 border-2 border-dashed border-[#E2D4C3] rounded-2xl h-36 flex flex-col items-center justify-center opacity-60';
@@ -836,6 +841,7 @@
 
     sb.shopBlocks.forEach((item) => {
       const style = TIER_STYLES[item.tier] || TIER_STYLES[1];
+      const displayPrice = formatPriceNoG(item.priceText != null ? item.priceText : item.priceVal);
       const slot = document.createElement('div');
       slot.className = `border-2 p-2.5 pl-3.5 rounded-2xl flex items-center justify-between cursor-pointer transition shadow-2xs group relative overflow-hidden ${style.shopSlotClass}`;
       slot.addEventListener('click', () => buyShopBlock(item));
@@ -856,7 +862,7 @@
           </div>
         </div>
         <button type="button" class="px-2.5 py-1.5 ${item.tier === 5 ? 'bg-[#D79790] text-[#5E3035] border-[#B56C70] group-hover:bg-[#E0A89E]' : 'bg-[#EADCC9] group-hover:bg-[#E8BD62] text-[#2C2523] border-[#C9B9A4]'} font-black text-[11px] rounded-xl border transition shadow-2xs shrink-0 ml-2 pointer-events-none">
-          ${item.priceText}
+          ${displayPrice}
         </button>
       `;
       container.appendChild(slot);
@@ -886,7 +892,7 @@
   }
 
   function generateShopBlocks(shopLevel) {
-    const cats = ['atk', 'crit', 'gold'];
+    const cats = ['atk', 'spd', 'crit', 'time', 'gold'];
     const result = [];
     for (let i = 0; i < 5; i++) {
       const tier = rollTierForShopLevel(shopLevel);
@@ -899,9 +905,13 @@
         ? `올스탯 +${val}%`
         : cat === 'atk'
           ? `공격력 +${val}%`
-          : cat === 'crit'
-            ? (Math.random() < 0.5 ? `크리티컬 +${val}%` : `공속 +${val}%`)
-            : `골드 획득 +${val}%`;
+          : cat === 'spd'
+            ? `공속 +${val}%`
+            : cat === 'crit'
+              ? `크리티컬 +${val}%`
+              : cat === 'time'
+                ? `세션시간 +${val}%`
+                : `골드 획득 +${val}%`;
 
       result.push({
         id: 'shop-' + Date.now() + '-' + i + '-' + Math.floor(Math.random() * 1000),
@@ -922,6 +932,7 @@
   function buyShopBlock(item) {
     const st = getState();
     const sb = ensureStoryboardState();
+    const cleanPrice = formatPriceNoG(item.priceText != null ? item.priceText : item.priceVal);
 
     if (sb.inventoryBlocks.length >= sb.bagCapacity) {
       toast(`가방이 가득 찼습니다! (${sb.inventoryBlocks.length} / ${sb.bagCapacity}) 가방을 확장하거나 블록을 배치/판매하세요.`, 'coral');
@@ -929,7 +940,7 @@
     }
 
     if (getGold() < item.priceVal) {
-      toast(`골드가 부족합니다! (필요: ${item.priceText})`, 'coral');
+      toast(`골드가 부족합니다! (필요: ${cleanPrice})`, 'coral');
       return;
     }
 
@@ -941,7 +952,7 @@
       category: item.category,
       statShort: item.statShort,
       statLabel: item.statLabel,
-      price: item.priceText,
+      price: cleanPrice,
       sellPrice: Math.round(item.priceVal * 0.8),
       shape: cloneShape(item.shape)
     });
@@ -949,7 +960,7 @@
     renderInventory();
     refreshLockedSlotAffordability();
     persistAndNotify('storyboard');
-    toast(`[${item.name}] 구매 완료! 가방에 추가되었습니다. (-${item.priceText})`, 'gold');
+    toast(`[${item.name}] 구매 완료! 가방에 추가되었습니다. (-${cleanPrice})`, 'gold');
   }
 
   function dropToTrash(event) {
@@ -1045,13 +1056,6 @@
     const size = available < 280 ? Math.max(180, available) : available;
     box.style.width = `${size}px`;
     box.style.height = `${size}px`;
-
-    const headerRow = document.getElementById('board-header-row');
-    const footerRow = document.getElementById('board-footer-row');
-    const synergyWrap = document.getElementById('synergy-bar-wrap');
-    if (headerRow) headerRow.style.maxWidth = `${size}px`;
-    if (footerRow) footerRow.style.maxWidth = `${size}px`;
-    if (synergyWrap) synergyWrap.style.maxWidth = `${Math.max(size, 560)}px`;
   }
 
   // --------------------------------------------------------------------------
@@ -1104,12 +1108,7 @@
               </div>
 
               <!-- 상점 판매 블록 슬롯 리스트 -->
-              <div class="flex items-center justify-between text-[11px] font-bold text-[#7C6F64] px-1 mb-2 shrink-0">
-                <span>오늘의 추천 블록</span>
-                <span class="text-[#2A9D8F]">희귀 확률 UP!</span>
-              </div>
-
-              <div class="space-y-2.5 overflow-y-auto pr-1 flex-1 min-h-0" id="shop-slots-container"></div>
+              <div class="space-y-3 overflow-y-auto pr-1 flex-1 min-h-0" id="shop-slots-container"></div>
             </div>
 
             <div class="text-[11px] text-[#7C6F64] font-medium text-center pt-2 shrink-0">
@@ -1128,53 +1127,49 @@
 
         </section>
 
-        <!-- [중앙 영역] 1. 시너지 능력치 바 + 2. 10x10 정사각형 보드 -->
+        <!-- [중앙 영역] 1. 전체 너비 시너지 능력치 바 + 2. 10x10 정사각형 보드 -->
         <section class="flex-1 flex flex-col gap-3 items-center justify-between min-w-0 min-h-0">
 
-          <!-- 상단 능력치 칸 (보드를 가리지 않는 바 내부 호버 확장형 - 차분한 세이지 톤) -->
-          <div id="synergy-bar-wrap" class="w-full max-w-[740px] relative group shrink-0">
-            <div class="w-full min-h-[56px] bg-[#E5F0EA] hover:bg-[#DAE9E1] border-2 border-[#B9D4C7] hover:border-[#6AAE98] rounded-2xl px-4 py-2 flex items-center justify-between gap-2 shadow-xs transition-all duration-200 cursor-pointer group-hover:scale-[1.01] group-hover:shadow-md">
+          <!-- 상단 능력치 칸 (센터 전체 폭 확장 + 호버 시 5대 스탯 칩 가로 전개) -->
+          <div id="synergy-bar-wrap" class="w-full max-w-none relative group shrink-0">
+            <div class="w-full min-h-[56px] bg-[#E5F0EA] hover:bg-[#DAE9E1] border-2 border-[#B9D4C7] hover:border-[#6AAE98] rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2.5 shadow-xs transition-all duration-200 cursor-pointer group-hover:shadow-md">
 
-              <!-- 기본 상태: 요약 라벨 (호버 시 숨김) -->
-              <div class="flex group-hover:hidden items-center gap-3 min-w-0">
+              <!-- 기본 상태: 깔끔한 요약 라벨 (호버 시 숨김) -->
+              <div class="flex group-hover:hidden items-center gap-2.5 min-w-0">
                 <div class="w-7 h-7 rounded-xl bg-[#4F8573] text-white flex items-center justify-center text-xs font-bold shadow-2xs shrink-0">
                   <i class="fa-solid fa-chart-line"></i>
                 </div>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-1.5">
-                    <span class="text-xs font-black text-[#29493E] truncate">스토리보드 시너지 능력치 합산</span>
-                    <span class="text-[9px] font-bold text-[#457263] bg-white/75 px-1.5 py-0.5 rounded-md border border-[#C3DCD0] hidden sm:inline">호버 시 세부 스탯</span>
-                  </div>
-                  <span class="text-[10px] text-[#4E7B6C] font-bold block truncate" id="board-status-summary">배치된 블록 5개 (36 / 100 칸 해금)</span>
-                </div>
+                <span class="text-xs sm:text-[13px] font-black text-[#29493E] truncate">스토리보드 시너지 능력치 합산</span>
               </div>
 
-              <!-- 호버 상태: 바 내부에 세부 스탯 칩 표시 -->
-              <div class="hidden group-hover:flex items-center gap-1.5 flex-1 min-w-0">
-                <span class="text-[10px] font-black text-white bg-[#4F8573] px-2 py-1 rounded-lg shrink-0 flex items-center gap-1 shadow-2xs">
-                  <i class="fa-solid fa-link text-[9px]"></i>
-                  <span>시너지 ON</span>
-                </span>
-                <div class="flex items-center gap-1.5 flex-1 min-w-0">
-                  <div class="flex-1 bg-[#FFFCF8] px-2 py-1 rounded-xl border border-[#C5DDD2] flex items-center justify-between gap-1 min-w-0 shadow-2xs">
-                    <span class="text-[10px] text-[#7C6F64] font-bold truncate">공격/텐션</span>
-                    <span class="text-[11px] font-black text-[#668096] shrink-0" id="stat-atk-val">+11.70%</span>
-                  </div>
-                  <div class="flex-1 bg-[#FFFCF8] px-2 py-1 rounded-xl border border-[#C5DDD2] flex items-center justify-between gap-1 min-w-0 shadow-2xs">
-                    <span class="text-[10px] text-[#7C6F64] font-bold truncate">크리티컬</span>
-                    <span class="text-[11px] font-black text-[#4F8573] shrink-0" id="stat-crit-val">+6.25%</span>
-                  </div>
-                  <div class="flex-1 bg-[#FFFCF8] px-2 py-1 rounded-xl border border-[#C5DDD2] flex items-center justify-between gap-1 min-w-0 shadow-2xs">
-                    <span class="text-[10px] text-[#7C6F64] font-bold truncate">재화획득</span>
-                    <span class="text-[11px] font-black text-[#B58932] shrink-0" id="stat-gold-val">+7.90%</span>
-                  </div>
+              <!-- 호버 상태: 바 전체 폭으로 5대 업그레이드 세부 스탯 칩 가로 전개 -->
+              <div class="hidden group-hover:grid grid-cols-5 gap-1.5 flex-1 min-w-0">
+                <div class="bg-[#FFFCF8] px-2 py-1 rounded-xl border border-[#C5DDD2] flex flex-col 2xl:flex-row items-center justify-center 2xl:justify-between gap-0 2xl:gap-1 min-w-0 shadow-2xs">
+                  <span class="text-[10px] text-[#7C6F64] font-bold leading-tight whitespace-nowrap">공격력</span>
+                  <span class="text-[11px] font-black text-[#C85A3F] leading-tight tabular-nums whitespace-nowrap" id="stat-atk-val">+10.18%</span>
+                </div>
+                <div class="bg-[#FFFCF8] px-2 py-1 rounded-xl border border-[#C5DDD2] flex flex-col 2xl:flex-row items-center justify-center 2xl:justify-between gap-0 2xl:gap-1 min-w-0 shadow-2xs">
+                  <span class="text-[10px] text-[#7C6F64] font-bold leading-tight whitespace-nowrap">공격속도</span>
+                  <span class="text-[11px] font-black text-[#557B96] leading-tight tabular-nums whitespace-nowrap" id="stat-spd-val">+2.28%</span>
+                </div>
+                <div class="bg-[#FFFCF8] px-2 py-1 rounded-xl border border-[#C5DDD2] flex flex-col 2xl:flex-row items-center justify-center 2xl:justify-between gap-0 2xl:gap-1 min-w-0 shadow-2xs">
+                  <span class="text-[10px] text-[#7C6F64] font-bold leading-tight whitespace-nowrap">크리티컬</span>
+                  <span class="text-[11px] font-black text-[#4F8573] leading-tight tabular-nums whitespace-nowrap" id="stat-crit-val">+4.73%</span>
+                </div>
+                <div class="bg-[#FFFCF8] px-2 py-1 rounded-xl border border-[#C5DDD2] flex flex-col 2xl:flex-row items-center justify-center 2xl:justify-between gap-0 2xl:gap-1 min-w-0 shadow-2xs">
+                  <span class="text-[10px] text-[#7C6F64] font-bold leading-tight whitespace-nowrap">세션시간</span>
+                  <span class="text-[11px] font-black text-[#7A6399] leading-tight tabular-nums whitespace-nowrap" id="stat-time-val">+2.28%</span>
+                </div>
+                <div class="bg-[#FFFCF8] px-2 py-1 rounded-xl border border-[#C5DDD2] flex flex-col 2xl:flex-row items-center justify-center 2xl:justify-between gap-0 2xl:gap-1 min-w-0 shadow-2xs">
+                  <span class="text-[10px] text-[#7C6F64] font-bold leading-tight whitespace-nowrap">재화획득</span>
+                  <span class="text-[11px] font-black text-[#B58932] leading-tight tabular-nums whitespace-nowrap" id="stat-gold-val">+6.38%</span>
                 </div>
               </div>
 
               <!-- 우측 총합 배지 (항상 유지) -->
               <div class="flex items-center gap-2 shrink-0">
                 <span class="text-xs text-[#3C6658] font-bold hidden sm:inline group-hover:hidden">세션 보너스:</span>
-                <div class="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white border border-[#B0CEBF] text-[#29493E] font-black text-sm shadow-2xs">
+                <div class="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white border border-[#B0CEBF] text-[#29493E] font-black text-sm shadow-2xs tabular-nums">
                   <i class="fa-solid fa-sparkles text-[#569480] text-xs"></i>
                   <span id="total-bonus-pct">+25.85%</span>
                 </div>
@@ -1185,15 +1180,8 @@
           <!-- 중앙: 10x10 정사각형 블록 보드 패널 -->
           <div class="bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-3 sm:p-4 flex flex-col items-center justify-between shadow-xs w-full flex-1 relative min-h-0">
 
-            <div id="board-header-row" class="flex items-center justify-between gap-2 w-full max-w-[680px] mb-2 text-xs shrink-0">
-              <span class="font-black text-[#2C2523] flex items-center gap-1.5 shrink-0">
-                <i class="fa-solid fa-shapes text-[#668096]"></i>
-                <span>스토리보드 캔버스</span>
-              </span>
-
-              <div id="tier-color-guide" class="hidden sm:flex items-center gap-2 bg-[#F6F1E9] px-2.5 py-1.5 rounded-xl border border-[#E6DDD0]" role="group" aria-label="블록 티어별 색상 안내"></div>
-
-              <span class="text-[#7C6F64] font-bold text-[11px] shrink-0">해금: <strong class="text-[#569478]" id="unlocked-slot-count">36 / 100</strong></span>
+            <div class="flex items-center justify-center mb-2 shrink-0">
+              <div id="tier-color-guide" class="flex items-center gap-2 bg-[#F6F1E9] px-3 py-1.5 rounded-xl border border-[#E6DDD0]" role="group" aria-label="블록 티어별 색상 안내"></div>
             </div>
 
             <!-- 보드 영역 가용 공간을 전부 쓰는 정사각형 스테이지 -->
@@ -1205,12 +1193,6 @@
                   <div id="board-hover-tooltip" class="hidden absolute bg-[#2C2523] text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shadow-lg whitespace-nowrap z-40 pointer-events-none items-center gap-1.5 -translate-x-1/2 -translate-y-full"></div>
                 </div>
               </div>
-            </div>
-
-            <!-- 하단 보드 안내문 -->
-            <div id="board-footer-row" class="mt-2 flex items-center justify-between w-full max-w-[680px] text-[11px] text-[#7C6F64] font-semibold shrink-0">
-              <span class="flex items-center gap-1"><i class="fa-solid fa-lock text-[#9F9282]"></i> 잠긴 자물쇠 칸 클릭 시 골드로 해금</span>
-              <span class="flex items-center gap-1"><i class="fa-solid fa-hand-pointer text-[#569480]"></i> 가방에서 드래그 배치 / 블록 클릭 시 회수</span>
             </div>
 
           </div>
@@ -1232,14 +1214,6 @@
               <span class="text-[11px] font-bold text-[#7C6F64] bg-[#F0E7DB] px-2 py-0.5 rounded-md" id="inventory-count-badge">슬롯: 5 / 12</span>
             </div>
 
-            <!-- 필터 칩 -->
-            <div class="flex items-center gap-1.5 mb-3 shrink-0">
-              <button type="button" data-filter="all" class="inv-filter-btn px-2.5 py-1 rounded-lg text-[10px] font-black bg-[#E8DCC9] text-[#2C2523] border border-[#C9B9A4] cursor-pointer">전체</button>
-              <button type="button" data-filter="atk" class="inv-filter-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#7C6F64] hover:bg-[#F3E9DC] cursor-pointer">공격형</button>
-              <button type="button" data-filter="crit" class="inv-filter-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#7C6F64] hover:bg-[#F3E9DC] cursor-pointer">유틸형</button>
-              <button type="button" data-filter="gold" class="inv-filter-btn px-2.5 py-1 rounded-lg text-[10px] font-bold text-[#7C6F64] hover:bg-[#F3E9DC] cursor-pointer">골드형</button>
-            </div>
-
             <!-- 가방 슬롯 리스트 -->
             <div class="grid grid-cols-2 gap-2.5 overflow-y-auto pr-1 pt-1 flex-1 content-start min-h-0" id="inventory-container"></div>
           </div>
@@ -1248,7 +1222,7 @@
           <div class="p-2.5 rounded-xl bg-[#F0E6D8] border border-[#E2D4C3] flex items-center justify-between text-[10px] text-[#7C6F64] font-bold mt-3 shrink-0">
             <span>가방 용량 확장</span>
             <button type="button" id="sb-expand-bag-btn" class="px-2 py-1 bg-[#FFFCF8] hover:bg-[#E9C46A] text-[#2C2523] rounded-md border border-[#C9B9A4] transition font-black cursor-pointer">
-              + 확장 (10K G)
+              + 확장 (10K)
             </button>
           </div>
 
@@ -1334,15 +1308,6 @@
       });
     }
 
-    // Bind Inventory filter chips
-    target.querySelectorAll('.inv-filter-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        activeFilter = btn.dataset.filter || 'all';
-        syncFilterButtonsUI();
-        renderInventory();
-      });
-    });
-
     // Bind Bag expand button
     const expandBtn = document.getElementById('sb-expand-bag-btn');
     if (expandBtn) expandBtn.addEventListener('click', expandBag);
@@ -1371,7 +1336,6 @@
       unsubscribeState = window.TopCreatorState.subscribe((event, payload) => {
         if (!rootContainer) return;
         if (event === 'load' || event === 'newGame' || event === 'reset') {
-          activeFilter = 'all';
           render();
           syncBoardSquareSize();
         } else if (event === 'change' && payload !== 'storyboard') {
@@ -1388,7 +1352,6 @@
   function render() {
     if (!rootContainer) return;
     ensureStoryboardState();
-    syncFilterButtonsUI();
     renderBoardGrid();
     renderShop();
     renderInventory();
