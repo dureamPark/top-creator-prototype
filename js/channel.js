@@ -708,7 +708,7 @@
 
             <div class="flex items-center gap-3 px-2.5 py-1 rounded-xl bg-[#FDF9F3] border border-[#EDE2D3]">
               <span class="w-8 h-8 rounded-xl bg-[#FAF4EC] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
-                <img src="assets/icons/icon_subscribers.png" alt="구독" class="w-5 h-5 object-contain" />
+                <img src="assets/upgrade_icons/bell.png" alt="구독" class="w-5 h-5 object-contain" />
               </span>
               <span class="text-xs font-bold text-[#7C6F64] min-w-[44px]">구독</span>
               <span class="text-sm font-black text-[#2C2523] tabular-nums">${api.formatCompact(featured.subs)}</span>
