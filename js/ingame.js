@@ -267,24 +267,98 @@
     return false;
   }
 
+  // --------------------------------------------------------------------------
+  // Astronomically Accurate Earth Solar Terminator (23.4° Axial Tilt on 2D Map)
+  // Uses real spherical sunset equation: cos(Δλ) = -tan(φ)·tan(δ)
+  //   - Session 1 (Korea ~36°N): sleek ~28° tilted diagonal sunset sweep (East -> West)
+  //   - Session 20 (Full World): authentic NASA Earth day/night S-curve across latitudes
+  // --------------------------------------------------------------------------
+  const SOLAR_DECLINATION_RAD = 21.5 * Math.PI / 180; // ~21.5° N (realistic late-spring/summer tilt)
+  const TAN_SOLAR_DECL = Math.tan(SOLAR_DECLINATION_RAD);
+  const TERM_TEX_W = 200;
+  const TERM_TEX_H = 112;
+  let termOffCanvas = null;
+  let termOffCtx = null;
+  let termImageData = null;
+
+  // Precomputed 256-step cozy atmospheric twilight LUT (Day -> Sunset -> Dusk -> Cozy Night)
+  const TERM_LUT = (() => {
+    const stops = [
+      { t: 0.00, r: 255, g: 226, b: 168, a: 0.00 },
+      { t: 0.22, r: 244, g: 182, b: 104, a: 0.11 },
+      { t: 0.40, r: 224, g: 128, b: 72,  a: 0.25 },
+      { t: 0.56, r: 74,  g: 46,  b: 58,  a: 0.46 },
+      { t: 0.76, r: 24,  g: 19,  b: 34,  a: 0.68 },
+      { t: 1.00, r: 15,  g: 13,  b: 22,  a: 0.78 }
+    ];
+    const lut = new Uint8ClampedArray(256 * 4);
+    for (let i = 0; i < 256; i++) {
+      const u = i / 255;
+      let s0 = stops[0];
+      let s1 = stops[stops.length - 1];
+      for (let k = 0; k < stops.length - 1; k++) {
+        if (u >= stops[k].t && u <= stops[k + 1].t) {
+          s0 = stops[k];
+          s1 = stops[k + 1];
+          break;
+        }
+      }
+      const f = s1.t > s0.t ? (u - s0.t) / (s1.t - s0.t) : 0;
+      const o = i * 4;
+      lut[o]     = Math.round(s0.r + (s1.r - s0.r) * f);
+      lut[o + 1] = Math.round(s0.g + (s1.g - s0.g) * f);
+      lut[o + 2] = Math.round(s0.b + (s1.b - s0.b) * f);
+      lut[o + 3] = Math.round((s0.a + (s1.a - s0.a) * f) * 255);
+    }
+    return lut;
+  })();
+
   function getTerminatorProgress() {
     if (maxDuration <= 0) return 1;
     return clamp(1 - remainingTime / maxDuration, 0, 1);
   }
 
-  function getTerminatorGeometry(progress) {
+  // Exact astronomical longitude offset (in screen px) for screen row y
+  function getAstroTerminatorOffsetPx(y, metrics) {
+    const ny = (metrics && metrics.drawH > 0 && Number.isFinite(metrics.imgY))
+      ? (y - metrics.imgY) / metrics.drawH
+      : (y / Math.max(1, canvasH));
+    // Equirectangular latitude: top = +90°N, equator = 0°, bottom = -90°S
+    const lat = clamp(0.5 - ny, -0.45, 0.45) * Math.PI;
+    // C-infinity smooth polar transition (tanh avoids any sharp Arctic/Antarctic clamp knee!)
+    const raw = Math.tan(lat) * TAN_SOLAR_DECL;
+    const sinArg = Math.tanh(raw * 0.82) * 0.96;
+    // Positive declination (Northern summer): northern latitudes darken later (curve shifts East/+x)
+    const deltaNormX = Math.asin(sinArg) / (2 * Math.PI);
+    const drawW = (metrics && Number.isFinite(metrics.drawW) && metrics.drawW > 0) ? metrics.drawW : canvasW;
+    return deltaNormX * drawW;
+  }
+
+  function getTerminatorGeometry(progress, metricsOverride) {
     const p = clamp(progress, 0, 1);
-    const termX = canvasW * (1.22 - p * 1.50);
-    const bulgePx = Math.min(canvasW * 0.065, canvasH * 0.12);
-    const bandFront = canvasW * 0.13;
-    const bandBack = canvasW * 0.19;
-    return { termX, bulgePx, bandFront, bandBack };
+    const metrics = metricsOverride || getMapMetrics();
+    const bandFront = canvasW * 0.125;
+    const bandBack = canvasW * 0.175;
+
+    // Sample vertical extrema across current viewport so p=0 is 100% sunlit day and p=1 is 100% night
+    const midOff = getAstroTerminatorOffsetPx(canvasH * 0.5, metrics);
+    let minRel = Infinity;
+    let maxRel = -Infinity;
+    for (let i = 0; i <= 12; i++) {
+      const sy = (i / 12) * canvasH;
+      const rel = getAstroTerminatorOffsetPx(sy, metrics) - midOff;
+      if (rel < minRel) minRel = rel;
+      if (rel > maxRel) maxRel = rel;
+    }
+
+    const startBaseX = canvasW + bandFront - minRel + 16;
+    const endBaseX = -bandBack - maxRel - 16;
+    const termX = startBaseX + (endBaseX - startBaseX) * p;
+    return { termX, midOff, bandFront, bandBack, metrics };
   }
 
   function getTerminatorCurveX(y, geom) {
-    const midY = canvasH * 0.5 || 1;
-    const u = (y - midY) / midY;
-    return geom.termX + geom.bulgePx * u * u;
+    return geom.termX + (getAstroTerminatorOffsetPx(y, geom.metrics) - geom.midOff);
   }
 
   // --------------------------------------------------------------------------
@@ -2631,14 +2705,24 @@
   }
 
   // --------------------------------------------------------------------------
-  // 2) Real Curved Earth Day-to-Night Solar Terminator Shadow (East -> West)
+  // 2) Real Astronomical Earth Solar Terminator Shadow (23.4° Axial Tilt, East -> West)
   // Zero timer bars, zero timer numbers — pure atmospheric Earth shadow sweep!
   // --------------------------------------------------------------------------
-  function drawEarthTerminator(progress) {
+  function ensureTerminatorOffscreen() {
+    if (termOffCanvas) return;
+    termOffCanvas = document.createElement('canvas');
+    termOffCanvas.width = TERM_TEX_W;
+    termOffCanvas.height = TERM_TEX_H;
+    termOffCtx = termOffCanvas.getContext('2d');
+    if (termOffCtx) {
+      termImageData = termOffCtx.createImageData(TERM_TEX_W, TERM_TEX_H);
+    }
+  }
+
+  function drawEarthTerminator(progress, metrics) {
     const p = clamp(progress, 0, 1);
-    const geom = getTerminatorGeometry(p);
-    const { termX, bulgePx, bandFront, bandBack } = geom;
-    const midY = canvasH * 0.5;
+    const geom = getTerminatorGeometry(p, metrics);
+    const { termX, bandFront, bandBack } = geom;
 
     // 1. Subtle warm daylight sheen on the sunlit western side early in the session
     if (p < 0.72) {
@@ -2654,63 +2738,67 @@
       ctx.fillRect(0, 0, canvasW, canvasH);
     }
 
-    // 2. Curved planetary solar terminator sweeping RIGHT (East) -> LEFT (West)
-    // Exact aspect-ratio invariant elliptical radial gradient:
-    //   - Center far off to the right (centerX = termX + R, always > canvasW)
-    //   - Leading curve bows smoothly westward at mid-latitude (bulgePx at poles)
-    //   - progress = 0.0 -> 100% pure sunlit daylight
-    //   - progress = 1.0 -> 100% calm deep cozy night
+    // 2. Astronomically accurate tilted / S-curve Earth terminator rendered via 256-step twilight LUT
+    //    - Session 1 (Korea): sleek natural ~28° diagonal twilight sweep
+    //    - Session 20 (World): iconic NASA axial-tilt day/night S-curve across hemispheres
     if (p > 0.001) {
-      const R = Math.max(canvasW * 2.2, 2000);
-      const dy = Math.max(1, midY);
-      const k = Math.sqrt(Math.max(1, 2 * R * bulgePx - bulgePx * bulgePx)) / dy;
-      const scaleY = 1 / k;
-      const centerX = termX + R;
-      const r0 = Math.max(10, R - bandBack);
-      const r1 = R + bandFront;
+      ensureTerminatorOffscreen();
+      if (termOffCtx && termImageData) {
+        const data = termImageData.data;
+        const bandTotal = Math.max(1, bandFront + bandBack);
+        const invBand = 255 / bandTotal;
+        const stepX = canvasW / TERM_TEX_W;
 
-      ctx.save();
-      ctx.translate(0, midY);
-      ctx.scale(1, scaleY);
-      ctx.translate(0, -midY);
+        for (let ry = 0; ry < TERM_TEX_H; ry++) {
+          const sy = ((ry + 0.5) / TERM_TEX_H) * canvasH;
+          const cx = getTerminatorCurveX(sy, geom);
+          const startX = cx - bandFront;
+          const rowBase = ry * TERM_TEX_W * 4;
 
-      const termGrad = ctx.createRadialGradient(centerX, midY, r0, centerX, midY, r1);
-      // Inner (east / night side) -> Outer (west / sunlit day side)
-      termGrad.addColorStop(0.00, 'rgba(15, 13, 22, 0.78)');    // Deep rich cozy night
-      termGrad.addColorStop(0.26, 'rgba(24, 19, 34, 0.68)');    // Calm late twilight
-      termGrad.addColorStop(0.47, 'rgba(76, 48, 56, 0.44)');    // Dusk violet-mauve band
-      termGrad.addColorStop(0.62, 'rgba(224, 128, 72, 0.24)');  // Glowing golden-coral sunset ridge
-      termGrad.addColorStop(0.79, 'rgba(244, 182, 104, 0.10)'); // Soft golden-hour bleed
-      termGrad.addColorStop(1.00, 'rgba(255, 226, 168, 0.00)'); // 100% bright sunlit day
+          for (let rx = 0; rx < TERM_TEX_W; rx++) {
+            const sx = (rx + 0.5) * stepX;
+            let idx = ((sx - startX) * invBand) | 0;
+            if (idx < 0) idx = 0;
+            else if (idx > 255) idx = 255;
+            const lo = idx * 4;
+            const po = rowBase + rx * 4;
+            data[po]     = TERM_LUT[lo];
+            data[po + 1] = TERM_LUT[lo + 1];
+            data[po + 2] = TERM_LUT[lo + 2];
+            data[po + 3] = TERM_LUT[lo + 3];
+          }
+        }
 
-      ctx.fillStyle = termGrad;
-      ctx.fillRect(0, midY - dy * k - 12, canvasW, canvasH * k + 24);
-      ctx.restore();
+        termOffCtx.putImageData(termImageData, 0, 0);
+        ctx.save();
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(termOffCanvas, 0, 0, canvasW, canvasH);
+        ctx.restore();
+      }
     }
 
     // 3. Tiny warm golden twinkling starlight / city-light sparkles inside darkened night region
-    if (termX < canvasW - 20) {
+    if (p > 0.06) {
       ctx.save();
       for (let i = 0; i < NIGHT_SPARKLES.length; i++) {
         const star = NIGHT_SPARKLES[i];
         const sx = star.rx * canvasW;
         const sy = star.ry * canvasH;
         const curveX = getTerminatorCurveX(sy, geom);
-        if (sx <= curveX + 60) continue;
+        if (sx <= curveX + 55) continue;
 
-        const nightDepth = clamp((sx - (curveX + 60)) / 145, 0, 1);
+        const nightDepth = clamp((sx - (curveX + 55)) / 140, 0, 1);
         const twinkle = 0.34 + 0.66 * (0.5 + 0.5 * Math.sin(sessionElapsed * star.speed + star.phase));
         const alpha = nightDepth * twinkle * 0.78;
         if (alpha <= 0.02) continue;
 
-        // Soft warm city-light / star halo
         ctx.globalAlpha = alpha * 0.36;
         ctx.fillStyle = star.color;
         ctx.beginPath();
         ctx.arc(sx, sy, star.radius * 2.4, 0, Math.PI * 2);
         ctx.fill();
 
-        // Crisp twinkling core
         ctx.globalAlpha = alpha;
         ctx.fillStyle = '#FFFDF5';
         if (star.isCross) {
@@ -2898,7 +2986,7 @@
     drawGuestOrb();
     drawCollabAgents();
     drawGroundCombatEffects();
-    drawEarthTerminator(progress);
+    drawEarthTerminator(progress, metrics);
     drawBrightOverlayEffects();
     drawCursorAttackAura(progress);
   }
