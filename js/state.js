@@ -536,6 +536,7 @@
         }
       ],
       totalVideoCount: 142,
+      pastSessionEarnings: [1480, 2940, 4620, 7850],
       stats: {
         totalGoldEarned: 34280000,
         totalMcpEarned: 12850,
@@ -860,6 +861,12 @@
     state.stats.totalPlaySeconds += durationSec;
     state.stats.sessionsCompleted += 1;
     state.totalVideoCount += 1;
+
+    if (!Array.isArray(state.pastSessionEarnings)) state.pastSessionEarnings = [];
+    state.pastSessionEarnings.push(goldEarned);
+    if (state.pastSessionEarnings.length > 14) {
+      state.pastSessionEarnings = state.pastSessionEarnings.slice(-14);
+    }
 
     if (s > state.session.highestCleared) state.session.highestCleared = s;
     if (s > state.stats.highestSession) state.stats.highestSession = s;

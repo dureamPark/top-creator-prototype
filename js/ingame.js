@@ -134,6 +134,7 @@
   let combat = null;
   let targetCam = null;
   let ownedSet = new Set();
+  let triggeredArtifactIds = new Set();
 
   // Camera intro settle glide (0.65s ease-out from scale * 1.12 -> scale)
   const GLIDE_DURATION = 0.65;
@@ -206,7 +207,17 @@
     kills: 0,
     subKills: 0,
     attacks: 0,
-    crits: 0
+    crits: 0,
+    killsBySource: {
+      basic: 0,
+      bomb: 0,
+      collab: 0,
+      chain: 0,
+      laser: 0,
+      chainDeath: 0
+    },
+    bonusUpgradeGold: 0,
+    bonusArtifactGold: 0
   };
   let displayedHud = {
     views: 0,
@@ -695,7 +706,7 @@
     if (v.isLuckyCat) {
       v.hp = 0;
       spawnFloatingText(sp.x, sp.y - v.size * 0.46, '★ LUCKY!', true, '#E76F51');
-      convertViewer(v, sp.x, sp.y);
+      convertViewer(v, sp.x, sp.y, source || 'basic');
       return;
     }
 
@@ -716,15 +727,21 @@
     );
 
     if (v.hp <= 0) {
-      convertViewer(v, sp.x, sp.y);
+      convertViewer(v, sp.x, sp.y, source || 'basic');
     }
   }
 
-  function convertViewer(v, sx, sy) {
+  function convertViewer(v, sx, sy, source) {
     const idx = viewers.indexOf(v);
     if (idx !== -1) viewers.splice(idx, 1);
 
+    const srcKey = (source && earned.killsBySource && Object.prototype.hasOwnProperty.call(earned.killsBySource, source))
+      ? source
+      : 'basic';
     earned.kills += 1;
+    if (earned.killsBySource) {
+      earned.killsBySource[srcKey] = (earned.killsBySource[srcKey] || 0) + 1;
+    }
     if (v.type === 'sub_bonus') earned.subKills += 1;
 
     // Kill time regeneration (bounded so night always arrives naturally)
@@ -810,26 +827,37 @@
       if (Math.random() < 0.18) commentsDrop = Math.max(1, Math.round(1 * Math.sqrt(mult)));
     }
 
-    // Artifact bonuses
+    // Track upgrade bonus portion of goldDrop (growth_boost + storyboard gold synergy)
+    const baseSessionMult = (combat && combat.session && combat.session.dropMult) ? combat.session.dropMult : 1;
+    const upgradeFactor = baseSessionMult > 0 ? Math.max(1, mult / baseSessionMult) : 1;
+    const baseGoldBeforeUpgrades = Math.round(goldDrop / upgradeFactor);
+    const upgradeExtraGold = Math.max(0, goldDrop - baseGoldBeforeUpgrades);
+
+    // Artifact bonuses (track exact artifact bonus resources for settlement screen)
+    const preArtifactGold = goldDrop;
     if (v.isLuckyCat) {
       goldDrop = Math.round(goldDrop * 2.5);
       viewsDrop = Math.round(viewsDrop * 1.5);
       subsDrop += Math.max(1, Math.round(2 * subMult));
+      triggeredArtifactIds.add('lucky_cat');
     }
-    if (ownedSet.has('sponsorship_contract') && Math.random() < 0.005) {
+    if (ownedSet.has('sponsorship_contract') && Math.random() < 0.08) {
       viewsDrop = Math.round(viewsDrop * 1.2);
       likesDrop = Math.round(likesDrop * 1.2);
       commentsDrop = Math.round(commentsDrop * 1.2);
       subsDrop = Math.round(subsDrop * 1.2);
       goldDrop = Math.round(goldDrop * 1.2);
+      triggeredArtifactIds.add('sponsorship_contract');
     }
-    if (ownedSet.has('captivating_font') && earned.kills % 30 === 0) {
-      viewsDrop = Math.round(viewsDrop * 1.1);
-      likesDrop = Math.round(likesDrop * 1.1);
-      commentsDrop = Math.round(commentsDrop * 1.1);
-      subsDrop = Math.round(subsDrop * 1.1);
-      goldDrop = Math.round(goldDrop * 1.1);
+    if (ownedSet.has('captivating_font') && earned.kills % 15 === 0) {
+      viewsDrop = Math.round(viewsDrop * 1.15);
+      likesDrop = Math.round(likesDrop * 1.15);
+      commentsDrop = Math.round(commentsDrop * 1.15);
+      subsDrop = Math.round(subsDrop * 1.15);
+      goldDrop = Math.round(goldDrop * 1.15);
+      triggeredArtifactIds.add('captivating_font');
     }
+    const artifactExtraGold = Math.max(0, goldDrop - preArtifactGold);
 
     // Credit immediately so no rewards are lost if night falls mid-flight
     earned.views += viewsDrop;
@@ -837,6 +865,8 @@
     earned.comments += commentsDrop;
     earned.subs += subsDrop;
     earned.gold += goldDrop;
+    earned.bonusUpgradeGold += upgradeExtraGold;
+    earned.bonusArtifactGold += artifactExtraGold;
 
     // Pop-out ghost of converted viewer sprite
     popGhosts.push({
@@ -880,8 +910,38 @@
       });
     });
 
+    // Chain Death (연쇄 죽음): single-hop viral chain death to 1 nearby viewer (non-recursive)
+    if (srcKey !== 'chainDeath' && !ended && viewers.length > 0 && Math.random() < 0.09) {
+      const metricsNow = getMapMetrics();
+      let nearV = null;
+      let nearDist = 92;
+      let nearSp = null;
+      for (let ci = 0; ci < viewers.length; ci++) {
+        const cand = viewers[ci];
+        if (!cand || cand.hp <= 0) continue;
+        const csp = normToScreen(cand.nx, cand.ny, metricsNow);
+        const d = Math.hypot(csp.x - sx, csp.y - sy);
+        if (d < nearDist) {
+          nearDist = d;
+          nearV = cand;
+          nearSp = csp;
+        }
+      }
+      if (nearV && nearSp) {
+        nearV.hp = 0;
+        chainArcs.push({
+          points: [{ x: sx, y: sy }, { x: nearSp.x, y: nearSp.y }],
+          age: 0,
+          duration: 0.24
+        });
+        spawnFloatingText(nearSp.x, nearSp.y - nearV.size * 0.48, '연쇄!', false, '#E76F51');
+        convertViewer(nearV, nearSp.x, nearSp.y, 'chainDeath');
+      }
+    }
+
     // Addictive BGM artifact: 1% chance to respawn same type at random visible land
     if (combat.hasAddictiveBgm && Math.random() < 0.01) {
+      triggeredArtifactIds.add('addictive_bgm');
       spawnViewer(v.type, v.spriteKey);
     }
   }
@@ -1591,6 +1651,7 @@
       const timeRatio = maxDuration > 0 ? remainingTime / maxDuration : 0;
       if (combat.hasEnergyDrink && !energyDrinkUsed && timeRatio <= 0.05 && remainingTime > 0) {
         energyDrinkUsed = true;
+        triggeredArtifactIds.add('energy_drink');
         remainingTime = Math.min(maxDuration, remainingTime + maxDuration * 0.14);
         sunBurstFlash = 1.0;
         spawnFloatingText(canvasW * 0.5, canvasH * 0.28, '에너지 드링크! 낮 연장!', true, '#E9A825');
@@ -3072,9 +3133,14 @@
       subKills: earned.subKills,
       attacks: earned.attacks,
       crits: earned.crits,
+      killsBySource: { ...earned.killsBySource },
+      bonusUpgradeGold: earned.bonusUpgradeGold,
+      bonusArtifactGold: earned.bonusArtifactGold,
       durationSec: Math.max(1, Math.round(sessionElapsed)),
+      durationExactSec: Number(Math.max(0.1, sessionElapsed).toFixed(1)),
       rerollDropped,
       levelTicketDropped,
+      triggeredArtifactIds: Array.from(triggeredArtifactIds),
       unlockedArtifactId: unlockedArtifact ? unlockedArtifact.id : null,
       unlockedArtifact
     };
@@ -3082,96 +3148,276 @@
     renderSessionResultCard(finalResultPayload);
   }
 
+  function fmtSettlementCompact(n) {
+    const num = Number(n) || 0;
+    const abs = Math.abs(num);
+    if (abs >= 1e12) return (num / 1e12).toFixed(2).replace(/\.?0+$/, '') + 'T';
+    if (abs >= 1e9) return (num / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B';
+    if (abs >= 1e6) return (num / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M';
+    if (abs >= 1e3) return (num / 1e3).toFixed(2).replace(/\.?0+$/, '') + 'K';
+    return Math.floor(num).toLocaleString('ko-KR');
+  }
+
+  function buildSettlementRerollTicketSvg() {
+    return `
+      <svg viewBox="0 0 36 36" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M7 9.5 H29 A3.5 3.5 0 0 1 32.5 13 V15.2 A2.8 2.8 0 0 0 32.5 20.8 V23 A3.5 3.5 0 0 1 29 26.5 H7 A3.5 3.5 0 0 1 3.5 23 V20.8 A2.8 2.8 0 0 0 3.5 15.2 V13 A3.5 3.5 0 0 1 7 9.5 Z" fill="#D95D43" transform="translate(0, 1.5)" opacity="0.45" />
+        <path d="M7 8.5 H29 A3.5 3.5 0 0 1 32.5 12 V14.6 A2.9 2.9 0 0 0 32.5 20.4 V23 A3.5 3.5 0 0 1 29 26.5 H7 A3.5 3.5 0 0 1 3.5 23 V20.4 A2.9 2.9 0 0 0 3.5 14.6 V12 A3.5 3.5 0 0 1 7 8.5 Z" fill="#EE7156" />
+        <rect x="6.5" y="10.8" width="23" height="13.4" rx="2.2" fill="none" stroke="#F9D06B" stroke-width="1.4" stroke-dasharray="2.4 2" opacity="0.9" />
+        <path d="M13.6 16.4 A4.8 4.8 0 0 1 22.1 15.1" fill="none" stroke="#FFFDF9" stroke-width="2.3" stroke-linecap="round" />
+        <path d="M20.1 15.6 L22.7 15.9 L22.2 13.3" fill="none" stroke="#FFFDF9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M22.4 18.6 A4.8 4.8 0 0 1 13.9 19.9" fill="none" stroke="#FFFDF9" stroke-width="2.3" stroke-linecap="round" />
+        <path d="M15.9 19.4 L13.3 19.1 L13.8 21.7" fill="none" stroke="#FFFDF9" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    `;
+  }
+
+  function buildSettlementLevelTicketSvg() {
+    return `
+      <svg viewBox="0 0 36 36" class="w-full h-full block" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M7 9.5 H29 A3.5 3.5 0 0 1 32.5 13 V15.2 A2.8 2.8 0 0 0 32.5 20.8 V23 A3.5 3.5 0 0 1 29 26.5 H7 A3.5 3.5 0 0 1 3.5 23 V20.8 A2.8 2.8 0 0 0 3.5 15.2 V13 A3.5 3.5 0 0 1 7 9.5 Z" fill="#3B7A57" transform="translate(0, 1.5)" opacity="0.45" />
+        <path d="M7 8.5 H29 A3.5 3.5 0 0 1 32.5 12 V14.6 A2.9 2.9 0 0 0 32.5 20.4 V23 A3.5 3.5 0 0 1 29 26.5 H7 A3.5 3.5 0 0 1 3.5 23 V20.4 A2.9 2.9 0 0 0 3.5 14.6 V12 A3.5 3.5 0 0 1 7 8.5 Z" fill="#4BA272" />
+        <rect x="6.5" y="10.8" width="23" height="13.4" rx="2.2" fill="none" stroke="#F8CE62" stroke-width="1.4" stroke-dasharray="2.4 2" opacity="0.92" />
+        <path d="M18 12 L22.6 16.9 H19.7 V22.4 H16.3 V16.9 H13.4 Z" fill="#FFFDF9" stroke="#FFFDF9" stroke-width="1.2" stroke-linejoin="round" />
+        <circle cx="24.2" cy="13.8" r="1.4" fill="#F8CE62" />
+      </svg>
+    `;
+  }
+
   function renderSessionResultCard(res) {
     if (!resultOverlayEl || !resultCardEl) return;
 
+    const stateApi = window.TopCreatorState;
+    const st = stateApi ? stateApi.state : null;
+    const ks = res.killsBySource || { basic: 0, bomb: 0, collab: 0, chain: 0, laser: 0, chainDeath: 0 };
     const regionLabel = targetCam ? targetCam.regionLabel : `Session ${res.session}`;
     const expansionNote = res.session < 20
       ? `다음 세션(Session ${res.session + 1})에서는 지도가 더 넓게 펼쳐집니다!`
       : '전 세계 모든 대륙에 채널이 송출되었습니다!';
 
-    const ticketBadges = [];
-    if (res.rerollDropped > 0) {
-      ticketBadges.push('<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF4EC] border border-[#E2D4C3] text-[11px] font-extrabold text-[#588157]"><i class="fa-solid fa-rotate"></i>리롤권 +1</span>');
-    }
-    if (res.levelTicketDropped > 0) {
-      ticketBadges.push('<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF4EC] border border-[#E2D4C3] text-[11px] font-extrabold text-[#E76F51]"><i class="fa-solid fa-ticket"></i>레벨권 +1</span>');
+    // Left 13 detailed stat tiles (matches teammate's settlement items in cozy style + official icons)
+    const detailTiles = [
+      { label: 'VIEW',              val: fmtSettlementCompact(res.views),             icon: 'assets/icons/icon_view.png',             accent: 'ring-1 ring-[#D9CBB9]' },
+      { label: 'LIKE',              val: fmtSettlementCompact(res.likes),             icon: 'assets/icons/icon_like.png',             accent: 'ring-1 ring-[#D9CBB9]' },
+      { label: 'COMMENT',           val: fmtSettlementCompact(res.comments),          icon: 'assets/icons/icon_comment.png',          accent: 'ring-1 ring-[#D9CBB9]' },
+      { label: 'SUBSCRIBE',         val: fmtSettlementCompact(res.subs),              icon: 'assets/upgrade_icons/bell.png',          accent: 'ring-1 ring-[#E9C46A]/65' },
+      { label: '처치한 유닛 수',     val: fmtSettlementCompact(res.kills),             icon: 'assets/upgrade_icons/spawn_count.png',   accent: '' },
+      { label: '기본 공격 처치',     val: fmtSettlementCompact(ks.basic || 0),         icon: 'assets/upgrade_icons/sword.png',         accent: '' },
+      { label: '폭탄 처치 수',       val: fmtSettlementCompact(ks.bomb || 0),          icon: 'assets/upgrade_icons/bomb_unlock.png',   accent: '' },
+      { label: '합방 처치 수',       val: fmtSettlementCompact(ks.collab || 0),        icon: 'assets/upgrade_icons/collab_unlock.png', accent: '' },
+      { label: '체인 공격 처치 수',  val: fmtSettlementCompact(ks.chain || 0),         icon: 'assets/upgrade_icons/chain_unlock.png',  accent: '' },
+      { label: '레이저 처치 수',     val: fmtSettlementCompact(ks.laser || 0),         icon: 'assets/upgrade_icons/laser_unlock.png',  accent: '' },
+      { label: '연쇄 죽음 처치 수',  val: fmtSettlementCompact(ks.chainDeath || 0),    icon: 'assets/upgrade_icons/chain_kill.png',    accent: '' },
+      { label: '추가 자원(업그레이드)', val: fmtSettlementCompact(res.bonusUpgradeGold || 0),  icon: 'assets/upgrade_icons/reward_box.png',    accent: '' },
+      { label: '추가 자원(아티팩트)',   val: fmtSettlementCompact(res.bonusArtifactGold || 0), icon: 'assets/upgrade_icons/artifact_luck.png', accent: '' }
+    ];
+
+    const detailTilesHtml = detailTiles.map((tile) => `
+      <div class="bg-[#FAF4EC] border border-[#E2D4C3] ${tile.accent} rounded-2xl px-2.5 py-2.5 flex flex-col items-center justify-center text-center shadow-[0_1px_0_rgba(201,185,164,0.45)]">
+        <div class="flex items-center justify-center gap-1 min-w-0 max-w-full">
+          <img src="${tile.icon}" alt="${tile.label}" class="w-4 h-4 object-contain shrink-0" />
+          <span class="text-[10.5px] font-extrabold text-[#7C6F64] leading-tight truncate">${tile.label}</span>
+        </div>
+        <div class="text-[19px] font-black text-[#2C2523] tabular-nums tracking-tight leading-snug mt-1">
+          ${tile.val}
+        </div>
+      </div>
+    `).join('');
+
+    // Right Past Session Earnings Bar Graph (mirrors ResultMenuController.cs PastSessionEarnings)
+    const priorEarnings = (st && Array.isArray(st.pastSessionEarnings))
+      ? st.pastSessionEarnings.slice(-5)
+      : [1480, 2940, 4620, 7850];
+    const series = [...priorEarnings, res.goldEarned];
+    const maxSeriesVal = Math.max(1, ...series);
+    const prevVal = priorEarnings.length > 0 ? priorEarnings[priorEarnings.length - 1] : 0;
+    let deltaPillHtml = '<span class="px-2 py-0.5 rounded-full bg-[#F0E6D8] text-[10px] font-extrabold text-[#7C6F64]">첫 기록</span>';
+    if (prevVal > 0) {
+      const pct = Math.round(((res.goldEarned - prevVal) / prevVal) * 100);
+      if (pct >= 0) {
+        deltaPillHtml = `<span class="px-2 py-0.5 rounded-full bg-[#EBF5EE] border border-[#B8DEC6] text-[10px] font-black text-[#3E7A56] tabular-nums">직전 대비 +${pct}%</span>`;
+      } else {
+        deltaPillHtml = `<span class="px-2 py-0.5 rounded-full bg-[#FBECE7] border border-[#F0C2B5] text-[10px] font-black text-[#C55339] tabular-nums">직전 대비 ${pct}%</span>`;
+      }
     }
 
-    const artifactCardHtml = res.unlockedArtifact ? `
-      <div class="w-full bg-gradient-to-r from-[#FFF8E6] via-[#FAF4EC] to-[#FFF8E6] border-2 border-[#E9C46A] rounded-2xl p-3 mb-4 flex items-center gap-3 text-left shadow-sm">
-        <div class="w-12 h-12 rounded-xl bg-[#FFFCF8] border border-[#E9C46A] flex items-center justify-center p-1.5 shrink-0 shadow-2xs">
-          <img src="${res.unlockedArtifact.icon}" alt="${res.unlockedArtifact.name}" class="w-full h-full object-contain" />
-        </div>
-        <div class="min-w-0 flex-1">
-          <div class="flex items-center gap-1.5 mb-0.5">
-            <span class="px-1.5 py-0.5 rounded bg-[#E9C46A] text-[#2C2523] text-[9px] font-black tracking-wide">NEW ARTIFACT</span>
-            <span class="text-[11px] font-extrabold text-[#B87D14]">신규 아티팩트 발굴!</span>
+    const totalSessionsBefore = (st && st.stats && st.stats.sessionsCompleted) ? st.stats.sessionsCompleted : priorEarnings.length;
+    const barsHtml = series.map((val, idx) => {
+      const isLatest = idx === series.length - 1;
+      const heightPct = val > 0 ? Math.max(16, Math.round((val / maxSeriesVal) * 100)) : 8;
+      const labelText = isLatest ? '이번' : `#${Math.max(1, totalSessionsBefore - (series.length - 2 - idx))}`;
+      return `
+        <div class="flex-1 flex flex-col items-center justify-end min-w-0">
+          <span class="text-[10px] font-black tabular-nums mb-1 truncate max-w-full ${isLatest ? 'text-[#E76F51]' : 'text-[#7C6F64]'}">
+            ${fmtSettlementCompact(val)}
+          </span>
+          <div class="w-full max-w-[38px] h-[82px] flex items-end justify-center">
+            <div class="w-full rounded-t-lg transition-all duration-500 ${isLatest ? 'bg-gradient-to-t from-[#E76F51] to-[#F39671] shadow-[0_2px_10px_rgba(231,111,81,0.38)] ring-1 ring-[#D95B3D]/50' : 'bg-[#CDBEA9] hover:bg-[#BFA98F]'}" style="height: ${heightPct}%;"></div>
           </div>
-          <div class="text-xs font-black text-[#2C2523] truncate">${res.unlockedArtifact.name}</div>
-          <div class="text-[10px] font-semibold text-[#7C6F64] line-clamp-1 mt-0.5">${res.unlockedArtifact.desc}</div>
+          <span class="text-[10px] mt-1.5 tabular-nums ${isLatest ? 'font-black text-[#E76F51]' : 'font-bold text-[#8E7F72]'}">
+            ${labelText}
+          </span>
         </div>
+      `;
+    }).join('');
+
+    // Rewards & Active Artifacts Tray (mirrors teammate's horizontal icon tray in cozy mocha style)
+    const triggeredSet = new Set(res.triggeredArtifactIds || []);
+    const allArtifacts = (stateApi && Array.isArray(stateApi.ARTIFACTS)) ? stateApi.ARTIFACTS : [];
+    const ownedIds = (st && Array.isArray(st.ownedArtifacts)) ? st.ownedArtifacts : [];
+    const displayOwnedArtifacts = allArtifacts
+      .filter((art) => ownedIds.includes(art.id) && (!res.unlockedArtifact || art.id !== res.unlockedArtifact.id))
+      .sort((a, b) => (triggeredSet.has(b.id) ? 1 : 0) - (triggeredSet.has(a.id) ? 1 : 0))
+      .slice(0, 6);
+
+    const rerollChipHtml = `
+      <div title="상점 새로고침 티켓 (이번 세션 +${res.rerollDropped}장)" class="shrink-0 flex items-center gap-1.5 bg-[#FFFCF8] border ${res.rerollDropped > 0 ? 'border-[#E76F51] ring-1 ring-[#E76F51]/25' : 'border-[#E2D4C3]'} rounded-xl px-2.5 py-1.5 shadow-2xs">
+        <div class="w-7 h-7 shrink-0">${buildSettlementRerollTicketSvg()}</div>
+        <span class="text-xs font-black tabular-nums ${res.rerollDropped > 0 ? 'text-[#E76F51]' : 'text-[#7C6F64]'}">+${res.rerollDropped}</span>
+      </div>
+    `;
+
+    const levelChipHtml = res.levelTicketDropped > 0 ? `
+      <div title="상점 강화 티켓 (이번 세션 +${res.levelTicketDropped}장)" class="shrink-0 flex items-center gap-1.5 bg-[#FFFCF8] border border-[#588157] ring-1 ring-[#588157]/25 rounded-xl px-2.5 py-1.5 shadow-2xs">
+        <div class="w-7 h-7 shrink-0">${buildSettlementLevelTicketSvg()}</div>
+        <span class="text-xs font-black tabular-nums text-[#3E7A56]">+${res.levelTicketDropped}</span>
       </div>
     ` : '';
 
+    const newArtifactTileHtml = res.unlockedArtifact ? `
+      <div title="[신규 발굴] ${res.unlockedArtifact.name} — ${res.unlockedArtifact.desc}" class="relative shrink-0 w-11 h-11 rounded-xl bg-[#FFF8E6] border-2 border-[#E9C46A] p-1.5 flex items-center justify-center shadow-sm">
+        <img src="${res.unlockedArtifact.icon}" alt="${res.unlockedArtifact.name}" class="w-full h-full object-contain" />
+        <span class="absolute -top-2 -right-1.5 px-1 py-[1px] rounded bg-[#E9C46A] text-[#2C2523] text-[8px] font-black leading-none shadow-2xs">NEW</span>
+      </div>
+    ` : '';
+
+    const ownedArtifactTilesHtml = displayOwnedArtifacts.map((art) => {
+      const wasTriggered = triggeredSet.has(art.id);
+      return `
+        <div title="${art.name}${wasTriggered ? ' (이번 세션 발동!)' : ' (보유 적용 중)'} — ${art.desc}" class="relative shrink-0 w-11 h-11 rounded-xl bg-[#FFFCF8] border ${wasTriggered ? 'border-[#E76F51]/80 ring-1 ring-[#E76F51]/25' : 'border-[#E2D4C3]'} p-1.5 flex items-center justify-center shadow-2xs">
+          <img src="${art.icon}" alt="${art.name}" class="w-full h-full object-contain" />
+          ${wasTriggered ? '<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#E76F51] border-2 border-[#FFFCF8]"></span>' : ''}
+        </div>
+      `;
+    }).join('');
+
+    const newArtifactBannerHtml = res.unlockedArtifact ? `
+      <div class="mt-2.5 bg-gradient-to-r from-[#FFF8E6] via-[#FAF4EC] to-[#FFF8E6] border border-[#E9C46A] rounded-xl px-3 py-1.5 flex items-center gap-2 text-left">
+        <span class="px-1.5 py-0.5 rounded bg-[#E9C46A] text-[#2C2523] text-[9px] font-black shrink-0">NEW ARTIFACT</span>
+        <span class="text-[11px] font-black text-[#2C2523] truncate">${res.unlockedArtifact.name}</span>
+        <span class="text-[10px] font-bold text-[#8B6A2B] ml-auto shrink-0">보관함 등록</span>
+      </div>
+    ` : '';
+
+    const durationStr = (typeof res.durationExactSec === 'number' ? res.durationExactSec : (res.durationSec || 1)).toFixed(1);
+
     resultCardEl.innerHTML = `
-      <div class="flex flex-col items-center text-center">
-        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF4EC] border border-[#E2D4C3] text-[11px] font-extrabold text-[#7C6F64] mb-3">
-          <i class="fa-solid fa-earth-asia text-[#E76F51]"></i>
-          <span>${regionLabel}</span>
-        </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- LEFT PANEL: 13 Detailed Session Stat Tiles (3-Column Grid) -->
+        <div class="lg:col-span-6 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-5 shadow-2xl flex flex-col">
+          <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#EFE5D8]">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FAF4EC] border border-[#E2D4C3] text-[11px] font-black text-[#2C2523] shrink-0">
+                <i class="fa-solid fa-earth-asia text-[#E76F51]"></i>
+                Session ${res.session}
+              </span>
+              <span class="text-xs font-extrabold text-[#7C6F64] truncate">${regionLabel}</span>
+            </div>
+            <span class="text-[11px] font-black text-[#8E7F72] shrink-0">상세 정산</span>
+          </div>
 
-        <h2 class="text-2xl font-black text-[#2C2523] tracking-tight mb-1.5">
-          Session ${res.session} 업로드 완료!
-        </h2>
-        <p class="text-xs font-bold text-[#7C6F64] mb-4">
-          ${expansionNote}
-        </p>
-
-        <div class="grid grid-cols-2 gap-2.5 w-full mb-3.5">
-          <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-3.5 py-3 flex items-center justify-between">
-            <span class="flex items-center gap-2 text-xs font-bold text-[#7C6F64]">
-              <i class="fa-solid fa-eye text-[#7C6F64]"></i>조회수
-            </span>
-            <span class="text-sm font-black text-[#2C2523] tabular-nums">+${fmtCompact(res.views)}</span>
-          </div>
-          <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-3.5 py-3 flex items-center justify-between">
-            <span class="flex items-center gap-2 text-xs font-bold text-[#7C6F64]">
-              <i class="fa-solid fa-users text-[#E9A825]"></i>구독자
-            </span>
-            <span class="text-sm font-black text-[#2C2523] tabular-nums">+${fmtCompact(res.subs)}</span>
-          </div>
-          <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-3.5 py-3 flex items-center justify-between">
-            <span class="flex items-center gap-2 text-xs font-bold text-[#7C6F64]">
-              <i class="fa-solid fa-thumbs-up text-[#4A90E2]"></i>좋아요
-            </span>
-            <span class="text-sm font-black text-[#2C2523] tabular-nums">+${fmtCompact(res.likes)}</span>
-          </div>
-          <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-3.5 py-3 flex items-center justify-between">
-            <span class="flex items-center gap-2 text-xs font-bold text-[#7C6F64]">
-              <i class="fa-solid fa-comment-dots text-[#E76F51]"></i>댓글
-            </span>
-            <span class="text-sm font-black text-[#2C2523] tabular-nums">+${fmtCompact(res.comments)}</span>
-          </div>
-        </div>
-
-        <div class="w-full bg-[#F0E6D8]/75 border border-[#E2D4C3] rounded-2xl px-4 py-3 mb-4">
-          <div class="flex items-center justify-between text-xs font-extrabold">
-            <span class="text-[#7C6F64]">전환 시청자 <strong class="text-[#2C2523]">${fmtNumber(res.kills)}명</strong></span>
-            <div class="flex items-center gap-2.5 tabular-nums">
-              <span class="text-[#B87D14]"><i class="fa-solid fa-coins mr-1 text-[#E9A825]"></i>+${fmtCompact(res.goldEarned)} G</span>
-              <span class="text-[#588157]"><i class="fa-solid fa-star mr-1"></i>+${fmtCompact(res.mcpEarned)} MCP</span>
+          <div class="grid grid-cols-3 gap-2.5 flex-1 content-start">
+            ${detailTilesHtml}
+            <div class="col-span-2 bg-[#FAF4EC]/75 border border-dashed border-[#D8C9B5] rounded-2xl px-3.5 py-2.5 flex flex-col justify-center text-left">
+              <div class="flex items-center gap-1.5 text-[11px] font-black text-[#5A4E45]">
+                <i class="fa-solid fa-wand-magic-sparkles text-[#E9A825]"></i>
+                <span>세션 성장 리포트</span>
+              </div>
+              <p class="text-[11px] font-bold text-[#7C6F64] leading-snug mt-0.5">${expansionNote}</p>
+              <div class="text-[10px] font-extrabold text-[#9A8B7E] mt-1 tabular-nums">
+                총 공격 ${fmtNumber(res.attacks)}회 · 치명타 ${fmtNumber(res.crits)}회
+              </div>
             </div>
           </div>
-          ${ticketBadges.length > 0 ? `<div class="flex items-center justify-center gap-2 mt-2 pt-2 border-t border-[#E2D4C3]/80">${ticketBadges.join('')}</div>` : ''}
         </div>
 
-        ${artifactCardHtml}
+        <!-- RIGHT PANEL: Video Stats Summary, Past Earnings Graph, Duration, Gold & Actions -->
+        <div class="lg:col-span-6 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-5 shadow-2xl flex flex-col justify-between">
+          <div>
+            <!-- Header -->
+            <div class="text-center">
+              <h2 class="text-[26px] font-black text-[#2C2523] tracking-tight leading-none">Video Stats</h2>
+              <div class="w-28 h-[2px] bg-[#E2D4C3] rounded-full mx-auto mt-2.5"></div>
+            </div>
 
-        <button id="ingame-return-btn" type="button" class="cozy-btn-coral w-full py-3.5 rounded-2xl text-white font-black text-sm flex items-center justify-center gap-2 cursor-pointer">
-          <i class="fa-solid fa-house"></i>
-          <span>채널창으로 돌아가기</span>
-        </button>
+            <!-- Past Session Earnings Bar Chart (ResultMenuController.cs PastSessionEarnings) -->
+            <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-4 pt-3 pb-2.5 mt-4">
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <div class="flex items-center gap-1.5 text-[11px] font-black text-[#5A4E45]">
+                  <span class="w-2 h-2 rounded-full bg-[#E76F51]"></span>
+                  <span>최근 세션 수익 추이 (Gold)</span>
+                </div>
+                ${deltaPillHtml}
+              </div>
+              <div class="flex items-end gap-2.5 pt-1 border-b border-[#E2D4C3]/80 pb-1">
+                ${barsHtml}
+              </div>
+            </div>
+
+            <!-- TREND DURATION Pill -->
+            <div class="bg-[#F0E6D8] border border-[#E2D4C3] rounded-xl px-4 py-2 mt-3 flex items-center justify-center gap-2">
+              <img src="assets/upgrade_icons/session_time.png" alt="Trend Duration" class="w-4 h-4 object-contain" />
+              <span class="text-xs font-extrabold text-[#7C6F64] tracking-wider">TREND DURATION :</span>
+              <span class="text-sm font-black text-[#2C2523] tabular-nums">${durationStr}s</span>
+            </div>
+
+            <!-- Hero Gold + MCP Payout -->
+            <div class="mt-3.5 mb-3 flex items-center justify-center gap-3.5 flex-wrap">
+              <div class="flex items-center gap-2">
+                <img src="assets/icons/icon_gold.png" alt="Gold" class="w-8 h-8 object-contain" />
+                <span class="text-base font-black text-[#8B6A2B]">Gold</span>
+                <span class="text-3xl font-black text-[#2C2523] tabular-nums tracking-tight leading-none">${fmtSettlementCompact(res.goldEarned)}</span>
+              </div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EBF5EE] border border-[#B8DEC6]">
+                <img src="assets/icons/icon_mcp.png" alt="MCP" class="w-4 h-4 object-contain" />
+                <span class="text-xs font-black text-[#3E7A56] tabular-nums">+${fmtSettlementCompact(res.mcpEarned)} MCP</span>
+              </div>
+            </div>
+
+            <!-- Horizontal Rewards & Artifacts Tray -->
+            <div class="bg-[#F0E6D8]/90 border border-[#E2D4C3] rounded-2xl px-3 py-2.5">
+              <div class="flex items-center justify-between mb-1.5 px-0.5">
+                <span class="text-[10px] font-extrabold text-[#7C6F64]">획득 티켓 & 적용 아티팩트</span>
+                <span class="text-[10px] font-bold text-[#9A8B7E]">보유 ${ownedIds.length + (res.unlockedArtifact ? 1 : 0)} / ${allArtifacts.length || 12}</span>
+              </div>
+              <div class="flex items-center gap-2 overflow-x-auto pt-2 pb-1 px-0.5">
+                ${rerollChipHtml}
+                ${levelChipHtml}
+                <div class="w-px h-8 bg-[#D8C9B5] shrink-0 mx-0.5"></div>
+                ${newArtifactTileHtml}
+                ${ownedArtifactTilesHtml}
+              </div>
+            </div>
+
+            ${newArtifactBannerHtml}
+          </div>
+
+          <!-- Bottom Cozy 3D Action Buttons -->
+          <div class="grid grid-cols-3 gap-2.5 mt-4 pt-1">
+            <button id="ingame-reupload-btn" type="button" class="cozy-btn-normal py-3 px-2 rounded-2xl text-[#2C2523] font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-arrow-up-from-bracket"></i>
+              <span>새 업로드</span>
+            </button>
+            <button id="ingame-upgrade-btn" type="button" class="cozy-btn-gold py-3 px-2 rounded-2xl text-[#2C2523] font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-bolt"></i>
+              <span>업그레이드</span>
+            </button>
+            <button id="ingame-return-btn" type="button" class="cozy-btn-coral py-3 px-2 rounded-2xl text-white font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-house"></i>
+              <span>채널창으로</span>
+            </button>
+          </div>
+        </div>
       </div>
     `;
 
@@ -3183,24 +3429,34 @@
       }
     });
 
+    const reuploadBtn = document.getElementById('ingame-reupload-btn');
+    const upgradeBtn = document.getElementById('ingame-upgrade-btn');
     const returnBtn = document.getElementById('ingame-return-btn');
-    if (returnBtn) {
-      returnBtn.addEventListener('click', commitAndReturnToChannel);
-    }
+    if (reuploadBtn) reuploadBtn.addEventListener('click', () => commitResultAndNavigate('reupload'));
+    if (upgradeBtn) upgradeBtn.addEventListener('click', () => commitResultAndNavigate('upgrade'));
+    if (returnBtn) returnBtn.addEventListener('click', () => commitResultAndNavigate('dashboard'));
   }
 
-  function commitAndReturnToChannel() {
+  function commitResultAndNavigate(action) {
     if (hasCommittedResult) return;
     hasCommittedResult = true;
 
     const payload = finalResultPayload;
+    const replaySession = sessionNumber;
     stopSession();
 
     if (payload && window.TopCreatorState && typeof window.TopCreatorState.recordSessionResult === 'function') {
       window.TopCreatorState.recordSessionResult(payload);
     }
+
+    if (action === 'reupload') {
+      startSession(replaySession);
+      return;
+    }
+
+    const targetTab = action === 'upgrade' ? 'upgrade' : 'dashboard';
     if (window.TopCreatorApp && typeof window.TopCreatorApp.openChannel === 'function') {
-      window.TopCreatorApp.openChannel('dashboard');
+      window.TopCreatorApp.openChannel(targetTab);
     }
   }
 
@@ -3356,9 +3612,9 @@
           </div>
         </div>
 
-        <!-- Session End Result Overlay (Fades in gently as night envelopes the globe) -->
-        <div id="ingame-result-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center transition-opacity duration-500">
-          <div id="ingame-result-card" class="bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-7 max-w-md w-[92%] shadow-2xl"></div>
+        <!-- Session End Settlement Overlay (2-Column Cozy Modal) -->
+        <div id="ingame-result-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-[#1C1613]/45 backdrop-blur-[3px] p-4 transition-opacity duration-500">
+          <div id="ingame-result-card" class="max-w-[980px] w-full max-h-[92vh] overflow-y-auto"></div>
         </div>
       </div>
     `;
@@ -3458,6 +3714,7 @@
     };
 
     ownedSet = new Set((st && st.ownedArtifacts) ? st.ownedArtifacts : []);
+    triggeredArtifactIds = new Set();
     feverPowerBonus = (st && st.upgradeLevels ? (st.upgradeLevels.fever_power || 0) : 0) * 10;
 
     targetCam = mapApi
@@ -3476,6 +3733,7 @@
     totalRegenAdded = 0;
     energyDrinkUsed = false;
     algorithmBurstActive = Boolean(ownedSet.has('mysterious_algorithm') && Math.random() < 0.10);
+    if (algorithmBurstActive) triggeredArtifactIds.add('mysterious_algorithm');
     sunBurstFlash = algorithmBurstActive ? 0.55 : 0;
 
     // Reset combat & pointer state
@@ -3510,7 +3768,27 @@
     activeLaser = null;
 
     // Reset earned counters & entities
-    earned = { views: 0, likes: 0, comments: 0, subs: 0, gold: 0, kills: 0, subKills: 0, attacks: 0, crits: 0 };
+    earned = {
+      views: 0,
+      likes: 0,
+      comments: 0,
+      subs: 0,
+      gold: 0,
+      kills: 0,
+      subKills: 0,
+      attacks: 0,
+      crits: 0,
+      killsBySource: {
+        basic: 0,
+        bomb: 0,
+        collab: 0,
+        chain: 0,
+        laser: 0,
+        chainDeath: 0
+      },
+      bonusUpgradeGold: 0,
+      bonusArtifactGold: 0
+    };
     displayedHud = { views: 0, likes: 0, comments: 0, subs: 0 };
     finalResultPayload = null;
     hasCommittedResult = false;
