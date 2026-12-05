@@ -160,6 +160,7 @@
   let unsubscribeState = null;
   let synergyDrawerOpen = false;
   let showAllStatsInDrawer = false;
+  let synergyHoverTimer = null;
 
   // --------------------------------------------------------------------------
   // State Access Helpers
@@ -496,24 +497,35 @@
     }
   }
 
-  function setSynergyDrawerOpen(nextOpen) {
+  function setSynergyExpanded(nextOpen) {
+    if (synergyHoverTimer) {
+      clearTimeout(synergyHoverTimer);
+      synergyHoverTimer = null;
+    }
     synergyDrawerOpen = Boolean(nextOpen);
-    const drawer = document.getElementById('synergy-detail-drawer');
-    const btn = document.getElementById('synergy-expand-btn');
-    const chevron = document.getElementById('synergy-expand-chevron');
-    const label = document.getElementById('synergy-expand-label');
+    const box = document.getElementById('synergy-bar-box');
+    const compactRow = document.getElementById('synergy-compact-row');
+    const expandedBody = document.getElementById('synergy-expanded-body');
 
-    if (drawer) drawer.classList.toggle('hidden', !synergyDrawerOpen);
-    if (btn) btn.setAttribute('aria-expanded', String(synergyDrawerOpen));
-    if (chevron) chevron.classList.toggle('rotate-180', synergyDrawerOpen);
-    if (label) label.textContent = synergyDrawerOpen ? '접기' : '상세';
+    if (box) {
+      box.classList.toggle('bg-[#E9F3EE]', synergyDrawerOpen);
+      box.classList.toggle('bg-[#E5F0EA]', !synergyDrawerOpen);
+      box.classList.toggle('border-[#6AAE98]', synergyDrawerOpen);
+      box.classList.toggle('border-[#B9D4C7]', !synergyDrawerOpen);
+      box.classList.toggle('shadow-xl', synergyDrawerOpen);
+      box.classList.toggle('shadow-xs', !synergyDrawerOpen);
+      box.classList.toggle('z-40', synergyDrawerOpen);
+      box.setAttribute('aria-expanded', String(synergyDrawerOpen));
+    }
+    if (compactRow) compactRow.classList.toggle('hidden', synergyDrawerOpen);
+    if (expandedBody) expandedBody.classList.toggle('hidden', !synergyDrawerOpen);
   }
 
-  function renderSynergyDetailDrawer(totals) {
-    const drawerGrid = document.getElementById('synergy-drawer-grid');
+  function renderSynergyExpandedGrid(totals) {
+    const grid = document.getElementById('synergy-drawer-grid');
     const countEl = document.getElementById('synergy-drawer-count');
     const filterBtn = document.getElementById('synergy-drawer-filter-btn');
-    if (!drawerGrid) return;
+    if (!grid) return;
 
     const activeDefs = SYNERGY_STAT_DEFS.filter((d) => (totals[d.key] || 0) > 0);
     if (countEl) {
@@ -525,7 +537,7 @@
 
     const list = showAllStatsInDrawer ? SYNERGY_STAT_DEFS : activeDefs;
     if (list.length === 0) {
-      drawerGrid.innerHTML = `
+      grid.innerHTML = `
         <div class="col-span-full py-4 text-center text-xs font-bold text-[#5C7C70]">
           보드에 블록을 배치하면 획득한 능력치 상세 내역이 이곳에 표시됩니다.
         </div>
@@ -533,7 +545,7 @@
       return;
     }
 
-    drawerGrid.innerHTML = list.map((def) => {
+    grid.innerHTML = list.map((def) => {
       const val = totals[def.key] || 0;
       const isActive = val > 0;
       return `
@@ -589,41 +601,35 @@
     const activeDefs = SYNERGY_STAT_DEFS.filter((def) => (totals[def.key] || 0) > 0);
     const barCountEl = document.getElementById('synergy-active-count-badge');
     if (barCountEl) {
-      barCountEl.textContent = `${activeDefs.length}종 적용`;
+      barCountEl.textContent = `${activeDefs.length}종`;
     }
 
-    const statsGridEl = document.getElementById('synergy-stats-grid');
-    if (statsGridEl) {
+    // Compact 1-row resting icon strip (expands downward automatically on mouse hover!)
+    const previewIconsEl = document.getElementById('synergy-preview-icons');
+    if (previewIconsEl) {
       if (activeDefs.length === 0) {
-        statsGridEl.innerHTML = `
-          <div class="flex items-center gap-2 py-0.5 text-xs font-bold text-[#3C6658]">
-            <i class="fa-solid fa-cubes-stacked text-[#4F8573]"></i>
-            <span>블록을 보드에 배치하면 능력치 아이콘이 이곳에 요약됩니다.</span>
-          </div>
-        `;
+        previewIconsEl.innerHTML = `<span class="text-[11px] font-bold text-[#4C7365] truncate">블록을 배치하면 능력치가 표시됩니다</span>`;
       } else {
-        statsGridEl.innerHTML = activeDefs.map((def) => {
-          const val = totals[def.key] || 0;
-          return `
-            <div class="synergy-stat-chip group/chip relative bg-[#FFFCF8] hover:bg-white px-2 py-1 rounded-xl border border-[#C5DDD2] hover:border-[#6AAE98] flex items-center gap-1.5 shadow-sm transition cursor-default" data-stat-key="${def.key}" title="${def.name} +${val.toFixed(2)}%">
-              <img src="${def.icon}" alt="${def.name}" class="w-[17px] h-[17px] object-contain shrink-0" />
-              <span class="text-[11px] font-black tabular-nums leading-none whitespace-nowrap" style="color: ${def.color};">+${val.toFixed(2)}%</span>
-              <div class="hidden group-hover/chip:flex absolute left-1/2 -translate-x-1/2 top-full mt-1.5 bg-[#2C2523] text-[#FFFCF8] text-[11px] font-extrabold px-2.5 py-1 rounded-lg shadow-lg whitespace-nowrap z-50 items-center gap-1.5 pointer-events-none">
-                <img src="${def.icon}" alt="" class="w-3.5 h-3.5 object-contain shrink-0" />
-                <span>${def.name}</span>
-                <span class="text-[#E9C46A] tabular-nums">+${val.toFixed(2)}%</span>
-              </div>
-            </div>
-          `;
-        }).join('');
+        const maxPreview = 7;
+        const shown = activeDefs.slice(0, maxPreview);
+        const overflow = activeDefs.length - shown.length;
+        previewIconsEl.innerHTML = shown.map((def) => `
+          <span class="w-6 h-6 rounded-lg bg-[#FFFCF8] border border-[#C5DDD2] flex items-center justify-center p-0.5 shadow-sm shrink-0" title="${def.name} +${(totals[def.key] || 0).toFixed(2)}%">
+            <img src="${def.icon}" alt="${def.name}" class="w-full h-full object-contain" />
+          </span>
+        `).join('') + (overflow > 0
+          ? `<span class="px-1.5 h-6 rounded-lg bg-[#D6E7DE] border border-[#B0CEBF] text-[10px] font-black text-[#29493E] inline-flex items-center justify-center shrink-0 tabular-nums">+${overflow}</span>`
+          : '');
       }
     }
 
-    const totalEl = document.getElementById('total-bonus-pct');
-    if (totalEl) totalEl.textContent = `+${total.toFixed(2)}%`;
+    const totalCompactEl = document.getElementById('total-bonus-pct');
+    const totalExpandedEl = document.getElementById('total-bonus-pct-expanded');
+    const totalText = `+${total.toFixed(2)}%`;
+    if (totalCompactEl) totalCompactEl.textContent = totalText;
+    if (totalExpandedEl) totalExpandedEl.textContent = totalText;
 
-    renderSynergyDetailDrawer(totals);
-    requestAnimationFrame(syncBoardSquareSize);
+    renderSynergyExpandedGrid(totals);
   }
 
   function renderPlacedBlocksSVG() {
@@ -891,6 +897,7 @@
       card.addEventListener('dragstart', (e) => {
         hideSlotUnlockTooltip();
         hideBoardHoverTooltip();
+        setSynergyExpanded(false);
         dragContext = { source: 'inventory', block };
         setPlacedBlocksDragPassThrough(true);
         if (e.dataTransfer) {
@@ -1271,44 +1278,46 @@
         <!-- [중앙 영역] 1. 전체 너비 시너지 능력치 바 + 2. 10x10 정사각형 보드 -->
         <section class="flex-1 flex flex-col gap-3 items-center justify-between min-w-0 min-h-0">
 
-          <!-- 상단 획득 블록 능력치 요약 칸 (공식 아이콘 기반 + 요소 증가 시 아래로 자동 확장) -->
-          <div id="synergy-bar-wrap" class="w-full max-w-none relative shrink-0 z-30">
-            <div id="synergy-bar-box" class="w-full bg-[#E5F0EA] hover:bg-[#DFECE5] border-2 border-[#B9D4C7] hover:border-[#6AAE98] rounded-2xl px-3 py-2 flex flex-col gap-2 shadow-xs transition-all duration-200">
+          <!-- 상단 획득 블록 능력치 요약 칸 (기본 1줄 아이콘 요약 -> 마우스 hover 시 칸이 아래로 매끄럽게 확장) -->
+          <div id="synergy-bar-wrap" class="w-full h-[54px] max-w-none relative shrink-0 z-30">
+            <div id="synergy-bar-box" class="absolute top-0 left-0 right-0 min-h-[54px] bg-[#E5F0EA] border-2 border-[#B9D4C7] rounded-2xl px-3.5 py-2 shadow-xs transition-all duration-200 cursor-default" aria-expanded="false">
 
-              <!-- 상단 헤더: 요약 타이틀 + 적용 개수 · 총합 보너스 · 상세 펼치기 -->
-              <div class="flex items-center justify-between gap-2 w-full">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-[11px] font-black text-[#29493E] whitespace-nowrap">획득 블록 능력치</span>
-                  <span id="synergy-active-count-badge" class="px-1.5 py-0.5 rounded-md bg-[#D6E7DE] border border-[#B0CEBF] text-[10px] font-black text-[#355D4F] tabular-nums whitespace-nowrap">0종 적용</span>
+              <!-- 기본(비호버) 1줄 요약 바: 아이콘 미리보기 + 총합 보너스 -->
+              <div id="synergy-compact-row" class="h-[34px] flex items-center justify-between gap-2.5 w-full">
+                <div class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
+                  <span class="text-xs font-black text-[#29493E] whitespace-nowrap shrink-0">블록 능력치</span>
+                  <div id="synergy-preview-icons" class="flex items-center gap-1 min-w-0 overflow-hidden"></div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <div class="flex items-center gap-1 px-2.5 py-0.5 rounded-xl bg-[#FFFCF8] border border-[#B0CEBF] text-[#29493E] font-black text-xs shadow-sm tabular-nums" title="배치된 블록 능력치 전체 합산">
+                  <span id="synergy-active-count-badge" class="hidden sm:inline-flex px-1.5 py-0.5 rounded-md bg-[#D6E7DE] border border-[#B0CEBF] text-[10px] font-black text-[#355D4F] tabular-nums whitespace-nowrap">0종</span>
+                  <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFFCF8] border border-[#B0CEBF] text-[#29493E] font-black text-xs sm:text-[13px] shadow-sm tabular-nums">
                     <i class="fa-solid fa-wand-magic-sparkles text-[#4F8573] text-[10px]"></i>
                     <span id="total-bonus-pct">+0.00%</span>
                   </div>
-                  <button type="button" id="synergy-expand-btn" class="h-[26px] px-2 rounded-xl bg-[#D6E7DE] hover:bg-[#C3DDD0] border border-[#A8C8B8] text-[#29493E] text-[10.5px] font-black flex items-center gap-1 transition cursor-pointer shrink-0" aria-expanded="false" title="획득 능력치 상세 펼치기 / 접기">
-                    <span id="synergy-expand-label">상세</span>
-                    <i id="synergy-expand-chevron" class="fa-solid fa-chevron-down text-[9px] transition-transform duration-200"></i>
-                  </button>
+                  <i class="fa-solid fa-chevron-down text-[10px] text-[#4F8573] shrink-0" aria-hidden="true"></i>
                 </div>
               </div>
 
-              <!-- 본문: 전체 너비를 사용해 공식 아이콘 + 수치 칩 배치 (요소가 늘어나면 아래 줄로 자동 확장) -->
-              <div id="synergy-stats-grid" class="w-full flex flex-wrap items-center gap-1.5"></div>
-            </div>
-
-            <!-- 아래로 확장되는 전체 능력치 상세 드로어 (아이콘 + 한글 능력치명 + 수치) -->
-            <div id="synergy-detail-drawer" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-[#EBF4EF] border-2 border-[#8BBCA7] rounded-2xl p-3 shadow-xl z-40">
-              <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[#CBE0D6]">
-                <div class="flex items-center gap-2 min-w-0">
-                  <span class="text-xs font-black text-[#29493E] whitespace-nowrap">능력치 상세</span>
-                  <span id="synergy-drawer-count" class="px-2 py-0.5 rounded-full bg-[#FFFCF8] border border-[#B9D4C7] text-[10px] font-black text-[#3C6658] tabular-nums whitespace-nowrap">적용 중 0 / 17종</span>
+              <!-- 마우스 hover 시 아래로 자동 확장되는 상세 능력치 영역 (공식 아이콘 + 한글명 + 수치) -->
+              <div id="synergy-expanded-body" class="hidden w-full">
+                <div class="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-[#C5DDD2]">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-xs font-black text-[#29493E] whitespace-nowrap">획득 블록 능력치</span>
+                    <span id="synergy-drawer-count" class="px-2 py-0.5 rounded-full bg-[#FFFCF8] border border-[#B9D4C7] text-[10px] font-black text-[#3C6658] tabular-nums whitespace-nowrap">적용 중 0 / 17종</span>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <button type="button" id="synergy-drawer-filter-btn" class="px-2.5 py-1 rounded-lg bg-[#FFFCF8] hover:bg-[#DDECE4] border border-[#B0CEBF] text-[10px] font-black text-[#29493E] transition cursor-pointer shrink-0">
+                      전체 17종 보기
+                    </button>
+                    <div class="flex items-center gap-1 px-2.5 py-0.5 rounded-xl bg-[#FFFCF8] border border-[#B0CEBF] text-[#29493E] font-black text-xs shadow-sm tabular-nums">
+                      <i class="fa-solid fa-wand-magic-sparkles text-[#4F8573] text-[10px]"></i>
+                      <span id="total-bonus-pct-expanded">+0.00%</span>
+                    </div>
+                  </div>
                 </div>
-                <button type="button" id="synergy-drawer-filter-btn" class="px-2.5 py-1 rounded-lg bg-[#FFFCF8] hover:bg-[#DDECE4] border border-[#B0CEBF] text-[10px] font-black text-[#29493E] transition cursor-pointer shrink-0">
-                  전체 17종 보기
-                </button>
+                <div id="synergy-drawer-grid" class="grid gap-1.5 max-h-[min(420px,calc(100vh-220px))] overflow-y-auto pr-0.5" style="grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));"></div>
               </div>
-              <div id="synergy-drawer-grid" class="grid gap-1.5 max-h-[340px] overflow-y-auto pr-1" style="grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));"></div>
+
             </div>
           </div>
 
@@ -1382,14 +1391,14 @@
       if (!synergyDrawerOpen) return;
       const wrap = document.getElementById('synergy-bar-wrap');
       if (wrap && !wrap.contains(e.target)) {
-        setSynergyDrawerOpen(false);
+        setSynergyExpanded(false);
       }
     });
 
     // Optional R key rotation while dragging a block (in addition to right-click in bag)
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && synergyDrawerOpen) {
-        setSynergyDrawerOpen(false);
+        setSynergyExpanded(false);
         return;
       }
       if (!dragContext) return;
@@ -1422,12 +1431,18 @@
       ).join('');
     }
 
-    // Bind Synergy Summary Detail Drawer controls
-    const synergyExpandBtn = document.getElementById('synergy-expand-btn');
-    if (synergyExpandBtn) {
-      synergyExpandBtn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        setSynergyDrawerOpen(!synergyDrawerOpen);
+    // Bind Synergy Summary Bar Hover Expansion (expands smoothly downward on hover without clicking)
+    const synergyBox = document.getElementById('synergy-bar-box');
+    if (synergyBox) {
+      synergyBox.addEventListener('mouseenter', () => {
+        if (dragContext) return;
+        setSynergyExpanded(true);
+      });
+      synergyBox.addEventListener('mouseleave', () => {
+        if (synergyHoverTimer) clearTimeout(synergyHoverTimer);
+        synergyHoverTimer = setTimeout(() => {
+          setSynergyExpanded(false);
+        }, 90);
       });
     }
 
@@ -1525,7 +1540,7 @@
   function onShow() {
     hideSlotUnlockTooltip();
     hideBoardHoverTooltip();
-    setSynergyDrawerOpen(false);
+    setSynergyExpanded(false);
     render();
     syncBoardSquareSize();
     requestAnimationFrame(() => {
