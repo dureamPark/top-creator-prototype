@@ -704,7 +704,7 @@
       r: radius * 0.94,
       maxR: radius * (isManualClick ? 1.15 : 1.08),
       alpha: isManualClick ? 0.62 : 0.40,
-      color: isBhActive ? '#9B7EDE' : (isFever ? '#E9C46A' : '#FF3B4E'),
+      color: isBhActive ? '#9B7EDE' : (isFever ? '#E9C46A' : '#E76F51'),
       lineWidth: isManualClick ? 2.6 : 1.8
     });
     if (isManualClick) {
@@ -2987,65 +2987,113 @@
   }
 
   // --------------------------------------------------------------------------
-  // Player Cursor Attack Range: Transparent 16:9 Video Player Frame
-  // Clean outliner + bottom video playback progress bar (transparent interior!)
+  // Player Cursor Attack Range: Top Creator Cozy 16:9 Studio Broadcast Frame
+  // 100% Transparent interior + Warm Cream/Espresso Outliner + Coral Viewfinder
+  // Corner Brackets + Compact Top-Left LIVE/FEVER Badge + Bottom Chapter-Ticked
+  // Fever Progress Bar + Mini Play-Button Aiming Reticle
   // --------------------------------------------------------------------------
+  function drawCornerViewfinderBrackets(x, y, w, h, r, armLen, strokeColor, lineWidth) {
+    ctx.save();
+    ctx.strokeStyle = strokeColor;
+    ctx.lineWidth = lineWidth;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const a = Math.min(armLen, Math.max(4, w * 0.14), Math.max(4, h * 0.22));
+
+    // Top-Left corner bracket
+    ctx.beginPath();
+    ctx.moveTo(x, y + r + a);
+    ctx.lineTo(x, y + r);
+    ctx.arcTo(x, y, x + r, y, r);
+    ctx.lineTo(x + r + a, y);
+    ctx.stroke();
+
+    // Top-Right corner bracket
+    ctx.beginPath();
+    ctx.moveTo(x + w - r - a, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.arcTo(x + w, y, x + w, y + r, r);
+    ctx.lineTo(x + w, y + r + a);
+    ctx.stroke();
+
+    // Bottom-Right corner bracket
+    ctx.beginPath();
+    ctx.moveTo(x + w, y + h - r - a);
+    ctx.lineTo(x + w, y + h - r);
+    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
+    ctx.lineTo(x + w - r - a, y + h);
+    ctx.stroke();
+
+    // Bottom-Left corner bracket
+    ctx.beginPath();
+    ctx.moveTo(x + r + a, y + h);
+    ctx.lineTo(x + r, y + h);
+    ctx.arcTo(x, y + h, x, y + h - r, r);
+    ctx.lineTo(x, y + h - r - a);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   function drawCursorAttackAura(progress) {
     if (!pointerInside || ended || paused || !combat) return;
 
     const isFever = feverTimeLeft > 0;
     const isBhExpanded = Boolean(blackholeState.active);
-    const pulseScale = 1 + cursorPulse * 0.04;
+    const pulseScale = 1 + cursorPulse * 0.036;
     const baseBox = getEffectiveAttackBox();
     const box = getEffectiveAttackBox(baseBox.r * pulseScale);
     const { halfW, halfH, w, h, cornerR } = box;
     const frameX = pointerX - halfW;
     const frameY = pointerY - halfH;
 
+    const accentColor = isBhExpanded ? '#A78BFA' : (isFever ? '#E9C46A' : '#E76F51');
+    const frameStrokeColor = isBhExpanded
+      ? 'rgba(210, 192, 255, 0.96)'
+      : (isFever ? 'rgba(248, 222, 134, 0.97)' : 'rgba(255, 252, 248, 0.94)');
+
     ctx.save();
 
-    // Gentle trailing video-frame echo (transparent interior, subtle outline only)
+    // 1. Gentle trailing cozy broadcast frame echo (transparent interior)
     const trailScale = 0.985;
     const tw = w * trailScale;
     const th = h * trailScale;
     ctx.strokeStyle = isBhExpanded
       ? 'rgba(155, 126, 222, 0.24)'
-      : (isFever ? 'rgba(233, 196, 106, 0.22)' : 'rgba(255, 252, 248, 0.22)');
+      : (isFever ? 'rgba(233, 196, 106, 0.24)' : 'rgba(231, 111, 81, 0.20)');
     ctx.lineWidth = 1.4;
     roundRectPath(ctx, trailX - tw * 0.5, trailY - th * 0.5, tw, th, cornerR * trailScale);
     ctx.stroke();
 
-    // Soft outer halo ONLY around the border when Blackhole Guest radius boost is active
-    if (isBhExpanded) {
+    // 2. Soft outer atmospheric glow ONLY along the border when Fever or Blackhole is active
+    if (isBhExpanded || isFever) {
       ctx.save();
-      ctx.shadowColor = 'rgba(155, 126, 222, 0.55)';
-      ctx.shadowBlur = 16;
-      ctx.strokeStyle = 'rgba(167, 139, 250, 0.45)';
-      ctx.lineWidth = 5;
+      ctx.shadowColor = isBhExpanded ? 'rgba(155, 126, 222, 0.52)' : 'rgba(233, 196, 106, 0.50)';
+      ctx.shadowBlur = 15;
+      ctx.strokeStyle = isBhExpanded ? 'rgba(167, 139, 250, 0.42)' : 'rgba(233, 196, 106, 0.42)';
+      ctx.lineWidth = 4.6;
       roundRectPath(ctx, frameX, frameY, w, h, cornerR);
       ctx.stroke();
       ctx.restore();
     }
 
-    // Subtle dark backing outliner for razor-sharp visibility across bright day & dark night
-    ctx.strokeStyle = 'rgba(28, 22, 20, 0.42)';
-    ctx.lineWidth = isBhExpanded || isFever ? 4.8 : 4.0;
+    // 3. Cozy illustrated espresso backing stroke (ensures crisp readability on day land & starry night)
+    ctx.strokeStyle = 'rgba(44, 37, 35, 0.50)';
+    ctx.lineWidth = isBhExpanded || isFever ? 5.0 : 4.4;
     roundRectPath(ctx, frameX, frameY, w, h, cornerR);
     ctx.stroke();
 
-    // Main crisp video frame outliner (100% transparent interior)
-    ctx.strokeStyle = isBhExpanded
-      ? 'rgba(186, 158, 255, 0.96)'
-      : (isFever ? 'rgba(244, 208, 108, 0.96)' : 'rgba(255, 252, 248, 0.92)');
-    ctx.lineWidth = isBhExpanded || isFever ? 2.6 : 2.1;
+    // 4. Main warm-cream studio outliner (100% transparent interior!)
+    ctx.strokeStyle = frameStrokeColor;
+    ctx.lineWidth = isBhExpanded || isFever ? 2.5 : 2.1;
     roundRectPath(ctx, frameX, frameY, w, h, cornerR);
     ctx.stroke();
 
-    // Fever progress bar clipped neatly along the bottom inner edge of the 16:9 frame
-    // Charging: fills 0% -> 100% as viewers are converted; Fever active: drains 100% -> 0% in gold-coral!
+    // 5. Bottom Cozy Fever Video Progress Bar (clipped neatly to inner rounded bottom edge)
     const feverRatio = clamp(feverDisplayRatio, 0, 1);
-    const barH = clamp(h * 0.056, 4.4, 6.2);
-    const inset = 1.0;
+    const barH = clamp(h * 0.062, 5.0, 6.8);
+    const inset = 1.1;
     const innerW = Math.max(1, w - inset * 2);
     const barY = frameY + h - inset - barH;
     const playedW = innerW * feverRatio;
@@ -3054,45 +3102,117 @@
     roundRectPath(ctx, frameX + inset, frameY + inset, innerW, h - inset * 2, Math.max(4, cornerR - inset));
     ctx.clip();
 
-    // Translucent track along bottom edge (interior above stays 100% transparent!)
-    ctx.fillStyle = 'rgba(22, 18, 20, 0.34)';
-    ctx.fillRect(frameX + inset, barY, innerW, barH);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.30)';
+    // Frosted warm-espresso video scrubber track
+    ctx.fillStyle = 'rgba(44, 37, 35, 0.52)';
     ctx.fillRect(frameX + inset, barY, innerW, barH);
 
-    // Fever progress fill (crimson-pink while charging, blazing gold-coral while Fever is active)
+    // Subtle warm-cream top separator hairline on the scrubber bar
+    ctx.fillStyle = 'rgba(255, 252, 248, 0.30)';
+    ctx.fillRect(frameX + inset, barY, innerW, 1);
+
+    // Cozy Top Creator Fever Fill: Coral -> Sunset Gold (charging), Creator Gold -> Coral (Fever active)
     if (playedW > 0.5) {
-      const progGrad = ctx.createLinearGradient(frameX + inset, barY, frameX + inset + Math.max(12, playedW), barY);
+      const progGrad = ctx.createLinearGradient(frameX + inset, barY, frameX + inset + Math.max(18, playedW), barY);
       if (isFever) {
-        progGrad.addColorStop(0, '#FDE047');
-        progGrad.addColorStop(0.55, '#F59E0B');
-        progGrad.addColorStop(1, '#EF4444');
+        progGrad.addColorStop(0, '#FFF1A8');
+        progGrad.addColorStop(0.5, '#E9C46A');
+        progGrad.addColorStop(1, '#E76F51');
       } else {
-        progGrad.addColorStop(0, '#FF1E38');
-        progGrad.addColorStop(1, '#FF4D73');
+        progGrad.addColorStop(0, '#D65A3E');
+        progGrad.addColorStop(0.65, '#E76F51');
+        progGrad.addColorStop(1, '#F4A261');
       }
       ctx.fillStyle = progGrad;
       ctx.fillRect(frameX + inset, barY, playedW, barH);
+
+      // Gentle upper specular sheen along filled progress
+      ctx.fillStyle = 'rgba(255, 252, 248, 0.24)';
+      ctx.fillRect(frameX + inset, barY + 0.6, playedW, Math.max(1.2, barH * 0.28));
+    }
+
+    // Authentic video-player chapter ticks at 25% / 50% / 75% (helps gauge Fever charge quarters!)
+    ctx.fillStyle = 'rgba(44, 37, 35, 0.45)';
+    for (let q = 1; q <= 3; q++) {
+      const tx = frameX + inset + innerW * (q * 0.25);
+      ctx.fillRect(tx - 0.6, barY, 1.2, barH);
     }
     ctx.restore();
 
-    // Crisp leading scrub dot at the tip of the Fever progress bar (visible once charging or active)
+    // 6. Signature Cozy Viewfinder Corner Brackets (hugging all 4 rounded corners)
+    drawCornerViewfinderBrackets(
+      frameX,
+      frameY,
+      w,
+      h,
+      cornerR,
+      clamp(halfH * 0.17, 6.5, 11),
+      accentColor,
+      isBhExpanded || isFever ? 3.1 : 2.7
+    );
+
+    // 7. Crisp Scrubber Handle at the leading edge of the Fever bar
     if (feverRatio > 0.015) {
       const knobX = clamp(frameX + inset + playedW, frameX + cornerR * 0.55, frameX + w - cornerR * 0.55);
       const knobY = barY + barH * 0.5;
-      ctx.fillStyle = isFever ? '#F59E0B' : '#FF2342';
-      ctx.strokeStyle = 'rgba(255, 252, 248, 0.94)';
-      ctx.lineWidth = 1.4;
+      const knobR = clamp(barH * 0.72, 3.8, 5.2);
+
+      ctx.fillStyle = 'rgba(44, 37, 35, 0.35)';
       ctx.beginPath();
-      ctx.arc(knobX, knobY, barH * 0.65, 0, Math.PI * 2);
+      ctx.arc(knobX, knobY + 0.9, knobR + 0.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = isFever ? '#E9C46A' : '#E76F51';
+      ctx.strokeStyle = '#FFFCF8';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(knobX, knobY, knobR, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
+
+      // Tiny cream gloss pinpoint
+      ctx.fillStyle = 'rgba(255, 252, 248, 0.8)';
+      ctx.beginPath();
+      ctx.arc(knobX - knobR * 0.26, knobY - knobR * 0.26, knobR * 0.26, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // Share Chain Ready: electric cyan perimeter outline & gliding sparks around the 16:9 frame
+    // 8. Compact Top-Left Creator Broadcast Badge (straddles top-left border; zero interior clutter!)
+    const badgeText = isFever ? 'FEVER' : (isBhExpanded ? 'GUEST' : 'LIVE');
+    const badgeH = 14;
+    const badgeW = isFever ? 46 : (isBhExpanded ? 46 : 38);
+    const badgeX = frameX + Math.max(cornerR * 0.85, 10);
+    const badgeY = frameY - badgeH * 0.5;
+
+    ctx.save();
+    ctx.fillStyle = isFever
+      ? '#E76F51'
+      : (isBhExpanded ? '#7C5CBF' : 'rgba(44, 37, 35, 0.88)');
+    ctx.strokeStyle = isFever ? '#E9C46A' : (isBhExpanded ? '#DDD6FE' : 'rgba(255, 252, 248, 0.82)');
+    ctx.lineWidth = 1.3;
+    roundRectPath(ctx, badgeX, badgeY, badgeW, badgeH, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    // Softly pulsing recording / status indicator dot
+    const dotPulse = 0.68 + 0.32 * Math.sin(sessionElapsed * (isFever ? 9.5 : 4.4));
+    ctx.fillStyle = isFever ? '#FFF3B0' : (isBhExpanded ? '#E9C46A' : '#E76F51');
+    ctx.globalAlpha = dotPulse;
+    ctx.beginPath();
+    ctx.arc(badgeX + 7.2, badgeY + badgeH * 0.5, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = '#FFFCF8';
+    ctx.font = '900 8.5px Pretendard, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(badgeText, badgeX + 12.2, badgeY + badgeH * 0.5 + 0.4);
+    ctx.restore();
+
+    // 9. Share Chain Ready: electric cyan perimeter outline & gliding sparks around the 16:9 frame
     if (chainReady) {
-      const pad = 4;
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.62)';
+      const pad = 4.5;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
       ctx.lineWidth = 1.6;
       roundRectPath(ctx, frameX - pad, frameY - pad, w + pad * 2, h + pad * 2, cornerR + pad * 0.6);
       ctx.stroke();
@@ -3110,26 +3230,47 @@
       }
     }
 
-    // Fever gliding golden sparkles along the video frame perimeter
+    // 10. Fever gliding golden sparkles along the video frame perimeter
     if (isFever) {
-      const pad = 5;
+      const pad = 5.5;
       for (let k = 0; k < 4; k++) {
         const pt = getRoundedRectPerimeterPoint(k / 4 + sessionElapsed * 0.35, halfW + pad, halfH + pad, cornerR + pad * 0.6);
-        ctx.fillStyle = k % 2 === 0 ? '#E9C46A' : '#FF4D73';
+        ctx.fillStyle = k % 2 === 0 ? '#E9C46A' : '#E76F51';
         ctx.beginPath();
         ctx.arc(pointerX + pt.x, pointerY + pt.y, 3.0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFCF8';
+        ctx.beginPath();
+        ctx.arc(pointerX + pt.x, pointerY + pt.y, 1.1, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // Minimal crisp pointer dot at frame center (keeps aiming intuitive without obscuring view)
-    ctx.fillStyle = '#FFFCF8';
-    ctx.strokeStyle = chainReady ? '#0EA5E9' : (isBhExpanded ? '#7C5CBF' : (isFever ? '#E9A825' : '#FF2342'));
-    ctx.lineWidth = 1.8;
+    // 11. Signature Top Creator Mini Play-Triangle Aiming Reticle at Center (subtle & clean)
+    const retScale = 1 + cursorPulse * 0.22;
+    const triR = 4.8 * retScale;
+    ctx.save();
+    ctx.translate(pointerX, pointerY);
+
     ctx.beginPath();
-    ctx.arc(pointerX, pointerY, 3.4, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.moveTo(-triR * 0.62, -triR * 0.82);
+    ctx.lineTo(triR * 0.96, 0);
+    ctx.lineTo(-triR * 0.62, triR * 0.82);
+    ctx.closePath();
+
+    // Soft espresso outer shadow + coral/gold stroke + warm cream play icon fill
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(44, 37, 35, 0.55)';
+    ctx.lineWidth = 3.2;
     ctx.stroke();
+
+    ctx.strokeStyle = chainReady ? '#0EA5E9' : accentColor;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    ctx.fillStyle = '#FFFCF8';
+    ctx.fill();
+    ctx.restore();
 
     ctx.restore();
   }
