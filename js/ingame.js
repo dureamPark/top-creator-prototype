@@ -162,9 +162,12 @@
   let spawnTimer = 0;
   let cursorPulse = 0;
 
-  // Internal cozy fever momentum (visual aura only, zero HUD clutter)
+  // Fever momentum (displayed directly on the 16:9 video frame bottom progress bar)
+  const FEVER_CHARGE_MAX = 12;
   let feverCharge = 0;
   let feverTimeLeft = 0;
+  let feverMaxDuration = 3.0;
+  let feverDisplayRatio = 0;
   let feverPowerBonus = 0;
 
   // --------------------------------------------------------------------------
@@ -835,22 +838,26 @@
       laserGauge = Math.min(combat.laser.requiredGauge || 100, laserGauge + (combat.laser.killCharge || 12));
     }
 
-    // Internal Fever momentum (no noisy HUD gauge)
+    // Fever gauge charge (displayed on the 16:9 video frame bottom progress bar)
     if (feverTimeLeft <= 0) {
       feverCharge += 1;
-      if (feverCharge >= 12) {
+      if (feverCharge >= FEVER_CHARGE_MAX) {
         feverCharge = 0;
         const baseFever = 3.0 * (ownedSet.has('premium_mic') ? 1.05 : 1.0);
+        feverMaxDuration = baseFever;
         feverTimeLeft = baseFever;
+        feverDisplayRatio = 1.0;
         ripples.push({
+          shape: 'videoFrame',
           x: pointerX,
           y: pointerY,
-          r: 18,
-          maxR: getEffectiveAttackRadius() * 1.45,
-          alpha: 0.72,
+          r: getEffectiveAttackRadius() * 0.95,
+          maxR: getEffectiveAttackRadius() * 1.42,
+          alpha: 0.82,
           color: '#E9C46A',
-          lineWidth: 4
+          lineWidth: 3.6
         });
+        spawnFloatingText(pointerX, pointerY - getEffectiveAttackBox().halfH - 12, 'FEVER!', true, '#E9A825');
       }
     }
 
@@ -1715,12 +1722,16 @@
         spawnFloatingText(canvasW * 0.5, canvasH * 0.28, '에너지 드링크! 낮 연장!', true, '#E9A825');
       }
 
-      // Fever decay
+      // Fever timer & smooth progress-bar display interpolation
       if (feverTimeLeft > 0) {
         feverTimeLeft = Math.max(0, feverTimeLeft - dt);
       } else if (feverCharge > 0) {
-        feverCharge = Math.max(0, feverCharge - dt * 1.35);
+        feverCharge = Math.max(0, feverCharge - dt * 0.65);
       }
+      const targetFeverRatio = feverTimeLeft > 0
+        ? clamp(feverTimeLeft / Math.max(0.1, feverMaxDuration), 0, 1)
+        : clamp(feverCharge / FEVER_CHARGE_MAX, 0, 1);
+      feverDisplayRatio = lerp(feverDisplayRatio, targetFeverRatio, 1 - Math.exp(-14 * dt));
 
       // Player auto-attack pulse
       const feverSpd = feverTimeLeft > 0 ? 1.3 : 1.0;
@@ -3030,49 +3041,53 @@
     roundRectPath(ctx, frameX, frameY, w, h, cornerR);
     ctx.stroke();
 
-    // Video playback progress bar clipped neatly along the bottom inner edge of the 16:9 frame
-    const playRatio = clamp(0.06 + progress * 0.94, 0.06, 1);
+    // Fever progress bar clipped neatly along the bottom inner edge of the 16:9 frame
+    // Charging: fills 0% -> 100% as viewers are converted; Fever active: drains 100% -> 0% in gold-coral!
+    const feverRatio = clamp(feverDisplayRatio, 0, 1);
     const barH = clamp(h * 0.056, 4.4, 6.2);
     const inset = 1.0;
+    const innerW = Math.max(1, w - inset * 2);
     const barY = frameY + h - inset - barH;
-    const playedW = (w - inset * 2) * playRatio;
+    const playedW = innerW * feverRatio;
 
     ctx.save();
-    roundRectPath(ctx, frameX + inset, frameY + inset, w - inset * 2, h - inset * 2, Math.max(4, cornerR - inset));
+    roundRectPath(ctx, frameX + inset, frameY + inset, innerW, h - inset * 2, Math.max(4, cornerR - inset));
     ctx.clip();
 
     // Translucent track along bottom edge (interior above stays 100% transparent!)
     ctx.fillStyle = 'rgba(22, 18, 20, 0.34)';
-    ctx.fillRect(frameX + inset, barY, w - inset * 2, barH);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
-    ctx.fillRect(frameX + inset, barY, w - inset * 2, barH);
+    ctx.fillRect(frameX + inset, barY, innerW, barH);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.30)';
+    ctx.fillRect(frameX + inset, barY, innerW, barH);
 
-    // YouTube-style vibrant crimson-pink progress fill
-    const progGrad = ctx.createLinearGradient(frameX + inset, barY, frameX + inset + Math.max(12, playedW), barY);
-    if (isBhExpanded) {
-      progGrad.addColorStop(0, '#8B5CF6');
-      progGrad.addColorStop(1, '#EC4899');
-    } else if (isFever) {
-      progGrad.addColorStop(0, '#F59E0B');
-      progGrad.addColorStop(1, '#EF4444');
-    } else {
-      progGrad.addColorStop(0, '#FF1E38');
-      progGrad.addColorStop(1, '#FF4D73');
+    // Fever progress fill (crimson-pink while charging, blazing gold-coral while Fever is active)
+    if (playedW > 0.5) {
+      const progGrad = ctx.createLinearGradient(frameX + inset, barY, frameX + inset + Math.max(12, playedW), barY);
+      if (isFever) {
+        progGrad.addColorStop(0, '#FDE047');
+        progGrad.addColorStop(0.55, '#F59E0B');
+        progGrad.addColorStop(1, '#EF4444');
+      } else {
+        progGrad.addColorStop(0, '#FF1E38');
+        progGrad.addColorStop(1, '#FF4D73');
+      }
+      ctx.fillStyle = progGrad;
+      ctx.fillRect(frameX + inset, barY, playedW, barH);
     }
-    ctx.fillStyle = progGrad;
-    ctx.fillRect(frameX + inset, barY, playedW, barH);
     ctx.restore();
 
-    // Crisp leading scrub dot at the tip of the video progress bar
-    const knobX = clamp(frameX + inset + playedW, frameX + cornerR * 0.55, frameX + w - cornerR * 0.55);
-    const knobY = barY + barH * 0.5;
-    ctx.fillStyle = isBhExpanded ? '#A855F7' : (isFever ? '#F59E0B' : '#FF2342');
-    ctx.strokeStyle = 'rgba(255, 252, 248, 0.94)';
-    ctx.lineWidth = 1.4;
-    ctx.beginPath();
-    ctx.arc(knobX, knobY, barH * 0.65, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    // Crisp leading scrub dot at the tip of the Fever progress bar (visible once charging or active)
+    if (feverRatio > 0.015) {
+      const knobX = clamp(frameX + inset + playedW, frameX + cornerR * 0.55, frameX + w - cornerR * 0.55);
+      const knobY = barY + barH * 0.5;
+      ctx.fillStyle = isFever ? '#F59E0B' : '#FF2342';
+      ctx.strokeStyle = 'rgba(255, 252, 248, 0.94)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(knobX, knobY, barH * 0.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
 
     // Share Chain Ready: electric cyan perimeter outline & gliding sparks around the 16:9 frame
     if (chainReady) {
@@ -3824,6 +3839,8 @@
     cursorPulse = 0;
     feverCharge = 0;
     feverTimeLeft = 0;
+    feverMaxDuration = 3.0;
+    feverDisplayRatio = 0;
 
     // Reset all 5 Sub-Attacks cleanly
     superchatBombs = [];
