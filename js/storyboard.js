@@ -1211,7 +1211,7 @@
   // --------------------------------------------------------------------------
   function buildMarkup() {
     return `
-      <div id="storyboard-root" class="h-full w-full overflow-hidden px-3 sm:px-4 pt-3 sm:pt-4 pb-[88px] flex gap-4 max-w-[1600px] mx-auto relative">
+      <div id="storyboard-root" class="h-full w-full overflow-hidden px-3 sm:px-4 pt-3 sm:pt-3.5 pb-[82px] flex gap-3.5 max-w-[1720px] mx-auto relative">
 
         <!-- [좌측 영역] 1. 블록 상점 + 2. 휴지통 -->
         <section class="w-[272px] 2xl:w-80 flex flex-col gap-3.5 shrink-0 min-h-0">
@@ -1276,7 +1276,7 @@
         </section>
 
         <!-- [중앙 영역] 1. 전체 너비 시너지 능력치 바 + 2. 10x10 정사각형 보드 -->
-        <section class="flex-1 flex flex-col gap-3 items-center justify-between min-w-0 min-h-0">
+        <section class="flex-1 flex flex-col gap-2.5 items-center justify-between min-w-0 min-h-0">
 
           <!-- 상단 획득 블록 능력치 요약 칸 (기본 1줄 아이콘 요약 -> 마우스 hover 시 칸이 아래로 매끄럽게 확장) -->
           <div id="synergy-bar-wrap" class="w-full h-[54px] max-w-none relative shrink-0 z-30">
@@ -1322,15 +1322,11 @@
           </div>
 
           <!-- 중앙: 10x10 정사각형 블록 보드 패널 -->
-          <div class="bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-3 sm:p-4 flex flex-col items-center justify-between shadow-xs w-full flex-1 relative min-h-0">
-
-            <div class="flex items-center justify-center mb-2 shrink-0">
-              <div id="tier-color-guide" class="flex items-center gap-2 bg-[#F6F1E9] px-3 py-1.5 rounded-xl border border-[#E6DDD0]" role="group" aria-label="블록 티어별 색상 안내"></div>
-            </div>
+          <div class="bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-2 sm:p-2.5 flex flex-col items-center justify-center shadow-xs w-full flex-1 relative min-h-0">
 
             <!-- 보드 영역 가용 공간을 전부 쓰는 정사각형 스테이지 -->
             <div id="board-stage" class="flex-1 w-full min-h-0 overflow-hidden flex items-center justify-center">
-              <div id="board-square-box" class="relative w-[min(100%,680px)] aspect-square bg-[#E5DDD1] border-2 border-[#D4C9B9] rounded-2xl p-2 shadow-inner">
+              <div id="board-square-box" class="relative w-full h-full max-w-full max-h-full aspect-square bg-[#E5DDD1] border-2 border-[#D4C9B9] rounded-2xl p-1.5 shadow-inner">
                 <div class="relative w-full h-full">
                   <div class="grid grid-cols-10 grid-rows-10 w-full h-full gap-0" id="main-storyboard-grid"></div>
                   <svg id="placed-blocks-svg" viewBox="0 0 100 100" class="absolute inset-0 w-full h-full pointer-events-none z-20 overflow-visible"></svg>
@@ -1422,14 +1418,6 @@
     ensureStoryboardState();
 
     target.innerHTML = buildMarkup();
-
-    // Populate tier color swatches guide
-    const guideEl = document.getElementById('tier-color-guide');
-    if (guideEl) {
-      guideEl.innerHTML = Object.entries(TIER_STYLES).map(([tier, style]) =>
-        `<span class="tier-color-swatch" role="img" aria-label="티어 ${tier} · ${CREATOR_AWARDS[tier].label} · ${style.colorName}" title="Tier ${tier} · ${CREATOR_AWARDS[tier].label} · ${style.colorName}" style="background: ${style.base}; box-shadow: 0 1.5px 0 ${style.lip};"></span>`
-      ).join('');
-    }
 
     // Bind Synergy Summary Bar Hover Expansion (expands smoothly downward on hover without clicking)
     const synergyBox = document.getElementById('synergy-bar-box');
