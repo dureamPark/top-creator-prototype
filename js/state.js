@@ -558,27 +558,33 @@
         bagCapacity: 12,
         unlockedGrid,
         placedBlocks: [
-          { id: 'pb-1', name: '플레이 L-미니', tier: 1, statLabel: '공격력 +1.10%', price: 800, category: 'atk', shape: [[0,0],[1,0],[1,1]], anchor: [2, 2] },
-          { id: 'pb-2', name: '실버 T-코어', tier: 2, statLabel: '크리티컬 +2.45%', price: 2000, category: 'crit', shape: [[0,0],[0,1],[0,2],[1,1]], anchor: [2, 4] },
-          { id: 'pb-3', name: '골드 앵글', tier: 3, statLabel: '골드 획득 +4.10%', price: 4000, category: 'gold', shape: [[0,0],[1,0],[2,0],[2,1]], anchor: [4, 2] },
-          { id: 'pb-4', name: '다이아 웨이브', tier: 4, statLabel: '공격력 +6.80%', price: 8000, category: 'atk', shape: [[0,0],[0,1],[1,1],[1,2]], anchor: [4, 4] },
-          { id: 'pb-5', name: '루비 마스터 큐브', tier: 5, statLabel: '올스탯 +11.40%', price: 15000, category: 'gold', shape: [[0,0],[0,1],[1,0],[1,1]], anchor: [6, 5] }
+          { id: 'pb-1', name: '플레이 L-미니', tier: 1, statLabel: '공격력 +1.80%', price: 800, category: 'atk', shape: [[0,0],[1,0],[1,1]], anchor: [2, 2] },
+          { id: 'pb-2', name: '실버 T-코어', tier: 2, statLabel: '치명타 확률 +2.45%', price: 2000, category: 'crit', shape: [[0,0],[0,1],[0,2],[1,1]], anchor: [2, 4] },
+          { id: 'pb-3', name: '골드 앵글', tier: 3, statLabel: '재화획득 +4.10%', price: 4000, category: 'gold', shape: [[0,0],[1,0],[2,0],[2,1]], anchor: [4, 2] },
+          { id: 'pb-4', name: '다이아 웨이브', tier: 4, statLabel: '폭탄 피해 +6.80%', price: 8000, category: 'bomb', shape: [[0,0],[0,1],[1,1],[1,2]], anchor: [4, 4] },
+          { id: 'pb-5', name: '루비 마스터 큐브', tier: 5, statLabel: '올스탯 +11.40%', price: 15000, category: 'all', shape: [[0,0],[0,1],[1,0],[1,1]], anchor: [6, 5] },
+          { id: 'pb-6', name: '실버 미니 레일', tier: 2, statLabel: '공격범위 +2.60%', price: 2000, category: 'radius', shape: [[0,0],[1,0],[2,0]], anchor: [2, 7] },
+          { id: 'pb-7', name: '골드 빔 레일', tier: 3, statLabel: '광선 피해 +4.35%', price: 4000, category: 'laser', shape: [[0,0],[0,1],[0,2]], anchor: [7, 2] },
+          { id: 'pb-8', name: '실버 듀오 바', tier: 2, statLabel: 'MCP 획득 +2.90%', price: 2000, category: 'mcp', shape: [[0,0],[0,1]], anchor: [5, 3] }
         ],
         inventoryBlocks: [
-          { id: 'inv-1', name: '플레이 브릿지', tier: 1, category: 'atk', statShort: '+1.10', statLabel: '공격력 +1.10%', price: '0.8K', sellPrice: 640, shape: [[0,0],[0,1],[1,1]] },
-          { id: 'inv-2', name: '실버 레일', tier: 2, category: 'crit', statShort: '+2.45', statLabel: '크리티컬 +2.45%', price: '2K', sellPrice: 1600, shape: [[0,0],[0,1],[0,2],[0,3]] },
-          { id: 'inv-3', name: '골드 T-코어', tier: 3, category: 'spd', statShort: '+4.10', statLabel: '공속 +4.10%', price: '4K', sellPrice: 3200, shape: [[0,0],[0,1],[0,2],[1,1]] },
-          { id: 'inv-4', name: '다이아 앵글', tier: 4, category: 'time', statShort: '+6.80', statLabel: '세션시간 +6.80%', price: '8K', sellPrice: 6400, shape: [[0,0],[1,0],[2,0],[2,1]] },
-          { id: 'inv-5', name: '루비 Z-웨이브', tier: 5, category: 'gold', statShort: '+11.40', statLabel: '올스탯 +11.40%', price: '15K', sellPrice: 12000, shape: [[0,0],[0,1],[1,1],[1,2]] }
+          { id: 'inv-1', name: '플레이 브릿지', tier: 1, category: 'collab', statShort: '+1.35', statLabel: '합방 피해 +1.35%', price: '0.8K', sellPrice: 640, shape: [[0,0],[0,1],[1,1]] },
+          { id: 'inv-2', name: '실버 레일', tier: 2, category: 'chain', statShort: '+2.55', statLabel: '체인 피해 +2.55%', price: '2K', sellPrice: 1600, shape: [[0,0],[0,1],[0,2],[0,3]] },
+          { id: 'inv-3', name: '골드 T-코어', tier: 3, category: 'critMult', statShort: '+4.20', statLabel: '치명타 배율 +4.20%', price: '4K', sellPrice: 3200, shape: [[0,0],[0,1],[0,2],[1,1]] },
+          { id: 'inv-4', name: '다이아 앵글', tier: 4, category: 'fever', statShort: '+6.80', statLabel: '피버 증폭 +6.80%', price: '8K', sellPrice: 6400, shape: [[0,0],[1,0],[2,0],[2,1]] },
+          { id: 'inv-5', name: '루비 Z-웨이브', tier: 5, category: 'all', statShort: '+11.40', statLabel: '올스탯 +11.40%', price: '15K', sellPrice: 12000, shape: [[0,0],[0,1],[1,1],[1,2]] }
         ],
         shopBlocks: [
-          { id: 'shop-1', name: '플레이 L-앵글', tier: 1, category: 'atk', statShort: '+1.15', statLabel: '공격력 +1.15%', priceText: '0.8K', priceVal: 800, shape: [[0,0],[1,0],[1,1]] },
-          { id: 'shop-2', name: '실버 T-코어', tier: 2, category: 'crit', statShort: '+2.50', statLabel: '크리티컬 +2.50%', priceText: '2K', priceVal: 2000, shape: [[0,0],[0,1],[0,2],[1,1]] },
-          { id: 'shop-3', name: '골드 롱 레일', tier: 3, category: 'spd', statShort: '+4.20', statLabel: '공속 +4.20%', priceText: '4K', priceVal: 4000, shape: [[0,0],[0,1],[0,2],[0,3]] },
-          { id: 'shop-4', name: '다이아 Z-코어', tier: 4, category: 'time', statShort: '+6.90', statLabel: '세션시간 +6.90%', priceText: '8K', priceVal: 8000, shape: [[0,0],[0,1],[1,1],[1,2]] },
-          { id: 'shop-5', name: '루비 크라운 큐브', tier: 5, category: 'gold', statShort: '+12.00', statLabel: '올스탯 +12.00%', priceText: '15K', priceVal: 15000, shape: [[0,0],[0,1],[1,0],[1,1]] }
+          { id: 'shop-1', name: '플레이 L-앵글', tier: 1, category: 'regen', statShort: '+1.25', statLabel: '처치 시간회복 +1.25%', priceText: '0.8K', priceVal: 800, shape: [[0,0],[1,0],[1,1]] },
+          { id: 'shop-2', name: '실버 T-코어', tier: 2, category: 'subs', statShort: '+2.60', statLabel: '구독자 보너스 +2.60%', priceText: '2K', priceVal: 2000, shape: [[0,0],[0,1],[0,2],[1,1]] },
+          { id: 'shop-3', name: '골드 롱 레일', tier: 3, category: 'blackhole', statShort: '+4.40', statLabel: '게스트 중력 +4.40%', priceText: '4K', priceVal: 4000, shape: [[0,0],[0,1],[0,2],[0,3]] },
+          { id: 'shop-4', name: '다이아 Z-코어', tier: 4, category: 'spawn', statShort: '+6.90', statLabel: '스폰 개체 수 +6.90%', priceText: '8K', priceVal: 8000, shape: [[0,0],[0,1],[1,1],[1,2]] },
+          { id: 'shop-5', name: '루비 크라운 큐브', tier: 5, category: 'all', statShort: '+12.00', statLabel: '올스탯 +12.00%', priceText: '15K', priceVal: 15000, shape: [[0,0],[0,1],[1,0],[1,1]] }
         ],
-        synergy: { atk: 10.18, spd: 2.28, crit: 4.73, time: 2.28, gold: 6.38, total: 25.85 }
+        synergy: {
+          atk: 4.08, spd: 2.28, radius: 2.6, crit: 4.73, time: 2.28,
+          gold: 6.38, mcp: 2.9, bomb: 6.8, laser: 4.35, total: 36.4
+        }
       },
       settings: {
         displayMode: 'windowed',
@@ -691,19 +697,19 @@
     const damage = baseDamage * (1 + (syn.atk || 0) / 100) * (1 + (sInfo.level - 1) * 0.28);
 
     const attackSpeed = (2.0 + (lv.attack_speed || 0) * 0.25) * (1 + (syn.spd || 0) / 100);
-    const attackRadius = 64 + (lv.attack_radius || 0) * 7;
+    const attackRadius = (64 + (lv.attack_radius || 0) * 7) * (1 + (syn.radius || 0) / 100);
 
     const critChance = Math.min(90, 8 + (lv.crit_chance || 0) * 4 + (syn.crit || 0) + (owned.has('generative_ai') ? 5 : 0));
-    const critMult = 1.6 + (lv.crit_mult || 0) * 0.25 + (owned.has('yellow_dollar') ? 0.05 : 0);
+    const critMult = (1.6 + (lv.crit_mult || 0) * 0.25 + (owned.has('yellow_dollar') ? 0.05 : 0)) * (1 + (syn.critMult || 0) / 100);
 
     let sessionLength = (sInfo.baseDuration + (lv.session_time || 0) * 1.5) * (1 + (syn.time || 0) / 100);
     if (owned.has('power_bank')) sessionLength *= 1.05;
 
-    const killTimeRegen = (lv.kill_regen || 0) * 0.06;
+    const killTimeRegen = (lv.kill_regen || 0) * 0.06 + (syn.regen || 0) * 0.008;
     const resourceMult = sInfo.dropMult * (1 + (lv.growth_boost || 0) * 0.12) * (1 + (syn.gold || 0) / 100);
-    const subBonusMult = 1 + (lv.sub_unlock || 0) * 0.15;
-    const mcpMult = 1 + (lv.mcp_gain || 0) * 0.15;
-    const startSpawn = sInfo.startSpawn + (lv.spawn_count || 0) * 2 + (owned.has('editing_subscription') ? 5 : 0);
+    const subBonusMult = (1 + (lv.sub_unlock || 0) * 0.15) * (1 + (syn.subs || 0) / 100);
+    const mcpMult = (1 + (lv.mcp_gain || 0) * 0.15) * (1 + (syn.mcp || 0) / 100);
+    const startSpawn = Math.round((sInfo.startSpawn + (lv.spawn_count || 0) * 2 + (owned.has('editing_subscription') ? 5 : 0)) * (1 + (syn.spawn || 0) / 100));
     const subDamageBonus = owned.has('streaming_pc') ? 1.05 : 1.0;
 
     // 5 Official Sub-Attack Specifications (보조 공격 기획 PDF + 디테일 수정 5번)
@@ -732,6 +738,7 @@
       mcpMult,
       startSpawn,
       subDamageBonus,
+      feverSynergyBonus: syn.fever || 0,
       hasEnergyDrink: owned.has('energy_drink'),
       hasLuckyCat: owned.has('lucky_cat'),
       hasAddictiveBgm: owned.has('addictive_bgm'),
@@ -739,7 +746,7 @@
       // 1. 폭탄형 보조 공격 (슈퍼챗)
       bomb: {
         unlocked: bombLv > 0,
-        damageMult: (2.2 + bombLv * 0.45) * subDamageBonus,
+        damageMult: (2.2 + bombLv * 0.45) * subDamageBonus * (1 + (syn.bomb || 0) / 100),
         radius: 112 + bombLv * 10 + bombAutoLv * 18,
         spawnInterval: Math.max(2.6, 5.4 - bombLv * 0.3),
         spawnCount: 1 + (bombLv >= 4 ? 1 : 0),
@@ -749,7 +756,7 @@
       // 2. 합방형 보조 공격 (드론 대체: 다른 크리에이터 공격 공간이 돌아다니며 자동 공격)
       collab: {
         unlocked: collabLv > 0,
-        damageMult: (0.75 + collabLv * 0.16) * subDamageBonus,
+        damageMult: (0.75 + collabLv * 0.16) * subDamageBonus * (1 + (syn.collab || 0) / 100),
         radius: 56 + collabLv * 5 + collabCountLv * 7,
         attackSpeed: 1.8 + collabLv * 0.2,
         count: 1 + Math.ceil(collabCountLv / 2),
@@ -760,7 +767,7 @@
       // 3. 체인(전이)형 보조 공격 (공유: 충전형 -> 다음 기본 공격 시 연쇄 튕김)
       chain: {
         unlocked: chainLv > 0,
-        damageMult: (1.3 + chainLv * 0.25) * subDamageBonus,
+        damageMult: (1.3 + chainLv * 0.25) * subDamageBonus * (1 + (syn.chain || 0) / 100),
         requiredGauge: Math.max(3, 6 - Math.floor((chainLv + chainBounceLv) / 2)),
         bounceCount: 4 + chainLv + chainBounceLv * 2
       },
@@ -768,14 +775,14 @@
       blackhole: {
         unlocked: blackholeLv > 0,
         cooldown: Math.max(5.0, 10.5 - blackholeLv * 0.5 - blackholePowerLv * 1.1),
-        gravityForce: 150 + blackholeLv * 22 + blackholePowerLv * 30,
+        gravityForce: (150 + blackholeLv * 22 + blackholePowerLv * 30) * (1 + (syn.blackhole || 0) / 100),
         radiusMultiplier: 1.35 + blackholeLv * 0.06 + blackholePowerLv * 0.08,
         duration: 3.4 + blackholeLv * 0.25
       },
       // 5. 대형 광선 보조 공격 (인기 급상승 동영상 HYPE!: 자동+전환 충전 -> 화면 밖에서 순차 발사)
       laser: {
         unlocked: laserLv > 0,
-        damageMult: (3.8 + laserLv * 0.65) * subDamageBonus,
+        damageMult: (3.8 + laserLv * 0.65) * subDamageBonus * (1 + (syn.laser || 0) / 100),
         requiredGauge: 100,
         autoChargePerSec: 8 + laserLv * 1.2,
         killCharge: 12 + laserLv * 1.5,

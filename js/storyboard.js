@@ -85,6 +85,70 @@
     5: { minVal: 10.90, maxVal: 13.40, priceVal: 15000, priceText: '15K' }
   };
 
+  // Official Upgrade Icon Catalog for all 17 Storyboard Block Stat Categories
+  const SYNERGY_STAT_DEFS = [
+    { key: 'atk',       name: '공격력',       shortName: '공격력',   icon: 'assets/upgrade_icons/sword.png',            color: '#C85A3F', core: true },
+    { key: 'spd',       name: '공격속도',     shortName: '공속',     icon: 'assets/upgrade_icons/attack_speed.png',     color: '#4F7B99', core: true },
+    { key: 'radius',    name: '공격범위',     shortName: '공격범위', icon: 'assets/upgrade_icons/attack_radius.png',    color: '#527C73', core: false },
+    { key: 'crit',      name: '치명타 확률',   shortName: '치명타',   icon: 'assets/upgrade_icons/crit_chance.png',      color: '#3E7E66', core: true },
+    { key: 'critMult',  name: '치명타 배율',   shortName: '치명배율', icon: 'assets/upgrade_icons/crit_mult.png',        color: '#D4653E', core: false },
+    { key: 'time',      name: '세션시간',     shortName: '세션시간', icon: 'assets/upgrade_icons/session_time.png',     color: '#7A6399', core: true },
+    { key: 'regen',     name: '처치 시간회복', shortName: '시간회복', icon: 'assets/upgrade_icons/kill_regen.png',       color: '#4B8B71', core: false },
+    { key: 'gold',      name: '재화획득',     shortName: '재화획득', icon: 'assets/upgrade_icons/reward_box.png',       color: '#B58932', core: true },
+    { key: 'mcp',       name: 'MCP 획득',     shortName: 'MCP',     icon: 'assets/upgrade_icons/mcp_gold.png',         color: '#3B8060', core: false },
+    { key: 'subs',      name: '구독자 보너스', shortName: '구독보너스', icon: 'assets/upgrade_icons/bell.png',           color: '#C68B22', core: false },
+    { key: 'spawn',     name: '스폰 개체 수',  shortName: '스폰 수',  icon: 'assets/upgrade_icons/spawn_count.png',      color: '#5E6D82', core: false },
+    { key: 'fever',     name: '피버 증폭',    shortName: '피버',     icon: 'assets/upgrade_icons/fever_unlock.png',     color: '#D95B3D', core: false },
+    { key: 'bomb',      name: '폭탄 피해',    shortName: '폭탄',     icon: 'assets/upgrade_icons/bomb_unlock.png',      color: '#B34B3A', core: false },
+    { key: 'collab',    name: '합방 피해',    shortName: '합방',     icon: 'assets/upgrade_icons/collab_unlock.png',    color: '#4A7C59', core: false },
+    { key: 'chain',     name: '체인 피해',    shortName: '체인',     icon: 'assets/upgrade_icons/chain_unlock.png',     color: '#2E7BB5', core: false },
+    { key: 'blackhole', name: '게스트 중력',   shortName: '블랙홀',   icon: 'assets/upgrade_icons/blackhole_unlock.png', color: '#6E55A8', core: false },
+    { key: 'laser',     name: '광선 피해',    shortName: '광선',     icon: 'assets/upgrade_icons/laser_unlock.png',     color: '#2D66C2', core: false }
+  ];
+
+  const SYNERGY_STAT_MAP = SYNERGY_STAT_DEFS.reduce((acc, def) => {
+    acc[def.key] = def;
+    return acc;
+  }, {});
+
+  const ALL_STAT_META = {
+    key: 'all',
+    name: '올스탯',
+    shortName: '올스탯',
+    icon: 'assets/upgrade_icons/crown.png',
+    color: '#96565E'
+  };
+
+  function resolveBlockStatKey(block) {
+    const label = String((block && block.statLabel) || '');
+    const cat = block && block.category;
+    if (cat === 'all' || label.includes('올스탯')) return 'all';
+    if (cat && SYNERGY_STAT_MAP[cat]) return cat;
+    if (label.includes('공속') || label.includes('공격속도')) return 'spd';
+    if (label.includes('범위')) return 'radius';
+    if (label.includes('배율')) return 'critMult';
+    if (label.includes('크리티컬') || label.includes('치명')) return 'crit';
+    if (label.includes('회복')) return 'regen';
+    if (label.includes('세션') || label.includes('시간')) return 'time';
+    if (label.includes('MCP') || label.includes('mcp')) return 'mcp';
+    if (label.includes('구독')) return 'subs';
+    if (label.includes('스폰')) return 'spawn';
+    if (label.includes('피버')) return 'fever';
+    if (label.includes('폭탄')) return 'bomb';
+    if (label.includes('합방')) return 'collab';
+    if (label.includes('체인')) return 'chain';
+    if (label.includes('게스트') || label.includes('블랙홀') || label.includes('중력')) return 'blackhole';
+    if (label.includes('광선') || label.includes('레이저')) return 'laser';
+    if (label.includes('골드') || label.includes('재화')) return 'gold';
+    return 'atk';
+  }
+
+  function getBlockStatMeta(block) {
+    const key = resolveBlockStatKey(block);
+    if (key === 'all') return ALL_STAT_META;
+    return SYNERGY_STAT_MAP[key] || SYNERGY_STAT_MAP.atk;
+  }
+
   // Module runtime state
   let rootContainer = null;
   let dragContext = null; // { source: 'inventory', block: {...} }
@@ -94,6 +158,8 @@
   let resizeObserver = null;
   let globalListenersBound = false;
   let unsubscribeState = null;
+  let synergyDrawerOpen = false;
+  let showAllStatsInDrawer = false;
 
   // --------------------------------------------------------------------------
   // State Access Helpers
@@ -430,62 +496,134 @@
     }
   }
 
+  function setSynergyDrawerOpen(nextOpen) {
+    synergyDrawerOpen = Boolean(nextOpen);
+    const drawer = document.getElementById('synergy-detail-drawer');
+    const btn = document.getElementById('synergy-expand-btn');
+    const chevron = document.getElementById('synergy-expand-chevron');
+    const label = document.getElementById('synergy-expand-label');
+
+    if (drawer) drawer.classList.toggle('hidden', !synergyDrawerOpen);
+    if (btn) btn.setAttribute('aria-expanded', String(synergyDrawerOpen));
+    if (chevron) chevron.classList.toggle('rotate-180', synergyDrawerOpen);
+    if (label) label.textContent = synergyDrawerOpen ? '접기' : '상세';
+  }
+
+  function renderSynergyDetailDrawer(totals) {
+    const drawerGrid = document.getElementById('synergy-drawer-grid');
+    const countEl = document.getElementById('synergy-drawer-count');
+    const filterBtn = document.getElementById('synergy-drawer-filter-btn');
+    if (!drawerGrid) return;
+
+    const activeDefs = SYNERGY_STAT_DEFS.filter((d) => (totals[d.key] || 0) > 0);
+    if (countEl) {
+      countEl.textContent = `적용 중 ${activeDefs.length} / ${SYNERGY_STAT_DEFS.length}종`;
+    }
+    if (filterBtn) {
+      filterBtn.textContent = showAllStatsInDrawer ? '적용 스탯만 보기' : `전체 ${SYNERGY_STAT_DEFS.length}종 보기`;
+    }
+
+    const list = showAllStatsInDrawer ? SYNERGY_STAT_DEFS : activeDefs;
+    if (list.length === 0) {
+      drawerGrid.innerHTML = `
+        <div class="col-span-full py-4 text-center text-xs font-bold text-[#5C7C70]">
+          보드에 블록을 배치하면 획득한 능력치 상세 내역이 이곳에 표시됩니다.
+        </div>
+      `;
+      return;
+    }
+
+    drawerGrid.innerHTML = list.map((def) => {
+      const val = totals[def.key] || 0;
+      const isActive = val > 0;
+      return `
+        <div class="bg-[#FFFCF8] border ${isActive ? 'border-[#BDD8CB]' : 'border-[#D9E6DF] opacity-55'} rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 shadow-sm min-w-0">
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-6 h-6 rounded-lg ${isActive ? 'bg-[#F4F9F6] border border-[#CFE3D9]' : 'bg-[#F0F4F2] border border-[#E0EAE5]'} flex items-center justify-center p-0.5 shrink-0">
+              <img src="${def.icon}" alt="${def.name}" class="w-full h-full object-contain" />
+            </div>
+            <span class="text-[11px] font-extrabold text-[#2C2523] whitespace-nowrap truncate">${def.name}</span>
+          </div>
+          <span class="text-[11.5px] font-black tabular-nums whitespace-nowrap shrink-0" style="color: ${isActive ? def.color : '#9AA9A2'};">
+            +${val.toFixed(2)}%
+          </span>
+        </div>
+      `;
+    }).join('');
+  }
+
   function updateSynergySummary() {
     const sb = ensureStoryboardState();
-    let atk = 0;
-    let spd = 0;
-    let crit = 0;
-    let time = 0;
-    let gold = 0;
+    const totals = {};
+    SYNERGY_STAT_DEFS.forEach((def) => { totals[def.key] = 0; });
 
     sb.placedBlocks.forEach((b) => {
       const label = String(b.statLabel || '');
       const match = label.match(/[\d.]+/);
       const val = parseFloat(match ? match[0] : '0') || 0;
-      if (label.includes('올스탯')) {
-        const share = val / 5;
-        atk += share;
-        spd += share;
-        crit += share;
-        time += share;
-        gold += share;
-      } else if (b.category === 'spd' || label.includes('공속') || label.includes('공격속도')) {
-        spd += val;
-      } else if (b.category === 'crit' || label.includes('크리티컬') || label.includes('치명')) {
-        crit += val;
-      } else if (b.category === 'time' || label.includes('세션') || label.includes('시간')) {
-        time += val;
-      } else if (b.category === 'gold' || label.includes('골드') || label.includes('재화')) {
-        gold += val;
+      const key = resolveBlockStatKey(b);
+
+      if (key === 'all') {
+        const coreKeys = ['atk', 'spd', 'crit', 'time', 'gold'];
+        const share = val / coreKeys.length;
+        coreKeys.forEach((ck) => { totals[ck] += share; });
+      } else if (Object.prototype.hasOwnProperty.call(totals, key)) {
+        totals[key] += val;
       } else {
-        atk += val;
+        totals.atk += val;
       }
     });
 
-    const total = atk + spd + crit + time + gold;
+    let total = 0;
+    const synergyObj = {};
+    SYNERGY_STAT_DEFS.forEach((def) => {
+      const rounded = Number((totals[def.key] || 0).toFixed(2));
+      synergyObj[def.key] = rounded;
+      total += totals[def.key] || 0;
+    });
+    synergyObj.total = Number(total.toFixed(2));
 
-    // Persist exact 5-stat synergy numbers into TopCreatorState for In-Game Session combat stats
-    sb.synergy = {
-      atk: Number(atk.toFixed(2)),
-      spd: Number(spd.toFixed(2)),
-      crit: Number(crit.toFixed(2)),
-      time: Number(time.toFixed(2)),
-      gold: Number(gold.toFixed(2)),
-      total: Number(total.toFixed(2))
-    };
+    // Persist full 17-stat synergy map into TopCreatorState for In-Game Session combat stats
+    sb.synergy = synergyObj;
 
-    const atkEl = document.getElementById('stat-atk-val');
-    const spdEl = document.getElementById('stat-spd-val');
-    const critEl = document.getElementById('stat-crit-val');
-    const timeEl = document.getElementById('stat-time-val');
-    const goldEl = document.getElementById('stat-gold-val');
+    const activeDefs = SYNERGY_STAT_DEFS.filter((def) => (totals[def.key] || 0) > 0);
+    const barCountEl = document.getElementById('synergy-active-count-badge');
+    if (barCountEl) {
+      barCountEl.textContent = `${activeDefs.length}종 적용`;
+    }
+
+    const statsGridEl = document.getElementById('synergy-stats-grid');
+    if (statsGridEl) {
+      if (activeDefs.length === 0) {
+        statsGridEl.innerHTML = `
+          <div class="flex items-center gap-2 py-0.5 text-xs font-bold text-[#3C6658]">
+            <i class="fa-solid fa-cubes-stacked text-[#4F8573]"></i>
+            <span>블록을 보드에 배치하면 능력치 아이콘이 이곳에 요약됩니다.</span>
+          </div>
+        `;
+      } else {
+        statsGridEl.innerHTML = activeDefs.map((def) => {
+          const val = totals[def.key] || 0;
+          return `
+            <div class="synergy-stat-chip group/chip relative bg-[#FFFCF8] hover:bg-white px-2 py-1 rounded-xl border border-[#C5DDD2] hover:border-[#6AAE98] flex items-center gap-1.5 shadow-sm transition cursor-default" data-stat-key="${def.key}" title="${def.name} +${val.toFixed(2)}%">
+              <img src="${def.icon}" alt="${def.name}" class="w-[17px] h-[17px] object-contain shrink-0" />
+              <span class="text-[11px] font-black tabular-nums leading-none whitespace-nowrap" style="color: ${def.color};">+${val.toFixed(2)}%</span>
+              <div class="hidden group-hover/chip:flex absolute left-1/2 -translate-x-1/2 top-full mt-1.5 bg-[#2C2523] text-[#FFFCF8] text-[11px] font-extrabold px-2.5 py-1 rounded-lg shadow-lg whitespace-nowrap z-50 items-center gap-1.5 pointer-events-none">
+                <img src="${def.icon}" alt="" class="w-3.5 h-3.5 object-contain shrink-0" />
+                <span>${def.name}</span>
+                <span class="text-[#E9C46A] tabular-nums">+${val.toFixed(2)}%</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
     const totalEl = document.getElementById('total-bonus-pct');
-    if (atkEl) atkEl.textContent = `+${atk.toFixed(2)}%`;
-    if (spdEl) spdEl.textContent = `+${spd.toFixed(2)}%`;
-    if (critEl) critEl.textContent = `+${crit.toFixed(2)}%`;
-    if (timeEl) timeEl.textContent = `+${time.toFixed(2)}%`;
-    if (goldEl) goldEl.textContent = `+${gold.toFixed(2)}%`;
     if (totalEl) totalEl.textContent = `+${total.toFixed(2)}%`;
+
+    renderSynergyDetailDrawer(totals);
+    requestAnimationFrame(syncBoardSquareSize);
   }
 
   function renderPlacedBlocksSVG() {
@@ -509,7 +647,8 @@
         const minR = Math.min(...absCells.map((p) => p[0]));
         const avgC = absCells.reduce((s, p) => s + p[1], 0) / absCells.length + 0.5;
         const award = CREATOR_AWARDS[block.tier] || CREATOR_AWARDS[1];
-        tip.innerHTML = `<span class="text-white/70">${award.label}</span> <span>${block.name} · ${block.statLabel}</span> <span class="text-white/55 ml-1">(클릭 회수)</span>`;
+        const statMeta = getBlockStatMeta(block);
+        tip.innerHTML = `<span class="text-white/70">${award.label}</span> <img src="${statMeta.icon}" alt="" class="w-3.5 h-3.5 object-contain shrink-0" /> <span>${block.name} · ${block.statLabel}</span> <span class="text-white/55 ml-1">(클릭 회수)</span>`;
         tip.style.left = `${avgC * 10}%`;
         tip.style.top = `${Math.max(4, minR * 10 - 1)}%`;
         tip.classList.remove('hidden');
@@ -778,6 +917,7 @@
         toast(`[${block.name}] 90° 회전`, 'default');
       });
 
+      const statMeta = getBlockStatMeta(block);
       card.innerHTML = `
         <div class="absolute top-0 left-3 right-3 h-[3.5px] rounded-b-full" style="background-color: ${style.accentBar};"></div>
 
@@ -792,11 +932,15 @@
 
         <div class="flex items-center justify-between text-[11px] font-black text-[#2C2523] border-t border-[#E2D4C3]/60 pt-1">
           <span class="text-[#7C6F64] text-[9px] font-bold">${displayPrice}</span>
-          <span class="${style.textColor}">${block.statShort}</span>
+          <span class="inline-flex items-center gap-1 ${style.textColor}">
+            <img src="${statMeta.icon}" alt="${statMeta.name}" class="w-3.5 h-3.5 object-contain shrink-0" />
+            <span>${block.statShort}</span>
+          </span>
         </div>
 
         <div class="hidden group-hover:flex absolute -top-8 left-1/2 -translate-x-1/2 bg-[#2C2523] text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shadow-lg whitespace-nowrap z-50 items-center gap-1.5 pointer-events-none">
           ${renderTierPipsHTML(block.tier)}
+          <img src="${statMeta.icon}" alt="" class="w-3.5 h-3.5 object-contain shrink-0" />
           <span>${award.name} · ${block.statLabel}</span>
           <span class="text-white/55">(우클릭 회전)</span>
         </div>
@@ -846,6 +990,7 @@
       slot.className = `border-2 p-2.5 pl-3.5 rounded-2xl flex items-center justify-between cursor-pointer transition shadow-2xs group relative overflow-hidden ${style.shopSlotClass}`;
       slot.addEventListener('click', () => buyShopBlock(item));
 
+      const statMeta = getBlockStatMeta(item);
       slot.innerHTML = `
         <div class="absolute left-0 top-2 bottom-2 w-1.5 rounded-r-full" style="background-color: ${style.accentBar};"></div>
 
@@ -858,7 +1003,10 @@
               <span class="text-xs font-black text-[#2C2523] truncate">${item.name}</span>
               ${renderTierPipsHTML(item.tier)}
             </div>
-            <p class="text-[10px] ${style.textColor} font-bold mt-0.5 truncate">${item.statLabel}</p>
+            <p class="text-[10px] ${style.textColor} font-bold mt-0.5 flex items-center gap-1 truncate">
+              <img src="${statMeta.icon}" alt="${statMeta.name}" class="w-3.5 h-3.5 object-contain shrink-0" />
+              <span class="truncate">${item.statLabel}</span>
+            </p>
           </div>
         </div>
         <button type="button" class="px-2.5 py-1.5 ${item.tier === 5 ? 'bg-[#D79790] text-[#5E3035] border-[#B56C70] group-hover:bg-[#E0A89E]' : 'bg-[#EADCC9] group-hover:bg-[#E8BD62] text-[#2C2523] border-[#C9B9A4]'} font-black text-[11px] rounded-xl border transition shadow-2xs shrink-0 ml-2 pointer-events-none">
@@ -892,26 +1040,19 @@
   }
 
   function generateShopBlocks(shopLevel) {
-    const cats = ['atk', 'spd', 'crit', 'time', 'gold'];
+    const allStatKeys = SYNERGY_STAT_DEFS.map((d) => d.key);
     const result = [];
     for (let i = 0; i < 5; i++) {
       const tier = rollTierForShopLevel(shopLevel);
       const award = CREATOR_AWARDS[tier];
       const cfg = TIER_SHOP_CONFIG[tier];
       const template = SHOP_SHAPES[Math.floor(Math.random() * SHOP_SHAPES.length)];
-      const cat = tier === 5 ? 'gold' : cats[Math.floor(Math.random() * cats.length)];
+      const cat = tier === 5 ? 'all' : allStatKeys[Math.floor(Math.random() * allStatKeys.length)];
       const val = (cfg.minVal + Math.random() * (cfg.maxVal - cfg.minVal)).toFixed(2);
+      const statDef = SYNERGY_STAT_MAP[cat];
       const statLabel = tier === 5
         ? `올스탯 +${val}%`
-        : cat === 'atk'
-          ? `공격력 +${val}%`
-          : cat === 'spd'
-            ? `공속 +${val}%`
-            : cat === 'crit'
-              ? `크리티컬 +${val}%`
-              : cat === 'time'
-                ? `세션시간 +${val}%`
-                : `골드 획득 +${val}%`;
+        : `${statDef ? statDef.name : '공격력'} +${val}%`;
 
       result.push({
         id: 'shop-' + Date.now() + '-' + i + '-' + Math.floor(Math.random() * 1000),
@@ -1066,7 +1207,7 @@
       <div id="storyboard-root" class="h-full w-full overflow-hidden px-3 sm:px-4 pt-3 sm:pt-4 pb-[88px] flex gap-4 max-w-[1600px] mx-auto relative">
 
         <!-- [좌측 영역] 1. 블록 상점 + 2. 휴지통 -->
-        <section class="w-72 xl:w-80 flex flex-col gap-3.5 shrink-0 min-h-0">
+        <section class="w-[272px] 2xl:w-80 flex flex-col gap-3.5 shrink-0 min-h-0">
 
           <!-- 상점 메인 패널 -->
           <div class="bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-4 flex-1 flex flex-col justify-between shadow-xs overflow-hidden min-h-0">
@@ -1130,50 +1271,44 @@
         <!-- [중앙 영역] 1. 전체 너비 시너지 능력치 바 + 2. 10x10 정사각형 보드 -->
         <section class="flex-1 flex flex-col gap-3 items-center justify-between min-w-0 min-h-0">
 
-          <!-- 상단 능력치 칸 (센터 전체 폭 확장 + 호버 시 5대 스탯 칩 가로 전개) -->
-          <div id="synergy-bar-wrap" class="w-full max-w-none relative group shrink-0">
-            <div class="w-full min-h-[56px] bg-[#E5F0EA] hover:bg-[#DAE9E1] border-2 border-[#B9D4C7] hover:border-[#6AAE98] rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2.5 shadow-xs transition-all duration-200 cursor-pointer group-hover:shadow-md">
+          <!-- 상단 획득 블록 능력치 요약 칸 (공식 아이콘 기반 + 요소 증가 시 아래로 자동 확장) -->
+          <div id="synergy-bar-wrap" class="w-full max-w-none relative shrink-0 z-30">
+            <div id="synergy-bar-box" class="w-full bg-[#E5F0EA] hover:bg-[#DFECE5] border-2 border-[#B9D4C7] hover:border-[#6AAE98] rounded-2xl px-3 py-2 flex flex-col gap-2 shadow-xs transition-all duration-200">
 
-              <!-- 기본 상태: 깔끔한 요약 라벨 (호버 시 숨김) -->
-              <div class="flex group-hover:hidden items-center gap-2.5 min-w-0">
-                <div class="w-7 h-7 rounded-xl bg-[#4F8573] text-white flex items-center justify-center text-xs font-bold shadow-2xs shrink-0">
-                  <i class="fa-solid fa-chart-line"></i>
+              <!-- 상단 헤더: 요약 타이틀 + 적용 개수 · 총합 보너스 · 상세 펼치기 -->
+              <div class="flex items-center justify-between gap-2 w-full">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-[11px] font-black text-[#29493E] whitespace-nowrap">획득 블록 능력치</span>
+                  <span id="synergy-active-count-badge" class="px-1.5 py-0.5 rounded-md bg-[#D6E7DE] border border-[#B0CEBF] text-[10px] font-black text-[#355D4F] tabular-nums whitespace-nowrap">0종 적용</span>
                 </div>
-                <span class="text-xs sm:text-[13px] font-black text-[#29493E] truncate">스토리보드 시너지 능력치 합산</span>
-              </div>
-
-              <!-- 호버 상태: 바 전체 폭으로 5대 업그레이드 세부 스탯 칩 가로 전개 -->
-              <div class="hidden group-hover:grid grid-cols-5 gap-1.5 flex-1 min-w-0">
-                <div class="bg-[#FFFCF8] px-2 py-1 rounded-xl border border-[#C5DDD2] flex flex-col 2xl:flex-row items-center justify-center 2xl:justify-between gap-0 2xl:gap-1 min-w-0 shadow-2xs">
-                  <span class="text-[10px] text-[#7C6F64] font-bold leading-tight whitespace-nowrap">공격력</span>
-                  <span class="text-[11px] font-black text-[#C85A3F] leading-tight tabular-nums whitespace-nowrap" id="stat-atk-val">+10.18%</span>
-                </div>
-                <div class="bg-[#FFFCF8] px-2 py-1 rounded-xl border border-[#C5DDD2] flex flex-col 2xl:flex-row items-center justify-center 2xl:justify-between gap-0 2xl:gap-1 min-w-0 shadow-2xs">
-                  <span class="text-[10px] text-[#7C6F64] font-bold leading-tight whitespace-nowrap">공격속도</span>
-                  <span class="text-[11px] font-black text-[#557B96] leading-tight tabular-nums whitespace-nowrap" id="stat-spd-val">+2.28%</span>
-                </div>
-                <div class="bg-[#FFFCF8] px-2 py-1 rounded-xl border border-[#C5DDD2] flex flex-col 2xl:flex-row items-center justify-center 2xl:justify-between gap-0 2xl:gap-1 min-w-0 shadow-2xs">
-                  <span class="text-[10px] text-[#7C6F64] font-bold leading-tight whitespace-nowrap">크리티컬</span>
-                  <span class="text-[11px] font-black text-[#4F8573] leading-tight tabular-nums whitespace-nowrap" id="stat-crit-val">+4.73%</span>
-                </div>
-                <div class="bg-[#FFFCF8] px-2 py-1 rounded-xl border border-[#C5DDD2] flex flex-col 2xl:flex-row items-center justify-center 2xl:justify-between gap-0 2xl:gap-1 min-w-0 shadow-2xs">
-                  <span class="text-[10px] text-[#7C6F64] font-bold leading-tight whitespace-nowrap">세션시간</span>
-                  <span class="text-[11px] font-black text-[#7A6399] leading-tight tabular-nums whitespace-nowrap" id="stat-time-val">+2.28%</span>
-                </div>
-                <div class="bg-[#FFFCF8] px-2 py-1 rounded-xl border border-[#C5DDD2] flex flex-col 2xl:flex-row items-center justify-center 2xl:justify-between gap-0 2xl:gap-1 min-w-0 shadow-2xs">
-                  <span class="text-[10px] text-[#7C6F64] font-bold leading-tight whitespace-nowrap">재화획득</span>
-                  <span class="text-[11px] font-black text-[#B58932] leading-tight tabular-nums whitespace-nowrap" id="stat-gold-val">+6.38%</span>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <div class="flex items-center gap-1 px-2.5 py-0.5 rounded-xl bg-[#FFFCF8] border border-[#B0CEBF] text-[#29493E] font-black text-xs shadow-sm tabular-nums" title="배치된 블록 능력치 전체 합산">
+                    <i class="fa-solid fa-wand-magic-sparkles text-[#4F8573] text-[10px]"></i>
+                    <span id="total-bonus-pct">+0.00%</span>
+                  </div>
+                  <button type="button" id="synergy-expand-btn" class="h-[26px] px-2 rounded-xl bg-[#D6E7DE] hover:bg-[#C3DDD0] border border-[#A8C8B8] text-[#29493E] text-[10.5px] font-black flex items-center gap-1 transition cursor-pointer shrink-0" aria-expanded="false" title="획득 능력치 상세 펼치기 / 접기">
+                    <span id="synergy-expand-label">상세</span>
+                    <i id="synergy-expand-chevron" class="fa-solid fa-chevron-down text-[9px] transition-transform duration-200"></i>
+                  </button>
                 </div>
               </div>
 
-              <!-- 우측 총합 배지 (항상 유지) -->
-              <div class="flex items-center gap-2 shrink-0">
-                <span class="text-xs text-[#3C6658] font-bold hidden sm:inline group-hover:hidden">세션 보너스:</span>
-                <div class="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white border border-[#B0CEBF] text-[#29493E] font-black text-sm shadow-2xs tabular-nums">
-                  <i class="fa-solid fa-sparkles text-[#569480] text-xs"></i>
-                  <span id="total-bonus-pct">+25.85%</span>
+              <!-- 본문: 전체 너비를 사용해 공식 아이콘 + 수치 칩 배치 (요소가 늘어나면 아래 줄로 자동 확장) -->
+              <div id="synergy-stats-grid" class="w-full flex flex-wrap items-center gap-1.5"></div>
+            </div>
+
+            <!-- 아래로 확장되는 전체 능력치 상세 드로어 (아이콘 + 한글 능력치명 + 수치) -->
+            <div id="synergy-detail-drawer" class="hidden absolute left-0 right-0 top-full mt-1.5 bg-[#EBF4EF] border-2 border-[#8BBCA7] rounded-2xl p-3 shadow-xl z-40">
+              <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-[#CBE0D6]">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-xs font-black text-[#29493E] whitespace-nowrap">능력치 상세</span>
+                  <span id="synergy-drawer-count" class="px-2 py-0.5 rounded-full bg-[#FFFCF8] border border-[#B9D4C7] text-[10px] font-black text-[#3C6658] tabular-nums whitespace-nowrap">적용 중 0 / 17종</span>
                 </div>
+                <button type="button" id="synergy-drawer-filter-btn" class="px-2.5 py-1 rounded-lg bg-[#FFFCF8] hover:bg-[#DDECE4] border border-[#B0CEBF] text-[10px] font-black text-[#29493E] transition cursor-pointer shrink-0">
+                  전체 17종 보기
+                </button>
               </div>
+              <div id="synergy-drawer-grid" class="grid gap-1.5 max-h-[340px] overflow-y-auto pr-1" style="grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));"></div>
             </div>
           </div>
 
@@ -1200,7 +1335,7 @@
         </section>
 
         <!-- [우측 영역] 블록 가방 -->
-        <section class="w-72 xl:w-80 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-4 flex flex-col justify-between shadow-xs shrink-0 min-h-0">
+        <section class="w-[272px] 2xl:w-80 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-4 flex flex-col justify-between shadow-xs shrink-0 min-h-0">
 
           <div class="flex flex-col h-full min-h-0">
             <!-- 가방 헤더 -->
@@ -1243,8 +1378,20 @@
 
     window.addEventListener('scroll', hideSlotUnlockTooltip, true);
 
+    document.addEventListener('click', (e) => {
+      if (!synergyDrawerOpen) return;
+      const wrap = document.getElementById('synergy-bar-wrap');
+      if (wrap && !wrap.contains(e.target)) {
+        setSynergyDrawerOpen(false);
+      }
+    });
+
     // Optional R key rotation while dragging a block (in addition to right-click in bag)
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && synergyDrawerOpen) {
+        setSynergyDrawerOpen(false);
+        return;
+      }
       if (!dragContext) return;
       if (e.key === 'r' || e.key === 'R') {
         dragContext.block.shape = rotateShapeCW(dragContext.block.shape);
@@ -1273,6 +1420,24 @@
       guideEl.innerHTML = Object.entries(TIER_STYLES).map(([tier, style]) =>
         `<span class="tier-color-swatch" role="img" aria-label="티어 ${tier} · ${CREATOR_AWARDS[tier].label} · ${style.colorName}" title="Tier ${tier} · ${CREATOR_AWARDS[tier].label} · ${style.colorName}" style="background: ${style.base}; box-shadow: 0 1.5px 0 ${style.lip};"></span>`
       ).join('');
+    }
+
+    // Bind Synergy Summary Detail Drawer controls
+    const synergyExpandBtn = document.getElementById('synergy-expand-btn');
+    if (synergyExpandBtn) {
+      synergyExpandBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setSynergyDrawerOpen(!synergyDrawerOpen);
+      });
+    }
+
+    const synergyFilterBtn = document.getElementById('synergy-drawer-filter-btn');
+    if (synergyFilterBtn) {
+      synergyFilterBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        showAllStatsInDrawer = !showAllStatsInDrawer;
+        updateSynergySummary();
+      });
     }
 
     // Bind Shop controls
@@ -1360,6 +1525,7 @@
   function onShow() {
     hideSlotUnlockTooltip();
     hideBoardHoverTooltip();
+    setSynergyDrawerOpen(false);
     render();
     syncBoardSquareSize();
     requestAnimationFrame(() => {
