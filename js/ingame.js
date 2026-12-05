@@ -618,13 +618,73 @@
     return combat.attackRadius * feverScale * bhScale;
   }
 
+  // 16:9 YouTube Video Frame attack dimensions (area-matched to effective radius)
+  const VIDEO_FRAME_WIDTH_SCALE = 1.185;
+  const VIDEO_FRAME_ASPECT = 16 / 9;
+
+  function getEffectiveAttackBox(radiusOverride) {
+    const r = typeof radiusOverride === 'number' ? radiusOverride : getEffectiveAttackRadius();
+    const halfW = r * VIDEO_FRAME_WIDTH_SCALE;
+    const halfH = halfW / VIDEO_FRAME_ASPECT;
+    const cornerR = clamp(halfH * 0.22, 8, 18);
+    return { r, halfW, halfH, w: halfW * 2, h: halfH * 2, cornerR };
+  }
+
+  // Exact rounded-rectangle vs circle hit test so visual video frame matches attack hitbox 1:1
+  function isPointInAttackBox(px, py, cx, cy, extraPad, boxOverride) {
+    const box = boxOverride || getEffectiveAttackBox();
+    const innerHalfW = Math.max(0, box.halfW - box.cornerR);
+    const innerHalfH = Math.max(0, box.halfH - box.cornerR);
+    const dx = Math.max(Math.abs(px - cx) - innerHalfW, 0);
+    const dy = Math.max(Math.abs(py - cy) - innerHalfH, 0);
+    const reach = box.cornerR + (extraPad || 0);
+    return dx * dx + dy * dy <= reach * reach;
+  }
+
+  // Parametric point gliding cleanly around a rounded rectangle perimeter (for chain/fever accents)
+  function getRoundedRectPerimeterPoint(u, halfW, halfH, cornerR) {
+    const t = ((u % 1) + 1) % 1;
+    const sw = Math.max(1, (halfW - cornerR) * 2);
+    const sh = Math.max(1, (halfH - cornerR) * 2);
+    const arcLen = Math.PI * 0.5 * cornerR;
+    const total = sw * 2 + sh * 2 + arcLen * 4;
+    let d = t * total;
+
+    if (d < sw) return { x: -halfW + cornerR + d, y: -halfH };
+    d -= sw;
+    if (d < arcLen) {
+      const a = -Math.PI * 0.5 + (d / arcLen) * (Math.PI * 0.5);
+      return { x: halfW - cornerR + Math.cos(a) * cornerR, y: -halfH + cornerR + Math.sin(a) * cornerR };
+    }
+    d -= arcLen;
+    if (d < sh) return { x: halfW, y: -halfH + cornerR + d };
+    d -= sh;
+    if (d < arcLen) {
+      const a = (d / arcLen) * (Math.PI * 0.5);
+      return { x: halfW - cornerR + Math.cos(a) * cornerR, y: halfH - cornerR + Math.sin(a) * cornerR };
+    }
+    d -= arcLen;
+    if (d < sw) return { x: halfW - cornerR - d, y: halfH };
+    d -= sw;
+    if (d < arcLen) {
+      const a = Math.PI * 0.5 + (d / arcLen) * (Math.PI * 0.5);
+      return { x: -halfW + cornerR + Math.cos(a) * cornerR, y: halfH - cornerR + Math.sin(a) * cornerR };
+    }
+    d -= arcLen;
+    if (d < sh) return { x: -halfW, y: halfH - cornerR - d };
+    d -= sh;
+    const a = Math.PI + (d / Math.max(0.001, arcLen)) * (Math.PI * 0.5);
+    return { x: -halfW + cornerR + Math.cos(a) * cornerR, y: -halfH + cornerR + Math.sin(a) * cornerR };
+  }
+
   // --------------------------------------------------------------------------
   // Core Player Attack, Damage & Viewer Conversion
   // --------------------------------------------------------------------------
   function performAttack(cx, cy, isManualClick) {
     if (!running || paused || ended || !combat) return;
 
-    const radius = getEffectiveAttackRadius();
+    const attackBox = getEffectiveAttackBox();
+    const radius = attackBox.r;
     const metrics = getMapMetrics();
     const isFever = feverTimeLeft > 0;
     const isBhActive = Boolean(blackholeState.active);
@@ -633,25 +693,27 @@
     earned.attacks += 1;
     cursorPulse = isManualClick ? 1.0 : 0.72;
 
-    // Cozy expanding attack ripple
+    // Cozy expanding 16:9 video-frame attack ripple
     ripples.push({
+      shape: 'videoFrame',
       x: cx,
       y: cy,
-      r: radius * 0.18,
-      maxR: radius * (isManualClick ? 1.08 : 1.0),
-      alpha: isManualClick ? 0.65 : 0.44,
-      color: isBhActive ? '#9B7EDE' : (isFever ? '#E9A825' : '#E76F51'),
-      lineWidth: isManualClick ? 3.2 : 2.2
+      r: radius * 0.94,
+      maxR: radius * (isManualClick ? 1.15 : 1.08),
+      alpha: isManualClick ? 0.62 : 0.40,
+      color: isBhActive ? '#9B7EDE' : (isFever ? '#E9C46A' : '#FF3B4E'),
+      lineWidth: isManualClick ? 2.6 : 1.8
     });
     if (isManualClick) {
       ripples.push({
+        shape: 'videoFrame',
         x: cx,
         y: cy,
-        r: radius * 0.08,
-        maxR: radius * 0.78,
-        alpha: 0.45,
+        r: radius * 0.88,
+        maxR: radius * 1.04,
+        alpha: 0.48,
         color: '#FFFCF8',
-        lineWidth: 2
+        lineWidth: 1.6
       });
     }
 
@@ -662,10 +724,7 @@
     for (let i = viewers.length - 1; i >= 0; i--) {
       const v = viewers[i];
       const sp = normToScreen(v.nx, v.ny, metrics);
-      const dx = sp.x - cx;
-      const dy = sp.y - cy;
-      const reach = radius + v.hitRadius;
-      if (dx * dx + dy * dy <= reach * reach) {
+      if (isPointInAttackBox(sp.x, sp.y, cx, cy, v.hitRadius, attackBox)) {
         if (firstHitPos === null) {
           firstHitId = v.id;
           firstHitPos = { x: sp.x, y: sp.y };
@@ -1008,14 +1067,14 @@
       }
     }
 
-    const touchReach = getEffectiveAttackRadius() + 24;
+    const attackBox = getEffectiveAttackBox();
     for (let i = superchatBombs.length - 1; i >= 0; i--) {
       const b = superchatBombs[i];
       b.age += dt;
       if (ended) continue;
 
       const sp = normToScreen(b.nx, b.ny, metrics);
-      const touched = pointerInside && Math.hypot(sp.x - pointerX, sp.y - pointerY) < touchReach;
+      const touched = pointerInside && isPointInAttackBox(sp.x, sp.y, pointerX, pointerY, 22, attackBox);
       const autoDet = b.autoExplode && b.age >= b.fuseDuration;
 
       if (touched || autoDet) {
@@ -1357,8 +1416,7 @@
       const orb = blackholeState.orb;
       orb.age += dt;
       if (!ended && pointerInside) {
-        const dist = Math.hypot(orb.x - pointerX, orb.y - pointerY);
-        if (dist < getEffectiveAttackRadius() + 28) {
+        if (isPointInAttackBox(orb.x, orb.y, pointerX, pointerY, 24)) {
           const dust = Array.from({ length: 24 }, (_, idx) => ({
             angle: (Math.PI * 2 * idx) / 24 + randRange(-0.2, 0.2),
             dist: randRange(48, 210),
@@ -2616,16 +2674,22 @@
   // Combat VFX Passes (Ground Layer & Bright Overlay Layer)
   // --------------------------------------------------------------------------
   function drawGroundCombatEffects() {
-    // 1. Expanding attack ripples
+    // 1. Expanding attack ripples (16:9 video frame for basic attacks, circular for sub-attacks)
     for (let i = 0; i < ripples.length; i++) {
       const rp = ripples[i];
       ctx.save();
       ctx.globalAlpha = clamp(rp.alpha, 0, 1);
       ctx.strokeStyle = rp.color;
       ctx.lineWidth = rp.lineWidth;
-      ctx.beginPath();
-      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
-      ctx.stroke();
+      if (rp.shape === 'videoFrame') {
+        const box = getEffectiveAttackBox(rp.r);
+        roundRectPath(ctx, rp.x - box.halfW, rp.y - box.halfH, box.w, box.h, box.cornerR);
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -2912,131 +2976,143 @@
   }
 
   // --------------------------------------------------------------------------
-  // Player Cursor Attack Aura (with Fever, Blackhole Expansion & Chain Ready Cues)
+  // Player Cursor Attack Range: Transparent 16:9 Video Player Frame
+  // Clean outliner + bottom video playback progress bar (transparent interior!)
   // --------------------------------------------------------------------------
   function drawCursorAttackAura(progress) {
     if (!pointerInside || ended || paused || !combat) return;
 
-    const radius = getEffectiveAttackRadius();
     const isFever = feverTimeLeft > 0;
     const isBhExpanded = Boolean(blackholeState.active);
-    const pulseScale = 1 + cursorPulse * 0.055;
-    const r = radius * pulseScale;
+    const pulseScale = 1 + cursorPulse * 0.04;
+    const baseBox = getEffectiveAttackBox();
+    const box = getEffectiveAttackBox(baseBox.r * pulseScale);
+    const { halfW, halfH, w, h, cornerR } = box;
+    const frameX = pointerX - halfW;
+    const frameY = pointerY - halfH;
 
     ctx.save();
 
-    // Warm cozy desk-lamp glow whenever pointer enters twilight/night side of the terminator
-    const geom = getTerminatorGeometry(progress);
-    const curveX = getTerminatorCurveX(pointerY, geom);
-    if (pointerX > curveX - 60) {
-      const nightAmt = clamp((pointerX - (curveX - 60)) / 180, 0, 1);
-      const lamp = ctx.createRadialGradient(pointerX, pointerY, 4, pointerX, pointerY, r * 1.48);
-      lamp.addColorStop(0, `rgba(255, 234, 186, ${(nightAmt * 0.20).toFixed(3)})`);
-      lamp.addColorStop(1, 'rgba(255, 234, 186, 0)');
-      ctx.fillStyle = lamp;
-      ctx.beginPath();
-      ctx.arc(pointerX, pointerY, r * 1.48, 0, Math.PI * 2);
-      ctx.fill();
+    // Gentle trailing video-frame echo (transparent interior, subtle outline only)
+    const trailScale = 0.985;
+    const tw = w * trailScale;
+    const th = h * trailScale;
+    ctx.strokeStyle = isBhExpanded
+      ? 'rgba(155, 126, 222, 0.24)'
+      : (isFever ? 'rgba(233, 196, 106, 0.22)' : 'rgba(255, 252, 248, 0.22)');
+    ctx.lineWidth = 1.4;
+    roundRectPath(ctx, trailX - tw * 0.5, trailY - th * 0.5, tw, th, cornerR * trailScale);
+    ctx.stroke();
+
+    // Soft outer halo ONLY around the border when Blackhole Guest radius boost is active
+    if (isBhExpanded) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(155, 126, 222, 0.55)';
+      ctx.shadowBlur = 16;
+      ctx.strokeStyle = 'rgba(167, 139, 250, 0.45)';
+      ctx.lineWidth = 5;
+      roundRectPath(ctx, frameX, frameY, w, h, cornerR);
+      ctx.stroke();
+      ctx.restore();
     }
 
-    // Soft glowing violet-gold outer halo while Blackhole Guest radius boost is active
-    if (isBhExpanded) {
-      const bhHalo = ctx.createRadialGradient(pointerX, pointerY, r * 0.72, pointerX, pointerY, r * 1.18);
-      bhHalo.addColorStop(0, 'rgba(155, 126, 222, 0.26)');
-      bhHalo.addColorStop(0.65, 'rgba(233, 196, 106, 0.16)');
-      bhHalo.addColorStop(1, 'rgba(155, 126, 222, 0)');
-      ctx.fillStyle = bhHalo;
-      ctx.beginPath();
-      ctx.arc(pointerX, pointerY, r * 1.18, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Subtle dark backing outliner for razor-sharp visibility across bright day & dark night
+    ctx.strokeStyle = 'rgba(28, 22, 20, 0.42)';
+    ctx.lineWidth = isBhExpanded || isFever ? 4.8 : 4.0;
+    roundRectPath(ctx, frameX, frameY, w, h, cornerR);
+    ctx.stroke();
 
-    // Soft translucent fill inside cursor attack zone
-    const fillGrad = ctx.createRadialGradient(pointerX, pointerY, 4, pointerX, pointerY, r);
+    // Main crisp video frame outliner (100% transparent interior)
+    ctx.strokeStyle = isBhExpanded
+      ? 'rgba(186, 158, 255, 0.96)'
+      : (isFever ? 'rgba(244, 208, 108, 0.96)' : 'rgba(255, 252, 248, 0.92)');
+    ctx.lineWidth = isBhExpanded || isFever ? 2.6 : 2.1;
+    roundRectPath(ctx, frameX, frameY, w, h, cornerR);
+    ctx.stroke();
+
+    // Video playback progress bar clipped neatly along the bottom inner edge of the 16:9 frame
+    const playRatio = clamp(0.06 + progress * 0.94, 0.06, 1);
+    const barH = clamp(h * 0.056, 4.4, 6.2);
+    const inset = 1.0;
+    const barY = frameY + h - inset - barH;
+    const playedW = (w - inset * 2) * playRatio;
+
+    ctx.save();
+    roundRectPath(ctx, frameX + inset, frameY + inset, w - inset * 2, h - inset * 2, Math.max(4, cornerR - inset));
+    ctx.clip();
+
+    // Translucent track along bottom edge (interior above stays 100% transparent!)
+    ctx.fillStyle = 'rgba(22, 18, 20, 0.34)';
+    ctx.fillRect(frameX + inset, barY, w - inset * 2, barH);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+    ctx.fillRect(frameX + inset, barY, w - inset * 2, barH);
+
+    // YouTube-style vibrant crimson-pink progress fill
+    const progGrad = ctx.createLinearGradient(frameX + inset, barY, frameX + inset + Math.max(12, playedW), barY);
     if (isBhExpanded) {
-      fillGrad.addColorStop(0, 'rgba(255, 252, 248, 0.16)');
-      fillGrad.addColorStop(0.75, 'rgba(155, 126, 222, 0.14)');
-      fillGrad.addColorStop(1, 'rgba(233, 196, 106, 0.05)');
+      progGrad.addColorStop(0, '#8B5CF6');
+      progGrad.addColorStop(1, '#EC4899');
     } else if (isFever) {
-      fillGrad.addColorStop(0, 'rgba(233, 196, 106, 0.22)');
-      fillGrad.addColorStop(0.75, 'rgba(231, 111, 81, 0.12)');
-      fillGrad.addColorStop(1, 'rgba(233, 196, 106, 0.04)');
+      progGrad.addColorStop(0, '#F59E0B');
+      progGrad.addColorStop(1, '#EF4444');
     } else {
-      fillGrad.addColorStop(0, 'rgba(255, 252, 248, 0.12)');
-      fillGrad.addColorStop(0.75, 'rgba(231, 111, 81, 0.09)');
-      fillGrad.addColorStop(1, 'rgba(231, 111, 81, 0.02)');
+      progGrad.addColorStop(0, '#FF1E38');
+      progGrad.addColorStop(1, '#FF4D73');
     }
-    ctx.fillStyle = fillGrad;
+    ctx.fillStyle = progGrad;
+    ctx.fillRect(frameX + inset, barY, playedW, barH);
+    ctx.restore();
+
+    // Crisp leading scrub dot at the tip of the video progress bar
+    const knobX = clamp(frameX + inset + playedW, frameX + cornerR * 0.55, frameX + w - cornerR * 0.55);
+    const knobY = barY + barH * 0.5;
+    ctx.fillStyle = isBhExpanded ? '#A855F7' : (isFever ? '#F59E0B' : '#FF2342');
+    ctx.strokeStyle = 'rgba(255, 252, 248, 0.94)';
+    ctx.lineWidth = 1.4;
     ctx.beginPath();
-    ctx.arc(pointerX, pointerY, r, 0, Math.PI * 2);
+    ctx.arc(knobX, knobY, barH * 0.65, 0, Math.PI * 2);
     ctx.fill();
-
-    // Gentle trailing echo ring
-    ctx.strokeStyle = isBhExpanded
-      ? 'rgba(155, 126, 222, 0.34)'
-      : (isFever ? 'rgba(233, 196, 106, 0.28)' : 'rgba(231, 111, 81, 0.20)');
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(trailX, trailY, r * 0.96, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Main rotating cozy dashed outer ring
-    ctx.save();
-    ctx.translate(pointerX, pointerY);
-    ctx.rotate(sessionElapsed * (isFever ? 1.5 : 0.45));
-    ctx.strokeStyle = isBhExpanded
-      ? 'rgba(167, 139, 250, 0.92)'
-      : (isFever ? 'rgba(233, 196, 106, 0.92)' : 'rgba(231, 111, 81, 0.76)');
-    ctx.lineWidth = isBhExpanded || isFever ? 2.8 : 2.1;
-    ctx.setLineDash([10, 7]);
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Share Chain Ready: electric cyan-gold orbiting sparkles around player cursor!
+    // Share Chain Ready: electric cyan perimeter outline & gliding sparks around the 16:9 frame
     if (chainReady) {
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+      const pad = 4;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.62)';
       ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(0, 0, r + 5, 0, Math.PI * 2);
+      roundRectPath(ctx, frameX - pad, frameY - pad, w + pad * 2, h + pad * 2, cornerR + pad * 0.6);
       ctx.stroke();
 
       for (let c = 0; c < 3; c++) {
-        const ang = (Math.PI * 2 * c) / 3 + sessionElapsed * 3.8;
-        const sx = Math.cos(ang) * (r + 5);
-        const sy = Math.sin(ang) * (r + 5);
+        const pt = getRoundedRectPerimeterPoint(c / 3 + sessionElapsed * 0.55, halfW + pad, halfH + pad, cornerR + pad * 0.6);
         ctx.fillStyle = c % 2 === 0 ? '#38BDF8' : '#FDE047';
         ctx.beginPath();
-        ctx.arc(sx, sy, 3.8, 0, Math.PI * 2);
+        ctx.arc(pointerX + pt.x, pointerY + pt.y, 3.6, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#FFFCF8';
         ctx.beginPath();
-        ctx.arc(sx, sy, 1.6, 0, Math.PI * 2);
+        ctx.arc(pointerX + pt.x, pointerY + pt.y, 1.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // Fever orbiting cozy sparkles
+    // Fever gliding golden sparkles along the video frame perimeter
     if (isFever) {
+      const pad = 5;
       for (let k = 0; k < 4; k++) {
-        const ang = (Math.PI * 0.5) * k + sessionElapsed * 2.2;
-        const sx = Math.cos(ang) * (r + 6);
-        const sy = Math.sin(ang) * (r + 6);
-        ctx.fillStyle = k % 2 === 0 ? '#E9C46A' : '#E76F51';
+        const pt = getRoundedRectPerimeterPoint(k / 4 + sessionElapsed * 0.35, halfW + pad, halfH + pad, cornerR + pad * 0.6);
+        ctx.fillStyle = k % 2 === 0 ? '#E9C46A' : '#FF4D73';
         ctx.beginPath();
-        ctx.arc(sx, sy, 3.2, 0, Math.PI * 2);
+        ctx.arc(pointerX + pt.x, pointerY + pt.y, 3.0, 0, Math.PI * 2);
         ctx.fill();
       }
     }
-    ctx.restore();
 
-    // Crisp cozy cream-coral center pointer dot
+    // Minimal crisp pointer dot at frame center (keeps aiming intuitive without obscuring view)
     ctx.fillStyle = '#FFFCF8';
-    ctx.strokeStyle = chainReady ? '#0EA5E9' : (isBhExpanded ? '#7C5CBF' : (isFever ? '#E9A825' : '#E76F51'));
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = chainReady ? '#0EA5E9' : (isBhExpanded ? '#7C5CBF' : (isFever ? '#E9A825' : '#FF2342'));
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.arc(pointerX, pointerY, 5.2, 0, Math.PI * 2);
+    ctx.arc(pointerX, pointerY, 3.4, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
