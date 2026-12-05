@@ -2988,54 +2988,10 @@
 
   // --------------------------------------------------------------------------
   // Player Cursor Attack Range: Top Creator Cozy 16:9 Studio Broadcast Frame
-  // 100% Transparent interior + Warm Cream/Espresso Outliner + Coral Viewfinder
-  // Corner Brackets + Compact Top-Left LIVE/FEVER Badge + Bottom Chapter-Ticked
-  // Fever Progress Bar + Mini Play-Button Aiming Reticle
+  // 100% Transparent interior + Full-Perimeter Coral/Gold Gradient Outliner
+  // + Compact Top-Left LIVE/FEVER Badge + Bottom Chapter-Ticked Fever Bar
+  // + Mini Play-Button Aiming Reticle
   // --------------------------------------------------------------------------
-  function drawCornerViewfinderBrackets(x, y, w, h, r, armLen, strokeColor, lineWidth) {
-    ctx.save();
-    ctx.strokeStyle = strokeColor;
-    ctx.lineWidth = lineWidth;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    const a = Math.min(armLen, Math.max(4, w * 0.14), Math.max(4, h * 0.22));
-
-    // Top-Left corner bracket
-    ctx.beginPath();
-    ctx.moveTo(x, y + r + a);
-    ctx.lineTo(x, y + r);
-    ctx.arcTo(x, y, x + r, y, r);
-    ctx.lineTo(x + r + a, y);
-    ctx.stroke();
-
-    // Top-Right corner bracket
-    ctx.beginPath();
-    ctx.moveTo(x + w - r - a, y);
-    ctx.lineTo(x + w - r, y);
-    ctx.arcTo(x + w, y, x + w, y + r, r);
-    ctx.lineTo(x + w, y + r + a);
-    ctx.stroke();
-
-    // Bottom-Right corner bracket
-    ctx.beginPath();
-    ctx.moveTo(x + w, y + h - r - a);
-    ctx.lineTo(x + w, y + h - r);
-    ctx.arcTo(x + w, y + h, x + w - r, y + h, r);
-    ctx.lineTo(x + w - r - a, y + h);
-    ctx.stroke();
-
-    // Bottom-Left corner bracket
-    ctx.beginPath();
-    ctx.moveTo(x + r + a, y + h);
-    ctx.lineTo(x + r, y + h);
-    ctx.arcTo(x, y + h, x, y + h - r, r);
-    ctx.lineTo(x, y + h - r - a);
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
   function drawCursorAttackAura(progress) {
     if (!pointerInside || ended || paused || !combat) return;
 
@@ -3049,9 +3005,22 @@
     const frameY = pointerY - halfH;
 
     const accentColor = isBhExpanded ? '#A78BFA' : (isFever ? '#E9C46A' : '#E76F51');
-    const frameStrokeColor = isBhExpanded
-      ? 'rgba(210, 192, 255, 0.96)'
-      : (isFever ? 'rgba(248, 222, 134, 0.97)' : 'rgba(255, 252, 248, 0.94)');
+
+    // Full-perimeter Top Creator warm gradient border (Coral -> Gold normally, Gold -> Coral in Fever)
+    const frameGrad = ctx.createLinearGradient(frameX, frameY, frameX + w, frameY + h);
+    if (isBhExpanded) {
+      frameGrad.addColorStop(0, '#A78BFA');
+      frameGrad.addColorStop(0.55, '#C4B5FD');
+      frameGrad.addColorStop(1, '#E9C46A');
+    } else if (isFever) {
+      frameGrad.addColorStop(0, '#FFF1A8');
+      frameGrad.addColorStop(0.5, '#E9C46A');
+      frameGrad.addColorStop(1, '#E76F51');
+    } else {
+      frameGrad.addColorStop(0, '#E76F51');
+      frameGrad.addColorStop(0.55, '#F09060');
+      frameGrad.addColorStop(1, '#E9C46A');
+    }
 
     ctx.save();
 
@@ -3061,7 +3030,7 @@
     const th = h * trailScale;
     ctx.strokeStyle = isBhExpanded
       ? 'rgba(155, 126, 222, 0.24)'
-      : (isFever ? 'rgba(233, 196, 106, 0.24)' : 'rgba(231, 111, 81, 0.20)');
+      : (isFever ? 'rgba(233, 196, 106, 0.26)' : 'rgba(231, 111, 81, 0.22)');
     ctx.lineWidth = 1.4;
     roundRectPath(ctx, trailX - tw * 0.5, trailY - th * 0.5, tw, th, cornerR * trailScale);
     ctx.stroke();
@@ -3069,31 +3038,37 @@
     // 2. Soft outer atmospheric glow ONLY along the border when Fever or Blackhole is active
     if (isBhExpanded || isFever) {
       ctx.save();
-      ctx.shadowColor = isBhExpanded ? 'rgba(155, 126, 222, 0.52)' : 'rgba(233, 196, 106, 0.50)';
+      ctx.shadowColor = isBhExpanded ? 'rgba(155, 126, 222, 0.52)' : 'rgba(233, 196, 106, 0.52)';
       ctx.shadowBlur = 15;
-      ctx.strokeStyle = isBhExpanded ? 'rgba(167, 139, 250, 0.42)' : 'rgba(233, 196, 106, 0.42)';
-      ctx.lineWidth = 4.6;
+      ctx.strokeStyle = isBhExpanded ? 'rgba(167, 139, 250, 0.45)' : 'rgba(233, 196, 106, 0.45)';
+      ctx.lineWidth = 4.8;
       roundRectPath(ctx, frameX, frameY, w, h, cornerR);
       ctx.stroke();
       ctx.restore();
     }
 
     // 3. Cozy illustrated espresso backing stroke (ensures crisp readability on day land & starry night)
-    ctx.strokeStyle = 'rgba(44, 37, 35, 0.50)';
-    ctx.lineWidth = isBhExpanded || isFever ? 5.0 : 4.4;
+    ctx.strokeStyle = 'rgba(44, 37, 35, 0.54)';
+    ctx.lineWidth = isBhExpanded || isFever ? 5.2 : 4.8;
     roundRectPath(ctx, frameX, frameY, w, h, cornerR);
     ctx.stroke();
 
-    // 4. Main warm-cream studio outliner (100% transparent interior!)
-    ctx.strokeStyle = frameStrokeColor;
-    ctx.lineWidth = isBhExpanded || isFever ? 2.5 : 2.1;
+    // 4. Full-perimeter Coral/Gold gradient studio outliner (100% transparent interior!)
+    ctx.strokeStyle = frameGrad;
+    ctx.lineWidth = isBhExpanded || isFever ? 2.9 : 2.6;
     roundRectPath(ctx, frameX, frameY, w, h, cornerR);
+    ctx.stroke();
+
+    // Subtle warm-cream inner highlight hairline for tactile matte-bevel depth
+    ctx.strokeStyle = 'rgba(255, 252, 248, 0.36)';
+    ctx.lineWidth = 0.9;
+    roundRectPath(ctx, frameX + 1.2, frameY + 1.2, w - 2.4, h - 2.4, Math.max(4, cornerR - 1.2));
     ctx.stroke();
 
     // 5. Bottom Cozy Fever Video Progress Bar (clipped neatly to inner rounded bottom edge)
     const feverRatio = clamp(feverDisplayRatio, 0, 1);
     const barH = clamp(h * 0.062, 5.0, 6.8);
-    const inset = 1.1;
+    const inset = 1.3;
     const innerW = Math.max(1, w - inset * 2);
     const barY = frameY + h - inset - barH;
     const playedW = innerW * feverRatio;
@@ -3138,19 +3113,7 @@
     }
     ctx.restore();
 
-    // 6. Signature Cozy Viewfinder Corner Brackets (hugging all 4 rounded corners)
-    drawCornerViewfinderBrackets(
-      frameX,
-      frameY,
-      w,
-      h,
-      cornerR,
-      clamp(halfH * 0.17, 6.5, 11),
-      accentColor,
-      isBhExpanded || isFever ? 3.1 : 2.7
-    );
-
-    // 7. Crisp Scrubber Handle at the leading edge of the Fever bar
+    // 6. Crisp Scrubber Handle at the leading edge of the Fever bar
     if (feverRatio > 0.015) {
       const knobX = clamp(frameX + inset + playedW, frameX + cornerR * 0.55, frameX + w - cornerR * 0.55);
       const knobY = barY + barH * 0.5;
