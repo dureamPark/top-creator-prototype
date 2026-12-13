@@ -102,7 +102,7 @@
     { key: 'bomb',      name: '폭탄 피해',    shortName: '폭탄',     icon: 'assets/upgrade_icons/bomb_unlock.png',      color: '#B34B3A', core: false },
     { key: 'collab',    name: '합방 피해',    shortName: '합방',     icon: 'assets/upgrade_icons/collab_unlock.png',    color: '#4A7C59', core: false },
     { key: 'chain',     name: '체인 피해',    shortName: '체인',     icon: 'assets/upgrade_icons/chain_unlock.png',     color: '#2E7BB5', core: false },
-    { key: 'blackhole', name: '게스트 중력',   shortName: '블랙홀',   icon: 'assets/upgrade_icons/blackhole_unlock.png', color: '#6E55A8', core: false },
+    { key: 'blackhole', name: '블랙홀 중력',   shortName: '블랙홀',   icon: 'assets/upgrade_icons/blackhole_unlock.png', color: '#8C5378', core: false },
     { key: 'laser',     name: '광선 피해',    shortName: '광선',     icon: 'assets/upgrade_icons/laser_unlock.png',     color: '#2D66C2', core: false }
   ];
 

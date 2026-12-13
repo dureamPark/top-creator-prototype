@@ -293,22 +293,22 @@
       statKey: 'collabCountLevel', perLv: 1, effectText: (lv) => lv > 0 ? `합방 인원 +${Math.ceil(lv / 2)} · 범위 강화` : '합방 Lv.2 달성 시 해금'
     },
 
-    // --- 보조 공격 5: 설치 및 블랙홀형 (게스트 출현) ---
+    // --- 보조 공격 5: 설치 및 블랙홀형 (알고리즘 블랙홀) ---
     {
-      id: 'sub_blackhole', code: 'G1', name: '보조공격: 게스트 출현 (블랙홀)',
+      id: 'sub_blackhole', code: 'G1', name: '보조공격: 알고리즘 블랙홀',
       category: 'sub', iconImg: 'assets/upgrade_icons/blackhole_unlock.png', x: -310, y: -145,
       parents: ['sub_collab'], unlockParentLv: 1, maxLv: 8,
       baseCost: 9500, costMult: 1.65, currency: 'gold',
-      desc: '맵 중앙에 게스트 프로필이 출현하며, 커서 접촉 시 모든 시청자를 중심으로 끌어당기고 공격 범위를 확장합니다.',
-      statKey: 'blackholeLevel', perLv: 1, effectText: (lv) => lv > 0 ? `블랙홀 Lv.${lv} (범위 ×${(1.35 + lv * 0.06).toFixed(2)})` : '해금 시 중앙 게스트 출현'
+      desc: '맵 중앙에 알고리즘 블랙홀 코어가 생성되며, 커서 접촉 시 모든 시청자를 중심으로 끌어당기고 공격 범위를 확장합니다.',
+      statKey: 'blackholeLevel', perLv: 1, effectText: (lv) => lv > 0 ? `블랙홀 Lv.${lv} (범위 ×${(1.35 + lv * 0.06).toFixed(2)})` : '해금 시 알고리즘 블랙홀 생성'
     },
     {
-      id: 'sub_blackhole_power', code: 'G2', name: '게스트 중력 & 쿨타임 강화',
+      id: 'sub_blackhole_power', code: 'G2', name: '블랙홀 중력 & 쿨타임 강화',
       category: 'sub', iconImg: 'assets/upgrade_icons/blackhole_cd.png', x: -310, y: -290,
       parents: ['sub_blackhole'], unlockParentLv: 2, maxLv: 5,
       baseCost: 19000, costMult: 1.7, currency: 'gold',
-      desc: '게스트 출현 재사용 대기시간을 단축하고 흡인 중력을 강화합니다.',
-      statKey: 'blackholePowerLevel', perLv: 1, effectText: (lv) => lv > 0 ? `쿨타임 -${lv * 1.2}초 · 중력 강화` : '게스트 출현 Lv.2 달성 시 해금'
+      desc: '알고리즘 블랙홀의 재사용 대기시간을 단축하고 흡인 중력을 강화합니다.',
+      statKey: 'blackholePowerLevel', perLv: 1, effectText: (lv) => lv > 0 ? `쿨타임 -${lv * 1.2}초 · 중력 강화` : '알고리즘 블랙홀 Lv.2 달성 시 해금'
     },
 
     // --- BOTTOM BRANCH: 경제 & 성장 (재화 / MCP / 아티팩트 발굴) ---
@@ -577,7 +577,7 @@
         shopBlocks: [
           { id: 'shop-1', name: '플레이 L-앵글', tier: 1, category: 'regen', statShort: '+1.25', statLabel: '처치 시간회복 +1.25%', priceText: '0.8K', priceVal: 800, shape: [[0,0],[1,0],[1,1]] },
           { id: 'shop-2', name: '실버 T-코어', tier: 2, category: 'subs', statShort: '+2.60', statLabel: '구독자 보너스 +2.60%', priceText: '2K', priceVal: 2000, shape: [[0,0],[0,1],[0,2],[1,1]] },
-          { id: 'shop-3', name: '골드 롱 레일', tier: 3, category: 'blackhole', statShort: '+4.40', statLabel: '게스트 중력 +4.40%', priceText: '4K', priceVal: 4000, shape: [[0,0],[0,1],[0,2],[0,3]] },
+          { id: 'shop-3', name: '골드 롱 레일', tier: 3, category: 'blackhole', statShort: '+4.40', statLabel: '블랙홀 중력 +4.40%', priceText: '4K', priceVal: 4000, shape: [[0,0],[0,1],[0,2],[0,3]] },
           { id: 'shop-4', name: '다이아 Z-코어', tier: 4, category: 'spawn', statShort: '+6.90', statLabel: '스폰 개체 수 +6.90%', priceText: '8K', priceVal: 8000, shape: [[0,0],[0,1],[1,1],[1,2]] },
           { id: 'shop-5', name: '루비 크라운 큐브', tier: 5, category: 'all', statShort: '+12.00', statLabel: '올스탯 +12.00%', priceText: '15K', priceVal: 15000, shape: [[0,0],[0,1],[1,0],[1,1]] }
         ],

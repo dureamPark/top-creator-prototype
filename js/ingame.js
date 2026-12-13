@@ -2,8 +2,8 @@
 // Top Creator - In-Game Session Screen (Crown-Jewel Interactive Canvas Module)
 // 1) Korea-Centered Radial World Map Zoom-Out with Seamless Horizontal Tiling
 // 2) Real Curved Earth Day-to-Night Solar Terminator Shadow (East -> West)
-// 3) All 5 Sub-Attacks: SuperChat Bomb, Collab Creator, Share Chain,
-//    Guest Blackhole Vortex, and Sequential HYPE! Mega Laser
+// 3) All 5 Sub-Attacks: SuperChat Bomb, 16:9 Collab Frame, Share Chain,
+//    Algorithm Blackhole Vortex, and Cozy Studio HYPE! Mega Laser
 // 4) Cozy ESC Pause Menu (PDF Page 5 Right Mockup) & Minimal Bottom-Left HUD
 // ============================================================================
 (function () {
@@ -188,7 +188,7 @@
   let chainReady = false;
   let chainArcs = [];
 
-  // 4. 설치 및 블랙홀형 (게스트 출현: 중앙 오브 -> 커서 접촉 시 흡인 + 범위 확장)
+  // 4. 설치 및 블랙홀형 (알고리즘 블랙홀: 중앙 코어 -> 커서 접촉 시 흡인 + 범위 확장)
   let blackholeState = {
     cooldownTimer: 4.5,
     orb: null,
@@ -704,7 +704,7 @@
       r: radius * 0.94,
       maxR: radius * (isManualClick ? 1.15 : 1.08),
       alpha: isManualClick ? 0.62 : 0.40,
-      color: isBhActive ? '#9B7EDE' : (isFever ? '#E9C46A' : '#E76F51'),
+      color: isBhActive ? '#9E638A' : (isFever ? '#E9C46A' : '#E76F51'),
       lineWidth: isManualClick ? 2.6 : 1.8
     });
     if (isManualClick) {
@@ -775,9 +775,9 @@
     v.hp -= dmg;
     const dmgLabel = dmg >= 100 ? fmtCompact(dmg) : (dmg >= 10 ? String(Math.round(dmg)) : dmg.toFixed(1).replace(/\.0$/, ''));
     const textColor =
-      source === 'chain' ? '#0284C7' :
-      source === 'laser' ? '#2563EB' :
-      source === 'collab' ? '#3E6B47' :
+      source === 'chain' ? '#357ABD' :
+      source === 'laser' ? '#D95338' :
+      source === 'collab' ? '#3F7259' :
       isCrit ? '#E76F51' : '#3E322C';
 
     spawnFloatingText(
@@ -822,12 +822,13 @@
       if (chainGauge >= combat.chain.requiredGauge) {
         chainReady = true;
         ripples.push({
+          shape: 'videoFrame',
           x: pointerX,
           y: pointerY,
-          r: 14,
-          maxR: getEffectiveAttackRadius() * 1.18,
+          r: getEffectiveAttackRadius() * 0.96,
+          maxR: getEffectiveAttackRadius() * 1.24,
           alpha: 0.72,
-          color: '#38BDF8',
+          color: '#4A90E2',
           lineWidth: 3.0
         });
       }
@@ -1216,7 +1217,7 @@
             };
             collabAgents.push(agent);
           }
-          spawnFloatingText(pointerX, pointerY - getEffectiveAttackRadius() * 0.72, '합방 출격!', true, '#588157');
+          spawnFloatingText(pointerX, pointerY - getEffectiveAttackBox().halfH - 12, '합방 출격!', true, '#3F7259');
         }
       }
     }
@@ -1259,29 +1260,28 @@
         a.x = clamp(a.x + a.vx * dt, margin, canvasW - margin);
         a.y = clamp(a.y + a.vy * dt, margin, canvasH - margin);
 
-        // Automatic attacks on viewers inside collab radius
+        // Automatic attacks on viewers inside 16:9 collab video frame hitbox
         a.attackTimer += dt;
         if (a.attackTimer >= attackInterval) {
           a.attackTimer -= attackInterval;
           a.attackPulse = 1.0;
 
+          const collabBox = getEffectiveAttackBox(a.radius);
           ripples.push({
+            shape: 'videoFrame',
             x: a.x,
             y: a.y,
-            r: a.radius * 0.22,
-            maxR: a.radius * 1.04,
+            r: a.radius * 0.94,
+            maxR: a.radius * 1.12,
             alpha: 0.54,
-            color: '#588157',
-            lineWidth: 2.3
+            color: '#4E8A6E',
+            lineWidth: 2.2
           });
 
           for (let vIdx = viewers.length - 1; vIdx >= 0; vIdx--) {
             const v = viewers[vIdx];
             const vp = normToScreen(v.nx, v.ny, metrics);
-            const vdx = vp.x - a.x;
-            const vdy = vp.y - a.y;
-            const reach = a.radius + v.hitRadius;
-            if (vdx * vdx + vdy * vdy <= reach * reach) {
+            if (isPointInAttackBox(vp.x, vp.y, a.x, a.y, v.hitRadius, collabBox)) {
               const isCrit = Math.random() * 100 < combat.critChance;
               const dmg = combat.damage * (spec.damageMult || 0.9) * (isCrit ? combat.critMult : 1);
               damageViewer(v, dmg, isCrit, a.x, a.y, 'collab');
@@ -1295,7 +1295,7 @@
         const dist = Math.hypot(dx, dy);
         const returnSpeed = Math.max(moveSpeed * 1.9, 380);
         if (dist <= 26 || a.age >= a.duration + 2.6) {
-          spawnParticles(pointerX, pointerY, 6, ['#588157', '#E9C46A', '#FFFCF8'], 0.75);
+          spawnParticles(pointerX, pointerY, 6, ['#4E8A6E', '#E9C46A', '#FFFCF8'], 0.75);
           collabAgents.splice(i, 1);
           continue;
         }
@@ -1307,25 +1307,29 @@
   }
 
   // --------------------------------------------------------------------------
-  // Sub-Attack 3: 체인(전이)형 (공유 — 스태틱 단검)
+  // Sub-Attack 3: 체인(전이)형 (공유 — 코지 바이럴 공유 시그널 리본)
   // --------------------------------------------------------------------------
-  function buildJaggedArcPoints(x1, y1, x2, y2) {
-    const pts = [{ x: x1, y: y1 }];
+  function buildCozyShareArcPoints(x1, y1, x2, y2) {
+    const pts = [];
     const dx = x2 - x1;
     const dy = y2 - y1;
     const len = Math.hypot(dx, dy) || 1;
     const nx = -dy / len;
     const ny = dx / len;
-    const segs = 5;
-    for (let s = 1; s < segs; s++) {
-      const t = s / segs;
-      const amp = Math.min(22, len * 0.14) * (s % 2 === 0 ? 1 : -1) * randRange(0.55, 1.15);
+    // Gentle bouncy arc curve so viral shares look lively & cozy (not jagged sci-fi lightning)
+    const archDir = (x1 + y1) % 2 > 1 ? 1 : -1;
+    const archHeight = clamp(len * 0.20, 14, 42) * archDir;
+    const cx = (x1 + x2) * 0.5 + nx * archHeight;
+    const cy = (y1 + y2) * 0.5 + ny * archHeight - Math.min(18, len * 0.08);
+    const steps = 10;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps;
+      const inv = 1 - t;
       pts.push({
-        x: x1 + dx * t + nx * amp,
-        y: y1 + dy * t + ny * amp
+        x: inv * inv * x1 + 2 * inv * t * cx + t * t * x2,
+        y: inv * inv * y1 + 2 * inv * t * cy + t * t * y2
       });
     }
-    pts.push({ x: x2, y: y2 });
     return pts;
   }
 
@@ -1368,30 +1372,30 @@
       bounced += 1;
 
       chainArcs.push({
-        points: buildJaggedArcPoints(curPos.x, curPos.y, nearestPos.x, nearestPos.y),
-        age: -step * 0.032,
-        duration: 0.36
+        points: buildCozyShareArcPoints(curPos.x, curPos.y, nearestPos.x, nearestPos.y),
+        age: -step * 0.036,
+        duration: 0.42
       });
 
-      spawnParticles(nearestPos.x, nearestPos.y, 4, ['#38BDF8', '#FDE047', '#FFFCF8'], 0.75);
+      spawnParticles(nearestPos.x, nearestPos.y, 4, ['#4A90E2', '#E9C46A', '#FFFCF8'], 0.78);
       damageViewer(nearest, chainDmg, false, curPos.x, curPos.y, 'chain');
       curPos = nearestPos;
     }
 
     if (bounced > 0) {
-      spawnFloatingText(originPos.x, originPos.y - 30, `공유 ×${bounced}!`, true, '#0284C7');
+      spawnFloatingText(originPos.x, originPos.y - 30, `공유 ×${bounced}!`, true, '#357ABD');
     }
   }
 
   // --------------------------------------------------------------------------
-  // Sub-Attack 4: 설치 및 블랙홀형 (게스트 출현 — 아우솔 E)
+  // Sub-Attack 4: 설치 및 블랙홀형 (알고리즘 블랙홀)
   // --------------------------------------------------------------------------
-  function updateBlackholeGuest(dt, metrics) {
+  function updateBlackhole(dt, metrics) {
     if (!combat || !combat.blackhole || !combat.blackhole.unlocked) return;
 
     const spec = combat.blackhole;
 
-    // Cooldown ticks ONLY while no guest orb or active blackhole exists
+    // Cooldown ticks ONLY while no blackhole orb or active vortex exists
     if (!blackholeState.orb && !blackholeState.active) {
       if (!ended) {
         blackholeState.cooldownTimer -= dt;
@@ -1409,27 +1413,27 @@
             r: 12,
             maxR: 72,
             alpha: 0.78,
-            color: '#8B6BC7',
+            color: '#8C5378',
             lineWidth: 3.0
           });
-          spawnFloatingText(ox, oy - 34, '게스트 대기중!', true, '#7C5CBF');
+          spawnFloatingText(ox, oy - 34, '블랙홀 출현!', true, '#7D4B6D');
         }
       }
       return;
     }
 
-    // Pulsing Guest Profile pickup near center awaiting player cursor contact
+    // Pulsing Algorithm Blackhole core near center awaiting player cursor contact
     if (blackholeState.orb) {
       const orb = blackholeState.orb;
       orb.age += dt;
       if (!ended && pointerInside) {
         if (isPointInAttackBox(orb.x, orb.y, pointerX, pointerY, 24)) {
-          const dust = Array.from({ length: 24 }, (_, idx) => ({
-            angle: (Math.PI * 2 * idx) / 24 + randRange(-0.2, 0.2),
-            dist: randRange(48, 210),
+          const dust = Array.from({ length: 26 }, (_, idx) => ({
+            angle: (Math.PI * 2 * idx) / 26 + randRange(-0.2, 0.2),
+            dist: randRange(46, 210),
             speed: randRange(95, 165),
-            size: randRange(2.0, 4.2),
-            color: idx % 3 === 0 ? '#E9C46A' : (idx % 2 === 0 ? '#C4B5FD' : '#FFFCF8')
+            size: randRange(2.0, 4.0),
+            color: idx % 3 === 0 ? '#E9C46A' : (idx % 2 === 0 ? '#E76F51' : '#FFFCF8')
           }));
           blackholeState.active = {
             x: orb.x,
@@ -1448,11 +1452,11 @@
             r: 20,
             maxR: 185,
             alpha: 0.85,
-            color: '#9B7EDE',
+            color: '#8C5378',
             lineWidth: 4.0
           });
-          spawnParticles(orb.x, orb.y, 16, ['#9B7EDE', '#E9C46A', '#7C5CBF', '#FFFCF8'], 1.25);
-          spawnFloatingText(orb.x, orb.y - 34, '게스트 출현!', true, '#7C5CBF');
+          spawnParticles(orb.x, orb.y, 16, ['#8C5378', '#E9C46A', '#E76F51', '#FFFCF8'], 1.25);
+          spawnFloatingText(orb.x, orb.y - 34, '알고리즘 블랙홀!', true, '#7D4B6D');
         }
       }
       return;
@@ -1617,13 +1621,13 @@
         const laserDmg = combat.damage * (spec.damageMult || 4.45);
         const { ox, oy, ux, uy, len } = activeLaser;
 
-        // Burst sparks along the beam path inside the visible viewport
+        // Burst warm studio sparks along the beam path inside the visible viewport
         for (let s = 0; s < 14; s++) {
           const distAlong = randRange(120, Math.min(len - 120, Math.hypot(canvasW, canvasH)));
           const px = ox + ux * distAlong;
           const py = oy + uy * distAlong;
           if (px >= 0 && px <= canvasW && py >= 0 && py <= canvasH) {
-            spawnParticles(px, py, 2, ['#3B82D6', '#FFFCF8', '#E76F51', '#93C5FD'], 1.2);
+            spawnParticles(px, py, 2, ['#E76F51', '#E9C46A', '#F4A261', '#FFFCF8'], 1.2);
           }
         }
 
@@ -1764,7 +1768,7 @@
     // Update ALL 5 Sub-Attacks cleanly
     updateSuperchatBombs(dt, metrics);
     updateCollabAgents(dt, metrics);
-    updateBlackholeGuest(dt, metrics);
+    updateBlackhole(dt, metrics);
     updateHypeLaser(dt, metrics);
 
     // Update viewers (animations, gentle walking, hit recovery)
@@ -2186,7 +2190,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // Sub-Attack Renderers (Bomb, Collab, Blackhole Vortex & Guest Orb, HYPE! Laser)
+  // Sub-Attack Renderers (SuperChat Card, 16:9 Collab Frame, Algorithm Blackhole, Cozy HYPE! Beam)
   // --------------------------------------------------------------------------
   function drawSuperchatBombs(metrics) {
     if (superchatBombs.length === 0) return;
@@ -2196,86 +2200,135 @@
       const b = superchatBombs[i];
       const sp = normToScreen(b.nx, b.ny, metrics);
       const spawnEase = easeOutCubic(clamp(b.age / 0.25, 0, 1));
-      const bobY = Math.sin(sessionElapsed * 4.4 + b.pulsePhase) * 3.2;
-      const pulse = 1 + Math.sin(sessionElapsed * 6.0 + b.pulsePhase) * 0.07;
+      const bobY = Math.sin(sessionElapsed * 4.2 + b.pulsePhase) * 3.0;
+      const fuseRatio = b.autoExplode ? clamp(1 - b.age / Math.max(0.1, b.fuseDuration), 0, 1) : 1;
+      const urgentWobble = (b.autoExplode && fuseRatio < 0.32)
+        ? Math.sin(sessionElapsed * 36 + b.pulsePhase) * 0.08 * (1 - fuseRatio / 0.32)
+        : 0;
+      const pulse = 1 + Math.sin(sessionElapsed * 5.6 + b.pulsePhase) * 0.05;
+
       const x = sp.x;
       const y = sp.y + bobY;
-      const r = 21 * spawnEase;
+      const cardW = 54 * spawnEase;
+      const cardH = 38 * spawnEase;
+      const cr = 10 * spawnEase;
 
       ctx.save();
 
       // Ground contact shadow
       ctx.fillStyle = 'rgba(74, 58, 45, 0.18)';
       ctx.beginPath();
-      ctx.ellipse(sp.x, sp.y + 21, 16 * spawnEase, 6.5 * spawnEase, 0, 0, Math.PI * 2);
+      ctx.ellipse(sp.x, sp.y + 26 * spawnEase, 22 * spawnEase, 7 * spawnEase, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Warm coral pulsing invite ring
-      ctx.strokeStyle = 'rgba(231, 111, 81, 0.58)';
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.arc(x, y, (r + 7) * pulse, 0, Math.PI * 2);
+      // Warm golden-coral invite halo ring
+      ctx.strokeStyle = (b.autoExplode && fuseRatio < 0.32)
+        ? 'rgba(231, 111, 81, 0.72)'
+        : 'rgba(233, 196, 106, 0.62)';
+      ctx.lineWidth = 2.2;
+      roundRectPath(
+        ctx,
+        x - (cardW * 0.5 + 5) * pulse,
+        y - (cardH * 0.5 + 5) * pulse,
+        (cardW + 10) * pulse,
+        (cardH + 10) * pulse,
+        cr + 4
+      );
       ctx.stroke();
 
-      // Cozy cream token medallion
+      ctx.translate(x, y);
+      ctx.rotate(urgentWobble);
+
+      // Tactile 3D coral-terracotta bottom lip (matches cozy studio buttons)
+      ctx.fillStyle = '#C8553D';
+      roundRectPath(ctx, -cardW * 0.5, -cardH * 0.5 + 3.2, cardW, cardH, cr);
+      ctx.fill();
+
+      // Main warm cream SuperChat card body
       ctx.fillStyle = '#FFFCF8';
-      ctx.strokeStyle = '#E76F51';
-      ctx.lineWidth = 3;
+      roundRectPath(ctx, -cardW * 0.5, -cardH * 0.5, cardW, cardH, cr);
+      ctx.fill();
+
+      // Speech-bubble pointer tail at bottom center (warm cream fill + espresso V-outline)
+      ctx.fillStyle = '#FFFCF8';
+      ctx.strokeStyle = '#2C2523';
+      ctx.lineWidth = 2.0;
+      ctx.lineJoin = 'round';
       ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.moveTo(-5.5 * spawnEase, cardH * 0.5 - 0.5);
+      ctx.lineTo(0, cardH * 0.5 + 6.0 * spawnEase);
+      ctx.lineTo(5.5 * spawnEase, cardH * 0.5 - 0.5);
       ctx.fill();
       ctx.stroke();
 
-      // Inner warm gold rim
-      ctx.strokeStyle = '#E9C46A';
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.arc(x, y, Math.max(1, r - 3.5), 0, Math.PI * 2);
-      ctx.stroke();
+      // Clipped Coral SuperChat header banner + optional bottom fuse bar
+      ctx.save();
+      roundRectPath(ctx, -cardW * 0.5, -cardH * 0.5, cardW, cardH, cr);
+      ctx.clip();
 
-      // Icon image or cozy vector bomb fallback
-      if (bombImg && bombImg.complete && bombImg.naturalWidth > 0) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(x, y, Math.max(1, r - 4), 0, Math.PI * 2);
-        ctx.clip();
-        const iconSize = r * 1.52;
-        ctx.drawImage(bombImg, x - iconSize * 0.5, y - iconSize * 0.5, iconSize, iconSize);
-        ctx.restore();
-      } else {
-        ctx.fillStyle = '#2C2523';
-        ctx.beginPath();
-        ctx.arc(x, y + 2, r * 0.45, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = '#E9C46A';
-        ctx.font = '900 12px Pretendard, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('$', x, y + 2);
-      }
+      const headerH = cardH * 0.44;
+      const headGrad = ctx.createLinearGradient(-cardW * 0.5, -cardH * 0.5, cardW * 0.5, -cardH * 0.5);
+      headGrad.addColorStop(0, '#E76F51');
+      headGrad.addColorStop(1, '#F09060');
+      ctx.fillStyle = headGrad;
+      ctx.fillRect(-cardW * 0.5, -cardH * 0.5, cardW, headerH);
 
-      // Auto-explode fuse ring countdown
+      // Tiny gold highlight line under coral header
+      ctx.fillStyle = '#E9C46A';
+      ctx.fillRect(-cardW * 0.5, -cardH * 0.5 + headerH - 1.5, cardW, 1.8);
+
+      // Auto-explode fuse bar along bottom inside card
       if (b.autoExplode) {
-        const ratio = clamp(1 - b.age / Math.max(0.1, b.fuseDuration), 0, 1);
-        ctx.strokeStyle = ratio < 0.3 ? '#E76F51' : '#E9A825';
-        ctx.lineWidth = 3.2;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(x, y, r + 4.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ratio);
-        ctx.stroke();
+        const barH = 4.2 * spawnEase;
+        ctx.fillStyle = 'rgba(44, 37, 35, 0.16)';
+        ctx.fillRect(-cardW * 0.5, cardH * 0.5 - barH, cardW, barH);
+        ctx.fillStyle = fuseRatio < 0.32 ? '#E76F51' : '#E9A825';
+        ctx.fillRect(-cardW * 0.5, cardH * 0.5 - barH, cardW * fuseRatio, barH);
       }
+      ctx.restore();
 
-      // Crisp cozy pill tag
-      const pillW = 44 * spawnEase;
-      const pillH = 15 * spawnEase;
-      ctx.fillStyle = '#E76F51';
-      roundRectPath(ctx, x - pillW * 0.5, y + r - 3, pillW, pillH, 7);
+      // Crisp espresso outer card outline
+      ctx.strokeStyle = '#2C2523';
+      ctx.lineWidth = 2.1;
+      roundRectPath(ctx, -cardW * 0.5, -cardH * 0.5, cardW, cardH, cr);
+      ctx.stroke();
+
+      // Header gold coin emblem + '슈퍼챗' micro-title
+      const coinR = 5.4 * spawnEase;
+      const coinX = -cardW * 0.5 + 10.5 * spawnEase;
+      const coinY = -cardH * 0.5 + cardH * 0.22;
+      ctx.fillStyle = '#E9C46A';
+      ctx.strokeStyle = '#FFFCF8';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(coinX, coinY, coinR, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = '#FFFCF8';
-      ctx.font = '900 9.5px Pretendard, sans-serif';
+      ctx.stroke();
+
+      ctx.fillStyle = '#2C2523';
+      ctx.font = `900 ${Math.max(7, Math.round(8 * spawnEase))}px Pretendard, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('슈퍼챗', x, y + r + pillH * 0.5 - 2.5);
+      ctx.fillText('$', coinX, coinY + 0.5);
+
+      ctx.fillStyle = '#FFFCF8';
+      ctx.font = `900 ${Math.max(8, Math.round(9.5 * spawnEase))}px Pretendard, sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('슈퍼챗', coinX + coinR + 3.2 * spawnEase, coinY + 0.5);
+
+      // Lower body: cozy bomb icon + sparkling donation accent
+      const iconY = cardH * 0.17;
+      if (bombImg && bombImg.complete && bombImg.naturalWidth > 0) {
+        const iconSize = 16.5 * spawnEase;
+        ctx.drawImage(bombImg, -iconSize * 0.5, iconY - iconSize * 0.5, iconSize, iconSize);
+      } else {
+        ctx.fillStyle = '#E76F51';
+        ctx.font = `900 ${Math.max(9, Math.round(11 * spawnEase))}px Pretendard, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('★', 0, iconY);
+      }
 
       ctx.restore();
     }
@@ -2284,22 +2337,24 @@
   function drawCollabAgents() {
     if (collabAgents.length === 0) return;
 
-    const collabImg = subIcons.collab;
     for (let i = 0; i < collabAgents.length; i++) {
       const a = collabAgents[i];
       const isReturning = a.state === 'returning';
       const enterScale = easeOutCubic(clamp(a.age / 0.24, 0, 1));
-      const pulseScale = 1 + a.attackPulse * 0.065;
-      const r = a.radius * enterScale * pulseScale;
+      const pulseScale = 1 + a.attackPulse * 0.042;
+      const box = getEffectiveAttackBox(a.radius * enterScale * pulseScale);
+      const { halfW, halfH, w, h, cornerR } = box;
+      const frameX = a.x - halfW;
+      const frameY = a.y - halfH;
 
       ctx.save();
-      ctx.globalAlpha = isReturning ? 0.68 : 1.0;
+      ctx.globalAlpha = isReturning ? 0.72 : 1.0;
 
-      // Subtle dotted return tether while gliding back to player cursor
+      // Subtle sage-gold dotted broadcast tether while gliding back to player's 16:9 frame
       if (isReturning) {
-        ctx.strokeStyle = 'rgba(88, 129, 87, 0.45)';
-        ctx.lineWidth = 1.8;
-        ctx.setLineDash([5, 6]);
+        ctx.strokeStyle = 'rgba(78, 138, 110, 0.55)';
+        ctx.lineWidth = 2.0;
+        ctx.setLineDash([6, 6]);
         ctx.beginPath();
         ctx.moveTo(a.x, a.y);
         ctx.lineTo(pointerX, pointerY);
@@ -2307,83 +2362,127 @@
         ctx.setLineDash([]);
       }
 
-      // Soft sage-emerald & cream attack space fill (mirrors player attack ring silhouette!)
-      const fillGrad = ctx.createRadialGradient(a.x, a.y, 4, a.x, a.y, Math.max(6, r));
-      fillGrad.addColorStop(0, 'rgba(255, 252, 248, 0.24)');
-      fillGrad.addColorStop(0.72, 'rgba(88, 129, 87, 0.14)');
-      fillGrad.addColorStop(1, 'rgba(233, 196, 106, 0.04)');
-      ctx.fillStyle = fillGrad;
-      ctx.beginPath();
-      ctx.arc(a.x, a.y, r, 0, Math.PI * 2);
-      ctx.fill();
+      // 1. Full-perimeter Sage-Teal -> Creator Gold gradient border (sibling of player's 16:9 cursor!)
+      const frameGrad = ctx.createLinearGradient(frameX, frameY, frameX + w, frameY + h);
+      frameGrad.addColorStop(0, '#3F7259');
+      frameGrad.addColorStop(0.55, '#5FA081');
+      frameGrad.addColorStop(1, '#E9C46A');
 
-      // Rotating dashed outer ring in sage-emerald & warm cream
-      ctx.save();
-      ctx.translate(a.x, a.y);
-      ctx.rotate(-sessionElapsed * 0.72 + a.phase);
-      ctx.strokeStyle = 'rgba(88, 129, 87, 0.85)';
-      ctx.lineWidth = 2.4;
-      ctx.setLineDash([10, 6]);
-      ctx.beginPath();
-      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      // 2. Cozy espresso backing stroke for crisp contrast on parchment day & starry night
+      ctx.strokeStyle = 'rgba(44, 37, 35, 0.50)';
+      ctx.lineWidth = 4.4;
+      roundRectPath(ctx, frameX, frameY, w, h, cornerR);
       ctx.stroke();
-      ctx.setLineDash([]);
 
-      // Warm gold accent pips orbiting ring
-      for (let k = 0; k < 3; k++) {
-        const ang = (Math.PI * 2 * k) / 3;
-        ctx.fillStyle = '#E9C46A';
-        ctx.beginPath();
-        ctx.arc(Math.cos(ang) * r, Math.sin(ang) * r, 3.0, 0, Math.PI * 2);
-        ctx.fill();
+      // 3. Sage-Teal -> Gold studio outliner (100% transparent interior so viewers stay crystal clear!)
+      ctx.strokeStyle = frameGrad;
+      ctx.lineWidth = 2.4;
+      roundRectPath(ctx, frameX, frameY, w, h, cornerR);
+      ctx.stroke();
+
+      // Subtle warm-cream inner bevel hairline
+      ctx.strokeStyle = 'rgba(255, 252, 248, 0.34)';
+      ctx.lineWidth = 0.85;
+      roundRectPath(ctx, frameX + 1.2, frameY + 1.2, w - 2.4, h - 2.4, Math.max(4, cornerR - 1.2));
+      ctx.stroke();
+
+      // 4. Bottom Clipped Remaining-Duration Progress Bar (matches player's 16:9 Fever bar!)
+      const lifeRatio = isReturning ? 0 : clamp(1 - a.age / Math.max(0.1, a.duration), 0, 1);
+      const barH = clamp(h * 0.064, 4.4, 6.0);
+      const inset = 1.2;
+      const innerW = Math.max(1, w - inset * 2);
+      const barY = frameY + h - inset - barH;
+      const fillW = innerW * lifeRatio;
+
+      ctx.save();
+      roundRectPath(ctx, frameX + inset, frameY + inset, innerW, h - inset * 2, Math.max(4, cornerR - inset));
+      ctx.clip();
+
+      ctx.fillStyle = 'rgba(44, 37, 35, 0.48)';
+      ctx.fillRect(frameX + inset, barY, innerW, barH);
+
+      ctx.fillStyle = 'rgba(255, 252, 248, 0.28)';
+      ctx.fillRect(frameX + inset, barY, innerW, 0.9);
+
+      if (fillW > 0.5) {
+        const progGrad = ctx.createLinearGradient(frameX + inset, barY, frameX + inset + Math.max(16, fillW), barY);
+        progGrad.addColorStop(0, '#3F7259');
+        progGrad.addColorStop(0.68, '#63A389');
+        progGrad.addColorStop(1, '#E9C46A');
+        ctx.fillStyle = progGrad;
+        ctx.fillRect(frameX + inset, barY, fillW, barH);
+      }
+
+      // Chapter ticks at 25% / 50% / 75%
+      ctx.fillStyle = 'rgba(44, 37, 35, 0.42)';
+      for (let q = 1; q <= 3; q++) {
+        const tx = frameX + inset + innerW * (q * 0.25);
+        ctx.fillRect(tx - 0.55, barY, 1.1, barH);
       }
       ctx.restore();
 
-      // Remaining active time arc softly framing inner medallion
-      const badgeR = 17 * enterScale;
-      if (!isReturning) {
-        const lifeRatio = clamp(1 - a.age / Math.max(0.1, a.duration), 0, 1);
-        ctx.strokeStyle = '#E9C46A';
-        ctx.lineWidth = 2.8;
-        ctx.lineCap = 'round';
+      // Tiny scrubber knob at remaining-duration edge
+      if (lifeRatio > 0.02) {
+        const knobX = clamp(frameX + inset + fillW, frameX + cornerR * 0.55, frameX + w - cornerR * 0.55);
+        const knobY = barY + barH * 0.5;
+        const knobR = clamp(barH * 0.68, 3.2, 4.4);
+        ctx.fillStyle = '#5FA081';
+        ctx.strokeStyle = '#FFFCF8';
+        ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.arc(a.x, a.y, badgeR + 3.5, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * lifeRatio);
+        ctx.arc(knobX, knobY, knobR, 0, Math.PI * 2);
+        ctx.fill();
         ctx.stroke();
       }
 
-      // Center cream creator badge with miniature collab icon
-      ctx.fillStyle = '#FFFCF8';
-      ctx.strokeStyle = '#588157';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.arc(a.x, a.y, badgeR, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      // 5. Compact Top-Left '● 합방' Broadcast Badge straddling the top-left border
+      const badgeH = 14;
+      const badgeW = 42;
+      const badgeX = frameX + Math.max(cornerR * 0.82, 9);
+      const badgeY = frameY - badgeH * 0.5;
 
-      if (collabImg && collabImg.complete && collabImg.naturalWidth > 0) {
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(a.x, a.y, Math.max(1, badgeR - 2.5), 0, Math.PI * 2);
-        ctx.clip();
-        const iconSize = badgeR * 1.55;
-        ctx.drawImage(collabImg, a.x - iconSize * 0.5, a.y - iconSize * 0.5, iconSize, iconSize);
-        ctx.restore();
-      }
-
-      // Crisp '합방' pill badge
-      const pillW = 34 * enterScale;
-      const pillH = 14 * enterScale;
-      ctx.fillStyle = '#588157';
+      ctx.fillStyle = '#3F7259';
       ctx.strokeStyle = '#E9C46A';
-      ctx.lineWidth = 1.2;
-      roundRectPath(ctx, a.x - pillW * 0.5, a.y + badgeR - 2, pillW, pillH, 6);
+      ctx.lineWidth = 1.3;
+      roundRectPath(ctx, badgeX, badgeY, badgeW, badgeH, 7);
       ctx.fill();
       ctx.stroke();
+
+      const dotPulse = 0.68 + 0.32 * Math.sin(sessionElapsed * 5.2 + a.phase);
+      ctx.save();
+      ctx.globalAlpha = dotPulse * (isReturning ? 0.72 : 1.0);
+      ctx.fillStyle = '#FFF1A8';
+      ctx.beginPath();
+      ctx.arc(badgeX + 7.2, badgeY + badgeH * 0.5, 2.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
       ctx.fillStyle = '#FFFCF8';
-      ctx.font = '900 9.5px Pretendard, sans-serif';
-      ctx.textAlign = 'center';
+      ctx.font = '900 8.5px Pretendard, sans-serif';
+      ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      ctx.fillText('합방', a.x, a.y + badgeR + pillH * 0.5 - 1.5);
+      ctx.fillText('합방', badgeX + 12.6, badgeY + badgeH * 0.5 + 0.4);
+
+      // 6. Subtle miniature sage-teal Play-Triangle center reticle (keeps interior clean!)
+      const retScale = 1 + a.attackPulse * 0.24;
+      const triR = 4.2 * retScale * enterScale;
+      ctx.save();
+      ctx.translate(a.x, a.y);
+      ctx.beginPath();
+      ctx.moveTo(-triR * 0.62, -triR * 0.82);
+      ctx.lineTo(triR * 0.96, 0);
+      ctx.lineTo(-triR * 0.62, triR * 0.82);
+      ctx.closePath();
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(44, 37, 35, 0.50)';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+      ctx.strokeStyle = '#4E8A6E';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#FFFCF8';
+      ctx.fill();
+      ctx.restore();
 
       ctx.restore();
     }
@@ -2401,25 +2500,50 @@
     ctx.save();
     ctx.translate(active.x, active.y);
 
-    // Outer swirling violet-mocha gravity well
+    // Warm Espresso-Plum & Amber gravity well (harmonizes with cozy parchment & starry night)
     const wellGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, Math.max(14, maxR));
-    wellGrad.addColorStop(0, 'rgba(38, 24, 58, 0.78)');
-    wellGrad.addColorStop(0.28, 'rgba(104, 74, 158, 0.38)');
-    wellGrad.addColorStop(0.65, 'rgba(155, 126, 222, 0.16)');
-    wellGrad.addColorStop(1, 'rgba(155, 126, 222, 0)');
+    wellGrad.addColorStop(0, 'rgba(35, 24, 38, 0.82)');
+    wellGrad.addColorStop(0.26, 'rgba(92, 54, 82, 0.42)');
+    wellGrad.addColorStop(0.58, 'rgba(140, 83, 120, 0.18)');
+    wellGrad.addColorStop(0.84, 'rgba(233, 196, 106, 0.08)');
+    wellGrad.addColorStop(1, 'rgba(233, 196, 106, 0)');
     ctx.fillStyle = wellGrad;
     ctx.beginPath();
     ctx.arc(0, 0, maxR, 0, Math.PI * 2);
     ctx.fill();
 
-    // Swirling concentric vortex arcs
+    // 3 warm illustrated spiral suction arms (Creator Gold + Sunset Coral + Dusty Plum)
+    ctx.save();
+    ctx.rotate(sessionElapsed * 2.1);
+    for (let arm = 0; arm < 3; arm++) {
+      const baseA = (Math.PI * 2 * arm) / 3;
+      ctx.beginPath();
+      for (let s = 0; s <= 18; s++) {
+        const u = s / 18;
+        const rr = lerp(22, maxR * 0.92, u);
+        const theta = baseA + u * 2.35;
+        const px = Math.cos(theta) * rr;
+        const py = Math.sin(theta) * rr;
+        if (s === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.strokeStyle = arm === 0 ? 'rgba(233, 196, 106, 0.44)' : (arm === 1 ? 'rgba(231, 111, 81, 0.34)' : 'rgba(255, 252, 248, 0.30)');
+      ctx.lineWidth = (arm === 0 ? 3.2 : 2.2) * scale;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Concentric dashed algorithm signal rings
     for (let ring = 0; ring < 3; ring++) {
       const rr = (36 + ring * 44) * scale;
       ctx.save();
-      ctx.rotate(sessionElapsed * (2.6 - ring * 0.55) * (ring % 2 === 0 ? 1 : -1));
-      ctx.strokeStyle = ring === 0 ? 'rgba(233, 196, 106, 0.72)' : 'rgba(167, 139, 250, 0.45)';
-      ctx.lineWidth = ring === 0 ? 2.6 : 1.8;
-      ctx.setLineDash([18, 12]);
+      ctx.rotate(sessionElapsed * (2.4 - ring * 0.5) * (ring % 2 === 0 ? 1 : -1));
+      ctx.strokeStyle = ring === 0
+        ? 'rgba(233, 196, 106, 0.80)'
+        : (ring === 1 ? 'rgba(231, 111, 81, 0.45)' : 'rgba(140, 83, 120, 0.38)');
+      ctx.lineWidth = ring === 0 ? 2.5 : 1.7;
+      ctx.setLineDash([16, 12]);
       ctx.beginPath();
       ctx.arc(0, 0, rr, 0, Math.PI * 2);
       ctx.stroke();
@@ -2427,7 +2551,7 @@
     }
     ctx.setLineDash([]);
 
-    // Inward dust streaks spiraling into center
+    // Inward warm dust streaks spiraling into the center
     for (let d = 0; d < active.dust.length; d++) {
       const pt = active.dust[d];
       const dist = pt.dist * scale;
@@ -2436,8 +2560,8 @@
       const x2 = Math.cos(pt.angle - 0.16) * (dist + 14);
       const y2 = Math.sin(pt.angle - 0.16) * (dist + 14);
       ctx.strokeStyle = pt.color;
-      ctx.globalAlpha = clamp(1 - dist / 230, 0.18, 0.85) * scale;
-      ctx.lineWidth = pt.size * 0.75;
+      ctx.globalAlpha = clamp(1 - dist / 230, 0.18, 0.86) * scale;
+      ctx.lineWidth = pt.size * 0.72;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(x2, y2);
@@ -2445,22 +2569,28 @@
       ctx.stroke();
     }
 
-    // Cozy dark plum core with glowing golden rim
+    // Cozy warm espresso-plum event horizon core with glowing Creator Gold & Coral rim
     ctx.globalAlpha = scale;
-    ctx.fillStyle = '#251936';
+    ctx.fillStyle = '#261B29';
     ctx.strokeStyle = '#E9C46A';
-    ctx.lineWidth = 3;
+    ctx.lineWidth = 3.2;
     ctx.beginPath();
-    ctx.arc(0, 0, 22 * scale, 0, Math.PI * 2);
+    ctx.arc(0, 0, 23 * scale, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Subtle guest icon shimmering inside core
+    ctx.strokeStyle = '#E76F51';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, 26.5 * scale, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Blackhole emblem inside core
     const bhImg = subIcons.blackhole;
     if (bhImg && bhImg.complete && bhImg.naturalWidth > 0) {
       ctx.save();
       ctx.beginPath();
-      ctx.arc(0, 0, Math.max(1, 18 * scale), 0, Math.PI * 2);
+      ctx.arc(0, 0, Math.max(1, 18.5 * scale), 0, Math.PI * 2);
       ctx.clip();
       const s = 30 * scale;
       ctx.drawImage(bhImg, -s * 0.5, -s * 0.5, s, s);
@@ -2470,66 +2600,91 @@
     ctx.restore();
   }
 
-  function drawGuestOrb() {
+  function drawBlackholeOrb() {
     const orb = blackholeState.orb;
     if (!orb) return;
 
     const enter = easeOutCubic(clamp(orb.age / 0.30, 0, 1));
-    const bob = Math.sin(sessionElapsed * 3.8) * 4;
-    const pulse = 1 + Math.sin(sessionElapsed * 5.2) * 0.08;
+    const bob = Math.sin(sessionElapsed * 3.8) * 3.5;
+    const pulse = 1 + Math.sin(sessionElapsed * 5.2) * 0.07;
     const x = orb.x;
     const y = orb.y + bob;
-    const r = 25 * enter;
+    const r = 24 * enter;
 
     ctx.save();
 
-    // Soft swirling violet-mocha portal aura
-    const aura = ctx.createRadialGradient(x, y, 6, x, y, r * 2.1 * pulse);
-    aura.addColorStop(0, 'rgba(139, 107, 199, 0.42)');
-    aura.addColorStop(0.6, 'rgba(139, 107, 199, 0.16)');
-    aura.addColorStop(1, 'rgba(139, 107, 199, 0)');
-    ctx.fillStyle = aura;
+    // Ground contact shadow
+    ctx.fillStyle = 'rgba(74, 58, 45, 0.20)';
     ctx.beginPath();
-    ctx.arc(x, y, r * 2.1 * pulse, 0, Math.PI * 2);
+    ctx.ellipse(orb.x, orb.y + 27 * enter, 19 * enter, 7 * enter, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rotating outer portal ring
+    // Warm plum-gold algorithm aura
+    const aura = ctx.createRadialGradient(x, y, 6, x, y, r * 2.15 * pulse);
+    aura.addColorStop(0, 'rgba(140, 83, 120, 0.38)');
+    aura.addColorStop(0.55, 'rgba(233, 196, 106, 0.20)');
+    aura.addColorStop(1, 'rgba(233, 196, 106, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 2.15 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating outer gold-plum algorithm ring + 3 orbiting inward golden pips
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(sessionElapsed * 1.6);
-    ctx.strokeStyle = 'rgba(139, 107, 199, 0.86)';
-    ctx.lineWidth = 2.6;
+    ctx.rotate(sessionElapsed * 1.7);
+    ctx.strokeStyle = 'rgba(140, 83, 120, 0.86)';
+    ctx.lineWidth = 2.4;
     ctx.setLineDash([8, 6]);
     ctx.beginPath();
     ctx.arc(0, 0, (r + 8) * pulse, 0, Math.PI * 2);
     ctx.stroke();
     ctx.setLineDash([]);
+
+    for (let k = 0; k < 3; k++) {
+      const a = (Math.PI * 2 * k) / 3;
+      const px = Math.cos(a) * (r + 8) * pulse;
+      const py = Math.sin(a) * (r + 8) * pulse;
+      ctx.fillStyle = k === 0 ? '#E76F51' : '#E9C46A';
+      ctx.strokeStyle = '#2C2523';
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2 * enter, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.restore();
 
-    // Cozy profile medallion
-    ctx.fillStyle = '#FAF5FF';
-    ctx.strokeStyle = '#7C5CBF';
+    // Cozy dark espresso-plum vinyl medallion with cream & gold double rim
+    ctx.fillStyle = '#2B202E';
+    ctx.strokeStyle = '#2C2523';
     ctx.lineWidth = 3.2;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
+    ctx.strokeStyle = '#E9C46A';
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.arc(x, y, Math.max(1, r - 2.6), 0, Math.PI * 2);
+    ctx.stroke();
+
     const bhImg = subIcons.blackhole;
     if (bhImg && bhImg.complete && bhImg.naturalWidth > 0) {
       ctx.save();
       ctx.beginPath();
-      ctx.arc(x, y, Math.max(1, r - 3.5), 0, Math.PI * 2);
+      ctx.arc(x, y, Math.max(1, r - 4), 0, Math.PI * 2);
       ctx.clip();
-      const s = r * 1.6;
+      const s = r * 1.55;
       ctx.drawImage(bhImg, x - s * 0.5, y - s * 0.5, s, s);
       ctx.restore();
     }
 
-    // Crisp '게스트' label pill
+    // Crisp '블랙홀' label pill (warm espresso-plum + gold rim)
     const pillW = 46 * enter;
     const pillH = 16 * enter;
-    ctx.fillStyle = '#7C5CBF';
+    ctx.fillStyle = '#7D4B6D';
     ctx.strokeStyle = '#E9C46A';
     ctx.lineWidth = 1.4;
     roundRectPath(ctx, x - pillW * 0.5, y + r - 3, pillW, pillH, 8);
@@ -2539,7 +2694,7 @@
     ctx.font = '900 10px Pretendard, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('게스트', x, y + r + pillH * 0.5 - 2.5);
+    ctx.fillText('블랙홀', x, y + r + pillH * 0.5 - 2.5);
 
     ctx.restore();
   }
@@ -2555,46 +2710,62 @@
     ctx.rotate(ang);
 
     if (age < telegraphDur) {
-      // Phase 1: Crisp telegraph targeting lane
+      // Phase 1: Cozy warm Sunset-Coral & Gold spotlight targeting lane with animated chevrons
       const tp = clamp(age / telegraphDur, 0, 1);
       const halfW = width * 0.5;
 
-      ctx.fillStyle = `rgba(59, 130, 214, ${(0.10 + tp * 0.14).toFixed(3)})`;
+      const laneGrad = ctx.createLinearGradient(0, -halfW, 0, halfW);
+      laneGrad.addColorStop(0, `rgba(231, 111, 81, ${(0.04 + tp * 0.12).toFixed(3)})`);
+      laneGrad.addColorStop(0.5, `rgba(233, 196, 106, ${(0.12 + tp * 0.18).toFixed(3)})`);
+      laneGrad.addColorStop(1, `rgba(231, 111, 81, ${(0.04 + tp * 0.12).toFixed(3)})`);
+      ctx.fillStyle = laneGrad;
       ctx.fillRect(0, -halfW, len, width);
 
-      ctx.strokeStyle = `rgba(255, 252, 248, ${(0.35 + tp * 0.55).toFixed(3)})`;
-      ctx.lineWidth = 2.0;
-      ctx.setLineDash([14, 10]);
+      // Espresso + Gold studio framing guide rails
+      ctx.strokeStyle = `rgba(44, 37, 35, ${(0.28 + tp * 0.35).toFixed(3)})`;
+      ctx.lineWidth = 2.6;
+      ctx.setLineDash([16, 10]);
       ctx.beginPath();
       ctx.moveTo(0, -halfW);
       ctx.lineTo(len, -halfW);
       ctx.moveTo(0, halfW);
       ctx.lineTo(len, halfW);
       ctx.stroke();
+
+      ctx.strokeStyle = `rgba(233, 196, 106, ${(0.55 + tp * 0.42).toFixed(3)})`;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
       ctx.setLineDash([]);
 
-      // Narrow charging core line
-      ctx.strokeStyle = `rgba(231, 111, 81, ${(0.45 + tp * 0.50).toFixed(3)})`;
-      ctx.lineWidth = 2.5 + tp * 3.5;
-      ctx.beginPath();
-      ctx.moveTo(0, 0);
-      ctx.lineTo(len, 0);
-      ctx.stroke();
+      // Gliding directional chevrons showing exact HYPE! launch direction
+      const chevOff = (age * 620) % 72;
+      ctx.strokeStyle = `rgba(231, 111, 81, ${(0.40 + tp * 0.48).toFixed(3)})`;
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      const chevH = Math.min(18, halfW * 0.42);
+      for (let cx = 60 + chevOff; cx < len - 60; cx += 72) {
+        ctx.beginPath();
+        ctx.moveTo(cx - chevH * 0.65, -chevH);
+        ctx.lineTo(cx + chevH * 0.45, 0);
+        ctx.lineTo(cx - chevH * 0.65, chevH);
+        ctx.stroke();
+      }
     } else {
-      // Phase 2 & 3: Full dazzling royal-blue & cream/coral HYPE! Mega Laser + smooth fade
+      // Phase 2 & 3: Signature Top Creator Cozy Sunset-Coral -> Creator Gold -> Cream HYPE! Ribbon Beam
       const fireAge = age - telegraphDur;
       let alpha = 1;
       let widthScale = 1;
 
       if (fireAge < 0.07) {
         const punch = fireAge / 0.07;
-        widthScale = lerp(0.35, 1.12, easeOutCubic(punch));
+        widthScale = lerp(0.32, 1.12, easeOutCubic(punch));
       } else if (fireAge < 0.14) {
         widthScale = lerp(1.12, 1.0, (fireAge - 0.07) / 0.07);
       } else if (fireAge > fireDur) {
         const fp = clamp((fireAge - fireDur) / fadeDur, 0, 1);
         alpha = 1 - fp;
-        widthScale = lerp(1.0, 0.25, fp);
+        widthScale = lerp(1.0, 0.22, fp);
       }
 
       const curW = width * widthScale;
@@ -2602,33 +2773,40 @@
 
       ctx.globalAlpha = clamp(alpha, 0, 1);
 
-      // 1. Vibrant coral-blue outer edge glow
-      const outerGrad = ctx.createLinearGradient(0, -halfW * 1.48, 0, halfW * 1.48);
-      outerGrad.addColorStop(0, 'rgba(231, 111, 81, 0)');
-      outerGrad.addColorStop(0.18, 'rgba(231, 111, 81, 0.38)');
-      outerGrad.addColorStop(0.32, 'rgba(59, 130, 214, 0.55)');
-      outerGrad.addColorStop(0.68, 'rgba(59, 130, 214, 0.55)');
-      outerGrad.addColorStop(0.82, 'rgba(231, 111, 81, 0.38)');
-      outerGrad.addColorStop(1, 'rgba(231, 111, 81, 0)');
+      // 1. Soft warm golden-coral outer studio bloom
+      const outerGrad = ctx.createLinearGradient(0, -halfW * 1.52, 0, halfW * 1.52);
+      outerGrad.addColorStop(0, 'rgba(233, 196, 106, 0)');
+      outerGrad.addColorStop(0.20, 'rgba(233, 196, 106, 0.34)');
+      outerGrad.addColorStop(0.35, 'rgba(231, 111, 81, 0.48)');
+      outerGrad.addColorStop(0.65, 'rgba(231, 111, 81, 0.48)');
+      outerGrad.addColorStop(0.80, 'rgba(233, 196, 106, 0.34)');
+      outerGrad.addColorStop(1, 'rgba(233, 196, 106, 0)');
       ctx.fillStyle = outerGrad;
-      ctx.fillRect(0, -halfW * 1.48, len, curW * 1.48);
+      ctx.fillRect(0, -halfW * 1.52, len, curW * 1.52);
 
-      // 2. Main bold royal-blue beam body (#3B82D6)
+      // 2. Main Top Creator Sunset Coral -> Apricot -> Creator Gold broadcast ribbon body
       const bodyGrad = ctx.createLinearGradient(0, -halfW, 0, halfW);
-      bodyGrad.addColorStop(0, '#2765BA');
-      bodyGrad.addColorStop(0.18, '#3B82D6');
-      bodyGrad.addColorStop(0.5, '#60A5FA');
-      bodyGrad.addColorStop(0.82, '#3B82D6');
-      bodyGrad.addColorStop(1, '#2765BA');
+      bodyGrad.addColorStop(0, '#C85237');
+      bodyGrad.addColorStop(0.16, '#E76F51');
+      bodyGrad.addColorStop(0.38, '#F4A261');
+      bodyGrad.addColorStop(0.50, '#FBE29D');
+      bodyGrad.addColorStop(0.62, '#F4A261');
+      bodyGrad.addColorStop(0.84, '#E76F51');
+      bodyGrad.addColorStop(1, '#C85237');
       ctx.fillStyle = bodyGrad;
       ctx.fillRect(0, -halfW, len, curW);
 
-      // 3. Crisp cream-white inner sheen & edge trim (#FFFCF8)
-      ctx.fillStyle = 'rgba(255, 252, 248, 0.32)';
-      ctx.fillRect(0, -halfW * 0.52, len, curW * 0.52);
+      // 3. Luminous warm-cream central spotlight core
+      const coreGrad = ctx.createLinearGradient(0, -halfW * 0.46, 0, halfW * 0.46);
+      coreGrad.addColorStop(0, 'rgba(255, 252, 248, 0)');
+      coreGrad.addColorStop(0.5, 'rgba(255, 252, 248, 0.48)');
+      coreGrad.addColorStop(1, 'rgba(255, 252, 248, 0)');
+      ctx.fillStyle = coreGrad;
+      ctx.fillRect(0, -halfW * 0.46, len, curW * 0.46);
 
-      ctx.strokeStyle = '#FFFCF8';
-      ctx.lineWidth = 3.2;
+      // 4. Illustrated editorial double trim: Espresso outer + Warm Cream inner studio rails
+      ctx.strokeStyle = '#2C2523';
+      ctx.lineWidth = 4.6;
       ctx.beginPath();
       ctx.moveTo(0, -halfW);
       ctx.lineTo(len, -halfW);
@@ -2636,41 +2814,74 @@
       ctx.lineTo(len, halfW);
       ctx.stroke();
 
-      // 4. High-speed luminous motion streaks
-      const streakOffset = (fireAge * 1450) % 240;
-      ctx.fillStyle = 'rgba(255, 252, 248, 0.42)';
-      for (let sx = -240 + streakOffset; sx < len; sx += 240) {
-        ctx.fillRect(sx, -halfW * 0.78, 92, 3.5);
-        ctx.fillRect(sx + 110, halfW * 0.66, 76, 3.5);
+      ctx.strokeStyle = '#FFFCF8';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(0, -halfW + 3.2);
+      ctx.lineTo(len, -halfW + 3.2);
+      ctx.moveTo(0, halfW - 3.2);
+      ctx.lineTo(len, halfW - 3.2);
+      ctx.stroke();
+
+      // 5. Sleek scrolling broadcast speed ribbons along top & bottom edges
+      const streakOffset = (fireAge * 1380) % 220;
+      ctx.fillStyle = 'rgba(255, 252, 248, 0.46)';
+      for (let sx = -220 + streakOffset; sx < len; sx += 220) {
+        roundRectPath(ctx, sx, -halfW * 0.72, 78, 3.4, 1.7);
+        ctx.fill();
+        roundRectPath(ctx, sx + 96, halfW * 0.62, 64, 3.4, 1.7);
+        ctx.fill();
       }
 
-      // 5. Huge bold rotated white 'HYPE!' typography painted right inside the beam!
-      const fontSize = Math.round(clamp(curW * 0.54, 24, 68));
+      // 6. Crisp cozy '▲ HYPE!' studio typography + twinkling 4-point gold stars (width-adaptive stride)
+      const fontSize = Math.round(clamp(curW * 0.44, 22, 54));
       const flipText = Math.abs(textAngle - ang) > 0.5;
-      const textScroll = (fireAge * 320) % 260;
+      const stride = Math.max(290, Math.round(fontSize * 6.8));
+      const textScroll = (fireAge * 300) % stride;
       ctx.font = `900 ${fontSize}px Pretendard, system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
 
-      for (let txPos = 140 + textScroll; txPos < len - 100; txPos += 260) {
+      for (let txPos = 130 + textScroll; txPos < len - 100; txPos += stride) {
         ctx.save();
         ctx.translate(txPos, 0);
         if (flipText) ctx.rotate(Math.PI);
-        ctx.lineWidth = Math.max(4, fontSize * 0.14);
-        ctx.strokeStyle = '#1D4ED8';
-        ctx.strokeText('HYPE!', 0, 1);
+
+        // Bold espresso outline + warm cream letterfill (matches game title/button style!)
+        ctx.lineWidth = Math.max(4.5, fontSize * 0.16);
+        ctx.strokeStyle = '#2C2523';
+        ctx.strokeText('▲ HYPE!', 0, 1);
         ctx.fillStyle = '#FFFCF8';
-        ctx.fillText('HYPE!', 0, 1);
+        ctx.fillText('▲ HYPE!', 0, 1);
+
+        // Crisp 4-point warm gold sparkle centered neatly between consecutive HYPE! emblems
+        const spX = stride * 0.5;
+        const spY = 0;
+        const sr = clamp(fontSize * 0.24, 6, 12);
+        ctx.fillStyle = '#FFF7D6';
+        ctx.strokeStyle = '#2C2523';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(spX, spY - sr);
+        ctx.quadraticCurveTo(spX, spY, spX + sr, spY);
+        ctx.quadraticCurveTo(spX, spY, spX, spY + sr);
+        ctx.quadraticCurveTo(spX, spY, spX - sr, spY);
+        ctx.quadraticCurveTo(spX, spY, spX, spY - sr);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
         ctx.restore();
       }
 
-      // 6. Warm coral-cream origin flare (#E76F51) near perimeter entry
-      const flareDist = 85;
-      const flareR = curW * 0.95;
+      // 7. Warm Cream-Gold & Coral sunburst flare at screen perimeter entry
+      const flareDist = 88;
+      const flareR = curW * 0.92;
       const flareGrad = ctx.createRadialGradient(flareDist, 0, 6, flareDist, 0, flareR);
-      flareGrad.addColorStop(0, 'rgba(255, 252, 248, 0.95)');
-      flareGrad.addColorStop(0.45, 'rgba(231, 111, 81, 0.72)');
+      flareGrad.addColorStop(0, 'rgba(255, 252, 248, 0.96)');
+      flareGrad.addColorStop(0.38, 'rgba(233, 196, 106, 0.78)');
+      flareGrad.addColorStop(0.72, 'rgba(231, 111, 81, 0.45)');
       flareGrad.addColorStop(1, 'rgba(231, 111, 81, 0)');
       ctx.fillStyle = flareGrad;
       ctx.beginPath();
@@ -2704,34 +2915,50 @@
       ctx.restore();
     }
 
-    // 2. SuperChat Bomb shockwaves
+    // 2. SuperChat Bomb cozy donation burst shockwaves
     for (let i = 0; i < bombBursts.length; i++) {
       const b = bombBursts[i];
       const p = clamp(b.age / b.duration, 0, 1);
       const eased = easeOutCubic(p);
       const curR = b.maxR * eased;
       ctx.save();
-      const grad = ctx.createRadialGradient(b.x, b.y, curR * 0.15, b.x, b.y, Math.max(8, curR));
-      grad.addColorStop(0, `rgba(255, 252, 248, ${((1 - p) * 0.42).toFixed(3)})`);
-      grad.addColorStop(0.55, `rgba(233, 196, 106, ${((1 - p) * 0.36).toFixed(3)})`);
-      grad.addColorStop(1, `rgba(231, 111, 81, ${((1 - p) * 0.42).toFixed(3)})`);
+
+      const grad = ctx.createRadialGradient(b.x, b.y, curR * 0.12, b.x, b.y, Math.max(8, curR));
+      grad.addColorStop(0, `rgba(255, 252, 248, ${((1 - p) * 0.46).toFixed(3)})`);
+      grad.addColorStop(0.55, `rgba(233, 196, 106, ${((1 - p) * 0.34).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(231, 111, 81, ${((1 - p) * 0.36).toFixed(3)})`);
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(b.x, b.y, curR, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.globalAlpha = (1 - p) * 0.92;
-      ctx.strokeStyle = '#E76F51';
-      ctx.lineWidth = 5 * (1 - p * 0.55);
+      // Subtle espresso contrast backing + crisp Coral outer burst ring
+      ctx.globalAlpha = (1 - p) * 0.90;
+      ctx.strokeStyle = 'rgba(44, 37, 35, 0.42)';
+      ctx.lineWidth = 6.2 * (1 - p * 0.50);
       ctx.beginPath();
       ctx.arc(b.x, b.y, curR, 0, Math.PI * 2);
       ctx.stroke();
 
-      ctx.strokeStyle = '#E9C46A';
-      ctx.lineWidth = 2.4 * (1 - p * 0.5);
+      ctx.strokeStyle = '#E76F51';
+      ctx.lineWidth = 3.8 * (1 - p * 0.50);
       ctx.beginPath();
-      ctx.arc(b.x, b.y, curR * 0.84, 0, Math.PI * 2);
+      ctx.arc(b.x, b.y, curR, 0, Math.PI * 2);
       ctx.stroke();
+
+      // Rotating dashed Creator Gold celebration ring inside
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(p * 1.4);
+      ctx.strokeStyle = '#E9C46A';
+      ctx.lineWidth = 2.4 * (1 - p * 0.45);
+      ctx.setLineDash([12, 8]);
+      ctx.beginPath();
+      ctx.arc(0, 0, curR * 0.80, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
       ctx.restore();
     }
 
@@ -2757,7 +2984,7 @@
   }
 
   function drawBrightOverlayEffects() {
-    // 1. Jagged cyan-gold Share Chain electric arcs
+    // 1. Cozy Viral Share Signal Ribbons (warm Sky-Blue -> Cream -> Creator Gold)
     for (let i = 0; i < chainArcs.length; i++) {
       const arc = chainArcs[i];
       if (arc.age < 0) continue;
@@ -2769,31 +2996,52 @@
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
 
-      // Outer electric cyan glow
-      ctx.globalAlpha = (1 - p) * 0.45;
-      ctx.strokeStyle = '#38BDF8';
-      ctx.lineWidth = 7.5 * (1 - p * 0.35);
       ctx.beginPath();
       ctx.moveTo(pts[0].x, pts[0].y);
       for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y);
+
+      // Subtle espresso contrast outline so signal ribbon pops cleanly on parchment day maps
+      ctx.globalAlpha = (1 - p) * 0.42;
+      ctx.strokeStyle = '#2C2523';
+      ctx.lineWidth = 6.2 * (1 - p * 0.35);
       ctx.stroke();
 
-      // Golden-cyan main bolt
-      ctx.globalAlpha = 1 - p;
-      ctx.strokeStyle = '#FDE047';
-      ctx.lineWidth = 3.2 * (1 - p * 0.4);
+      // Main cozy Creator Sky-Blue share ribbon
+      ctx.globalAlpha = (1 - p) * 0.94;
+      ctx.strokeStyle = '#4A90E2';
+      ctx.lineWidth = 3.6 * (1 - p * 0.35);
       ctx.stroke();
 
-      // Crisp cream-white inner core
+      // Warm cream inner highlight
+      ctx.globalAlpha = (1 - p) * 0.88;
       ctx.strokeStyle = '#FFFCF8';
       ctx.lineWidth = 1.4;
       ctx.stroke();
 
-      // Electric node flash at target endpoint
-      const endPt = pts[pts.length - 1];
-      ctx.fillStyle = '#38BDF8';
+      // Travelling Creator Gold share packet orb gliding smoothly along the arc
+      const orbIdx = clamp(Math.floor(easeOutCubic(p) * (pts.length - 1)), 0, pts.length - 1);
+      const orbPt = pts[orbIdx];
+      ctx.globalAlpha = 1 - p * 0.7;
+      ctx.fillStyle = '#E9C46A';
+      ctx.strokeStyle = '#2C2523';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.arc(endPt.x, endPt.y, 5.5 * (1 - p * 0.5), 0, Math.PI * 2);
+      ctx.arc(orbPt.x, orbPt.y, 4.4 * (1 - p * 0.3), 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Endpoint share ping ring & warm cream sparkle
+      const endPt = pts[pts.length - 1];
+      ctx.globalAlpha = (1 - p) * 0.9;
+      ctx.strokeStyle = '#4A90E2';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(endPt.x, endPt.y, 5 + p * 12, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = '#FFFCF8';
+      ctx.beginPath();
+      ctx.arc(endPt.x, endPt.y, 3.8 * (1 - p * 0.5), 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }
@@ -3004,13 +3252,13 @@
     const frameX = pointerX - halfW;
     const frameY = pointerY - halfH;
 
-    const accentColor = isBhExpanded ? '#A78BFA' : (isFever ? '#E9C46A' : '#E76F51');
+    const accentColor = isBhExpanded ? '#9E638A' : (isFever ? '#E9C46A' : '#E76F51');
 
-    // Full-perimeter Top Creator warm gradient border (Coral -> Gold normally, Gold -> Coral in Fever)
+    // Full-perimeter Top Creator warm gradient border (Coral -> Gold normally, Gold -> Coral in Fever, Berry-Plum -> Gold in Blackhole Wide)
     const frameGrad = ctx.createLinearGradient(frameX, frameY, frameX + w, frameY + h);
     if (isBhExpanded) {
-      frameGrad.addColorStop(0, '#A78BFA');
-      frameGrad.addColorStop(0.55, '#C4B5FD');
+      frameGrad.addColorStop(0, '#8C5378');
+      frameGrad.addColorStop(0.55, '#C98FB4');
       frameGrad.addColorStop(1, '#E9C46A');
     } else if (isFever) {
       frameGrad.addColorStop(0, '#FFF1A8');
@@ -3029,7 +3277,7 @@
     const tw = w * trailScale;
     const th = h * trailScale;
     ctx.strokeStyle = isBhExpanded
-      ? 'rgba(155, 126, 222, 0.24)'
+      ? 'rgba(140, 83, 120, 0.24)'
       : (isFever ? 'rgba(233, 196, 106, 0.26)' : 'rgba(231, 111, 81, 0.22)');
     ctx.lineWidth = 1.4;
     roundRectPath(ctx, trailX - tw * 0.5, trailY - th * 0.5, tw, th, cornerR * trailScale);
@@ -3038,9 +3286,9 @@
     // 2. Soft outer atmospheric glow ONLY along the border when Fever or Blackhole is active
     if (isBhExpanded || isFever) {
       ctx.save();
-      ctx.shadowColor = isBhExpanded ? 'rgba(155, 126, 222, 0.52)' : 'rgba(233, 196, 106, 0.52)';
+      ctx.shadowColor = isBhExpanded ? 'rgba(140, 83, 120, 0.52)' : 'rgba(233, 196, 106, 0.52)';
       ctx.shadowBlur = 15;
-      ctx.strokeStyle = isBhExpanded ? 'rgba(167, 139, 250, 0.45)' : 'rgba(233, 196, 106, 0.45)';
+      ctx.strokeStyle = isBhExpanded ? 'rgba(201, 143, 180, 0.46)' : 'rgba(233, 196, 106, 0.45)';
       ctx.lineWidth = 4.8;
       roundRectPath(ctx, frameX, frameY, w, h, cornerR);
       ctx.stroke();
@@ -3140,17 +3388,17 @@
     }
 
     // 8. Compact Top-Left Creator Broadcast Badge (straddles top-left border; zero interior clutter!)
-    const badgeText = isFever ? 'FEVER' : (isBhExpanded ? 'GUEST' : 'LIVE');
+    const badgeText = isFever ? 'FEVER' : (isBhExpanded ? 'WIDE' : 'LIVE');
     const badgeH = 14;
-    const badgeW = isFever ? 46 : (isBhExpanded ? 46 : 38);
+    const badgeW = isFever ? 46 : (isBhExpanded ? 42 : 38);
     const badgeX = frameX + Math.max(cornerR * 0.85, 10);
     const badgeY = frameY - badgeH * 0.5;
 
     ctx.save();
     ctx.fillStyle = isFever
       ? '#E76F51'
-      : (isBhExpanded ? '#7C5CBF' : 'rgba(44, 37, 35, 0.88)');
-    ctx.strokeStyle = isFever ? '#E9C46A' : (isBhExpanded ? '#DDD6FE' : 'rgba(255, 252, 248, 0.82)');
+      : (isBhExpanded ? '#7D4B6D' : 'rgba(44, 37, 35, 0.88)');
+    ctx.strokeStyle = isFever ? '#E9C46A' : (isBhExpanded ? '#E9C46A' : 'rgba(255, 252, 248, 0.82)');
     ctx.lineWidth = 1.3;
     roundRectPath(ctx, badgeX, badgeY, badgeW, badgeH, 7);
     ctx.fill();
@@ -3172,17 +3420,17 @@
     ctx.fillText(badgeText, badgeX + 12.2, badgeY + badgeH * 0.5 + 0.4);
     ctx.restore();
 
-    // 9. Share Chain Ready: electric cyan perimeter outline & gliding sparks around the 16:9 frame
+    // 9. Share Chain Ready: cozy Sky-Blue & Creator Gold perimeter signal shimmer around the 16:9 frame
     if (chainReady) {
       const pad = 4.5;
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = 'rgba(74, 144, 226, 0.68)';
+      ctx.lineWidth = 1.8;
       roundRectPath(ctx, frameX - pad, frameY - pad, w + pad * 2, h + pad * 2, cornerR + pad * 0.6);
       ctx.stroke();
 
       for (let c = 0; c < 3; c++) {
-        const pt = getRoundedRectPerimeterPoint(c / 3 + sessionElapsed * 0.55, halfW + pad, halfH + pad, cornerR + pad * 0.6);
-        ctx.fillStyle = c % 2 === 0 ? '#38BDF8' : '#FDE047';
+        const pt = getRoundedRectPerimeterPoint(c / 3 + sessionElapsed * 0.52, halfW + pad, halfH + pad, cornerR + pad * 0.6);
+        ctx.fillStyle = c % 2 === 0 ? '#4A90E2' : '#E9C46A';
         ctx.beginPath();
         ctx.arc(pointerX + pt.x, pointerY + pt.y, 3.6, 0, Math.PI * 2);
         ctx.fill();
@@ -3227,7 +3475,7 @@
     ctx.lineWidth = 3.2;
     ctx.stroke();
 
-    ctx.strokeStyle = chainReady ? '#0EA5E9' : accentColor;
+    ctx.strokeStyle = chainReady ? '#4A90E2' : accentColor;
     ctx.lineWidth = 1.8;
     ctx.stroke();
 
@@ -3249,7 +3497,7 @@
     drawBlackholeVortex();
     drawViewers(metrics);
     drawSuperchatBombs(metrics);
-    drawGuestOrb();
+    drawBlackholeOrb();
     drawCollabAgents();
     drawGroundCombatEffects();
     drawEarthTerminator(progress, metrics);
