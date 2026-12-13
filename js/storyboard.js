@@ -100,10 +100,10 @@
     { key: 'spawn',     name: '스폰 개체 수',  shortName: '스폰 수',  icon: 'assets/upgrade_icons/spawn_count.png',      color: '#5E6D82', core: false },
     { key: 'fever',     name: '피버 증폭',    shortName: '피버',     icon: 'assets/upgrade_icons/fever_unlock.png',     color: '#D95B3D', core: false },
     { key: 'bomb',      name: '폭탄 피해',    shortName: '폭탄',     icon: 'assets/upgrade_icons/bomb_unlock.png',      color: '#B34B3A', core: false },
-    { key: 'collab',    name: '합방 피해',    shortName: '합방',     icon: 'assets/upgrade_icons/collab_unlock.png',    color: '#4A7C59', core: false },
-    { key: 'chain',     name: '체인 피해',    shortName: '체인',     icon: 'assets/upgrade_icons/chain_unlock.png',     color: '#2E7BB5', core: false },
-    { key: 'blackhole', name: '블랙홀 중력',   shortName: '블랙홀',   icon: 'assets/upgrade_icons/blackhole_unlock.png', color: '#8C5378', core: false },
-    { key: 'laser',     name: '광선 피해',    shortName: '광선',     icon: 'assets/upgrade_icons/laser_unlock.png',     color: '#2D66C2', core: false }
+    { key: 'collab',    name: '합방 피해',    shortName: '합방',     icon: 'assets/upgrade_icons/collab_unlock.png',    color: '#6B86C9', core: false },
+    { key: 'chain',     name: '체인 피해',    shortName: '체인',     icon: 'assets/upgrade_icons/chain_unlock.png',     color: '#3584F2', core: false },
+    { key: 'blackhole', name: '블랙홀 중력',   shortName: '블랙홀',   icon: 'assets/upgrade_icons/blackhole_unlock.png', color: '#5A6D88', core: false },
+    { key: 'laser',     name: '광선 피해',    shortName: '광선',     icon: 'assets/upgrade_icons/laser_unlock.png',     color: '#FF5D47', core: false }
   ];
 
   const SYNERGY_STAT_MAP = SYNERGY_STAT_DEFS.reduce((acc, def) => {
