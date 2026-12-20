@@ -9,8 +9,6 @@
 
   const GRID_SIZE = 10;
   const SLOT_UNLOCK_COST = 500;
-  const BAG_EXPAND_COST = 10000;
-  const BAG_EXPAND_STEP = 2;
 
   // --------------------------------------------------------------------------
   // 1) 5-Tier Creator Award Palette & Styles (exact match to block_content.html)
@@ -1104,7 +1102,7 @@
     const cleanPrice = formatPriceNoG(item.priceText != null ? item.priceText : item.priceVal);
 
     if (sb.inventoryBlocks.length >= sb.bagCapacity) {
-      toast(`가방이 가득 찼습니다! (${sb.inventoryBlocks.length} / ${sb.bagCapacity}) 가방을 확장하거나 블록을 배치/판매하세요.`, 'coral');
+      toast(`가방이 가득 찼습니다! (${sb.inventoryBlocks.length} / ${sb.bagCapacity}) 블록을 배치하거나 상점으로 끌어 판매하세요.`, 'coral');
       return;
     }
 
@@ -1190,23 +1188,6 @@
     renderShop();
     persistAndNotify('storyboard');
     toast(`✨ 상점 레벨이 Lv.${sb.shopLevel}로 상승했습니다! (고티어 블록 등장 확률 증가)`, 'teal');
-  }
-
-  function expandBag() {
-    const st = getState();
-    const sb = ensureStoryboardState();
-
-    if (getGold() < BAG_EXPAND_COST) {
-      toast(`골드가 부족합니다! (가방 ${BAG_EXPAND_STEP}칸 확장: ${BAG_EXPAND_COST.toLocaleString('ko-KR')} G)`, 'coral');
-      return;
-    }
-
-    st.resources.gold -= BAG_EXPAND_COST;
-    sb.bagCapacity += BAG_EXPAND_STEP;
-    renderInventory();
-    refreshLockedSlotAffordability();
-    persistAndNotify('storyboard');
-    toast(`가방 용량 +${BAG_EXPAND_STEP}칸 확장 완료! (총 ${sb.bagCapacity}칸, -10,000 G)`, 'gold');
   }
 
   // --------------------------------------------------------------------------
@@ -1307,14 +1288,6 @@
 
             <!-- 가방 슬롯 리스트 -->
             <div class="grid grid-cols-2 gap-2.5 overflow-y-auto pr-1 pt-1 flex-1 content-start min-h-0" id="inventory-container"></div>
-          </div>
-
-          <!-- 가방 하단 용량 확장 -->
-          <div class="p-2.5 rounded-xl bg-[#F0E6D8] border border-[#E2D4C3] flex items-center justify-between text-[10px] text-[#7C6F64] font-bold mt-3 shrink-0">
-            <span>가방 용량 확장</span>
-            <button type="button" id="sb-expand-bag-btn" class="px-2 py-1 bg-[#FFFCF8] hover:bg-[#E9C46A] text-[#2C2523] rounded-md border border-[#C9B9A4] transition font-black cursor-pointer">
-              + 확장 (10K)
-            </button>
           </div>
 
         </section>
@@ -1492,10 +1465,6 @@
         }
       });
     }
-
-    // Bind Bag expand button
-    const expandBtn = document.getElementById('sb-expand-bag-btn');
-    if (expandBtn) expandBtn.addEventListener('click', expandBag);
 
     // Observe board stage resizing
     if (resizeObserver) {
