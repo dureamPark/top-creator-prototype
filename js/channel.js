@@ -476,9 +476,12 @@
         <div class="bg-[#FAF4EC] border-b-2 border-[#E2D4C3] px-6 py-4 flex items-center justify-between">
           <div class="flex items-center gap-2.5">
             <span class="w-8 h-8 rounded-xl bg-[#E76F51]/15 text-[#E76F51] flex items-center justify-center">
-              <i class="fa-solid fa-wrench text-xs"></i>
+              <i id="profile-edit-header-icon" class="fa-solid fa-wrench text-xs"></i>
             </span>
-            <h2 id="profile-edit-title" class="text-base font-black text-[#2C2523]">채널 프로필 수정</h2>
+            <div>
+              <h2 id="profile-edit-title" class="text-base font-black text-[#2C2523] leading-tight">채널 프로필 수정</h2>
+              <p id="profile-edit-subtitle" class="hidden text-[11px] font-bold text-[#7C6F64] mt-0.5">채널 이름과 프로필을 설정하면 스튜디오가 열립니다</p>
+            </div>
           </div>
           <button type="button" id="profile-edit-close-x" aria-label="프로필 수정 닫기" class="w-8 h-8 rounded-xl bg-[#EFE6D9] hover:bg-[#E2D4C3] text-[#7C6F64] hover:text-[#2C2523] flex items-center justify-center transition cursor-pointer">
             <i class="fa-solid fa-xmark text-sm"></i>
@@ -511,7 +514,7 @@
 
           <div class="flex items-center gap-2.5 pt-2">
             <button type="button" id="profile-edit-cancel" class="cozy-btn-normal flex-1 py-2.5 rounded-xl font-extrabold text-xs text-[#2C2523] cursor-pointer">취소</button>
-            <button type="submit" class="cozy-btn-coral flex-1 py-2.5 rounded-xl font-black text-xs text-white cursor-pointer">저장하기</button>
+            <button type="submit" id="profile-edit-submit" class="cozy-btn-coral flex-1 py-2.5 rounded-xl font-black text-xs text-white cursor-pointer">저장하기</button>
           </div>
         </form>
       </div>
@@ -526,6 +529,7 @@
     const previewBox = modal.querySelector('#profile-edit-avatar-preview');
     const swatchesWrap = modal.querySelector('#profile-edit-swatches');
     let selectedColor = '#4B5E99';
+    modal._activeOptions = null;
 
     function updateSwatchSelection(color) {
       selectedColor = color;
@@ -572,9 +576,22 @@
         return;
       }
 
-      api.state.profile.name = trimmedName;
-      api.state.profile.badge = trimmedBadge || '크리에이터';
-      api.state.profile.avatarColor = selectedColor;
+      const opts = modal._activeOptions;
+      const profilePayload = {
+        name: trimmedName,
+        badge: trimmedBadge || '크리에이터',
+        avatarColor: selectedColor
+      };
+
+      if (opts && opts.mode === 'newGame' && typeof opts.onComplete === 'function') {
+        closeProfileEditModal();
+        opts.onComplete(profilePayload);
+        return;
+      }
+
+      api.state.profile.name = profilePayload.name;
+      api.state.profile.badge = profilePayload.badge;
+      api.state.profile.avatarColor = profilePayload.avatarColor;
       api.save();
       api.emit('profileUpdated', api.state.profile);
       api.emit('change', 'profileUpdated');
@@ -596,30 +613,63 @@
     return profileModalEl;
   }
 
-  function openProfileEditModal() {
+  function openProfileEditModal(options) {
     const modal = ensureProfileEditModal();
     const api = getApi();
-    const profile = (api && api.state && api.state.profile) || {
-      name: '프로필 이름',
-      badge: '골드 버튼',
-      avatarColor: '#4B5E99'
-    };
+    const isNewGame = Boolean(options && options.mode === 'newGame');
+    modal._activeOptions = options || null;
 
+    const titleEl = modal.querySelector('#profile-edit-title');
+    const subtitleEl = modal.querySelector('#profile-edit-subtitle');
+    const headerIconEl = modal.querySelector('#profile-edit-header-icon');
+    const submitBtn = modal.querySelector('#profile-edit-submit');
     const nameInput = modal.querySelector('#profile-edit-name');
     const badgeInput = modal.querySelector('#profile-edit-badge');
-    nameInput.value = profile.name || '프로필 이름';
-    badgeInput.value = profile.badge || '골드 버튼';
-    if (typeof modal._setSelectedColor === 'function') {
-      modal._setSelectedColor(profile.avatarColor || '#4B5E99');
+
+    if (titleEl) {
+      titleEl.textContent = isNewGame ? '새 채널 프로필 설정' : '채널 프로필 수정';
+    }
+    if (subtitleEl) {
+      subtitleEl.classList.toggle('hidden', !isNewGame);
+    }
+    if (headerIconEl) {
+      headerIconEl.className = isNewGame ? 'fa-solid fa-clapperboard text-xs' : 'fa-solid fa-wrench text-xs';
+    }
+    if (submitBtn) {
+      submitBtn.textContent = isNewGame ? '채널 개설하기' : '저장하기';
+    }
+
+    if (isNewGame) {
+      nameInput.value = '';
+      nameInput.placeholder = '나만의 채널 이름을 입력하세요';
+      badgeInput.value = '골드 버튼';
+      if (typeof modal._setSelectedColor === 'function') {
+        modal._setSelectedColor('#4B5E99');
+      }
+    } else {
+      const profile = (api && api.state && api.state.profile) || {
+        name: '프로필 이름',
+        badge: '골드 버튼',
+        avatarColor: '#4B5E99'
+      };
+      nameInput.value = profile.name || '프로필 이름';
+      nameInput.placeholder = '채널 이름을 입력하세요';
+      badgeInput.value = profile.badge || '골드 버튼';
+      if (typeof modal._setSelectedColor === 'function') {
+        modal._setSelectedColor(profile.avatarColor || '#4B5E99');
+      }
     }
 
     modal.classList.remove('hidden');
     nameInput.focus();
-    nameInput.select();
+    if (!isNewGame) {
+      nameInput.select();
+    }
   }
 
   function closeProfileEditModal() {
     if (profileModalEl) {
+      profileModalEl._activeOptions = null;
       profileModalEl.classList.add('hidden');
     }
   }
