@@ -3840,19 +3840,19 @@
           </div>
           <div class="flex flex-col gap-1.5 text-xs font-extrabold text-[#2C2523] tabular-nums">
             <div class="flex items-center justify-between gap-3">
-              <i class="fa-solid fa-users text-[#E9A825] w-3.5 text-center"></i>
+              <img src="assets/upgrade_icons/bell.png" alt="구독" class="w-4 h-4 object-contain shrink-0" />
               <span id="ingame-res-subs">0</span>
             </div>
             <div class="flex items-center justify-between gap-3">
-              <i class="fa-solid fa-thumbs-up text-[#4A90E2] w-3.5 text-center"></i>
+              <img src="assets/icons/icon_like.png" alt="좋아요" class="w-4 h-4 object-contain shrink-0" />
               <span id="ingame-res-likes">0</span>
             </div>
             <div class="flex items-center justify-between gap-3">
-              <i class="fa-solid fa-comment-dots text-[#E76F51] w-3.5 text-center"></i>
+              <img src="assets/icons/icon_comment.png" alt="댓글" class="w-4 h-4 object-contain shrink-0" />
               <span id="ingame-res-comments">0</span>
             </div>
             <div class="flex items-center justify-between gap-3 pt-1 border-t border-[#E2D4C3]/75 text-[11px] font-bold text-[#7C6F64]">
-              <i class="fa-solid fa-eye text-[#7C6F64] w-3.5 text-center"></i>
+              <img src="assets/icons/icon_view.png" alt="조회수" class="w-4 h-4 object-contain shrink-0" />
               <span id="ingame-res-views">0</span>
             </div>
           </div>
