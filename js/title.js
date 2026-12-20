@@ -477,6 +477,8 @@
     btnNew.addEventListener('click', () => {
       const channelMod = window.TopCreatorModules && window.TopCreatorModules.channel;
       if (channelMod && typeof channelMod.openProfileEditModal === 'function') {
+        // Transition out of Main Title into Channel Studio first, then prompt profile setup
+        navigateToChannel('dashboard');
         channelMod.openProfileEditModal({
           mode: 'newGame',
           onComplete: (profileData) => {
@@ -491,7 +493,12 @@
               api.emit('change', 'profileUpdated');
               api.showToast(`'${profileData.name}' 채널이 개설되었습니다!`, 'gold');
             }
-            navigateToChannel('dashboard');
+            if (typeof channelMod.renderDashboard === 'function') {
+              channelMod.renderDashboard();
+            }
+          },
+          onCancel: () => {
+            navigateToTitle();
           }
         });
         return;

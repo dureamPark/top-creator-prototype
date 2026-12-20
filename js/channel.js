@@ -552,7 +552,7 @@
 
     modal.addEventListener('click', (e) => {
       if (e.target === modal) {
-        closeProfileEditModal();
+        cancelProfileEditModal();
         return;
       }
       const presetBtn = e.target.closest('[data-badge-preset]');
@@ -561,8 +561,8 @@
       }
     });
 
-    modal.querySelector('#profile-edit-close-x').addEventListener('click', closeProfileEditModal);
-    modal.querySelector('#profile-edit-cancel').addEventListener('click', closeProfileEditModal);
+    modal.querySelector('#profile-edit-close-x').addEventListener('click', cancelProfileEditModal);
+    modal.querySelector('#profile-edit-cancel').addEventListener('click', cancelProfileEditModal);
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
@@ -605,7 +605,7 @@
       profileKeyBound = true;
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape' && profileModalEl && !profileModalEl.classList.contains('hidden')) {
-          closeProfileEditModal();
+          cancelProfileEditModal();
         }
       });
     }
@@ -664,6 +664,14 @@
     nameInput.focus();
     if (!isNewGame) {
       nameInput.select();
+    }
+  }
+
+  function cancelProfileEditModal() {
+    const opts = profileModalEl && profileModalEl._activeOptions;
+    closeProfileEditModal();
+    if (opts && typeof opts.onCancel === 'function') {
+      opts.onCancel();
     }
   }
 
