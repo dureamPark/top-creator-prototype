@@ -604,30 +604,19 @@
       barCountEl.textContent = `${activeDefs.length}종`;
     }
 
-    // Compact 1-row resting icon strip (expands downward automatically on mouse hover!)
+    // Compact resting icon strip: show ALL active stat icons directly (no +N overflow truncation!)
     const previewIconsEl = document.getElementById('synergy-preview-icons');
     if (previewIconsEl) {
       if (activeDefs.length === 0) {
         previewIconsEl.innerHTML = `<span class="text-[11px] font-bold text-[#4C7365] truncate">블록을 배치하면 능력치가 표시됩니다</span>`;
       } else {
-        const maxPreview = 7;
-        const shown = activeDefs.slice(0, maxPreview);
-        const overflow = activeDefs.length - shown.length;
-        previewIconsEl.innerHTML = shown.map((def) => `
+        previewIconsEl.innerHTML = activeDefs.map((def) => `
           <span class="w-6 h-6 rounded-lg bg-[#FFFCF8] border border-[#C5DDD2] flex items-center justify-center p-0.5 shadow-sm shrink-0" title="${def.name} +${(totals[def.key] || 0).toFixed(2)}%">
             <img src="${def.icon}" alt="${def.name}" class="w-full h-full object-contain" />
           </span>
-        `).join('') + (overflow > 0
-          ? `<span class="px-1.5 h-6 rounded-lg bg-[#D6E7DE] border border-[#B0CEBF] text-[10px] font-black text-[#29493E] inline-flex items-center justify-center shrink-0 tabular-nums">+${overflow}</span>`
-          : '');
+        `).join('');
       }
     }
-
-    const totalCompactEl = document.getElementById('total-bonus-pct');
-    const totalExpandedEl = document.getElementById('total-bonus-pct-expanded');
-    const totalText = `+${total.toFixed(2)}%`;
-    if (totalCompactEl) totalCompactEl.textContent = totalText;
-    if (totalExpandedEl) totalExpandedEl.textContent = totalText;
 
     renderSynergyExpandedGrid(totals);
   }
@@ -1278,18 +1267,14 @@
           <div id="synergy-bar-wrap" class="w-full h-[54px] max-w-none relative shrink-0 z-30">
             <div id="synergy-bar-box" class="absolute top-0 left-0 right-0 min-h-[54px] bg-[#E5F0EA] border-2 border-[#B9D4C7] rounded-2xl px-3.5 py-2 shadow-xs transition-all duration-200 cursor-default" aria-expanded="false">
 
-              <!-- 기본(비호버) 1줄 요약 바: 아이콘 미리보기 + 총합 보너스 -->
-              <div id="synergy-compact-row" class="h-[34px] flex items-center justify-between gap-2.5 w-full">
-                <div class="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
+              <!-- 기본(비호버) 요약 바: 획득한 모든 능력치 아이콘 표시 (hover 시 아래로 확장) -->
+              <div id="synergy-compact-row" class="min-h-[34px] flex items-center justify-between gap-2.5 w-full">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
                   <span class="text-xs font-black text-[#29493E] whitespace-nowrap shrink-0">블록 능력치</span>
-                  <div id="synergy-preview-icons" class="flex items-center gap-1 min-w-0 overflow-hidden"></div>
+                  <div id="synergy-preview-icons" class="flex items-center flex-wrap gap-1 min-w-0"></div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   <span id="synergy-active-count-badge" class="hidden sm:inline-flex px-1.5 py-0.5 rounded-md bg-[#D6E7DE] border border-[#B0CEBF] text-[10px] font-black text-[#355D4F] tabular-nums whitespace-nowrap">0종</span>
-                  <div class="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-[#FFFCF8] border border-[#B0CEBF] text-[#29493E] font-black text-xs sm:text-[13px] shadow-sm tabular-nums">
-                    <i class="fa-solid fa-wand-magic-sparkles text-[#4F8573] text-[10px]"></i>
-                    <span id="total-bonus-pct">+0.00%</span>
-                  </div>
                   <i class="fa-solid fa-chevron-down text-[10px] text-[#4F8573] shrink-0" aria-hidden="true"></i>
                 </div>
               </div>
@@ -1305,10 +1290,6 @@
                     <button type="button" id="synergy-drawer-filter-btn" class="px-2.5 py-1 rounded-lg bg-[#FFFCF8] hover:bg-[#DDECE4] border border-[#B0CEBF] text-[10px] font-black text-[#29493E] transition cursor-pointer shrink-0">
                       전체 17종 보기
                     </button>
-                    <div class="flex items-center gap-1 px-2.5 py-0.5 rounded-xl bg-[#FFFCF8] border border-[#B0CEBF] text-[#29493E] font-black text-xs shadow-sm tabular-nums">
-                      <i class="fa-solid fa-wand-magic-sparkles text-[#4F8573] text-[10px]"></i>
-                      <span id="total-bonus-pct-expanded">+0.00%</span>
-                    </div>
                   </div>
                 </div>
                 <div id="synergy-drawer-grid" class="grid gap-1.5 max-h-[min(420px,calc(100vh-220px))] overflow-y-auto pr-0.5" style="grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));"></div>
