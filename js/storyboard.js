@@ -888,8 +888,6 @@
 
     blocks.forEach((block) => {
       const style = TIER_STYLES[block.tier] || TIER_STYLES[1];
-      const award = CREATOR_AWARDS[block.tier] || CREATOR_AWARDS[1];
-      const displayPrice = formatPriceNoG(block.price);
       const card = document.createElement('div');
       card.draggable = true;
       card.className = `inventory-card border-2 rounded-2xl p-2.5 pt-3 flex flex-col justify-between h-36 cursor-grab active:cursor-grabbing transition shadow-2xs relative group overflow-visible ${style.cardClass}`;
@@ -928,19 +926,17 @@
       card.innerHTML = `
         <div class="absolute top-0 left-3 right-3 h-[3.5px] rounded-b-full" style="background-color: ${style.accentBar};"></div>
 
-        <div class="flex items-center justify-between w-full">
-          <span class="tier-award-name text-[#7C6F64]">${award.name}</span>
+        <div class="flex items-center justify-end w-full">
           ${renderTierPipsHTML(block.tier)}
         </div>
 
-        <div class="flex items-center justify-center flex-1 py-1">
+        <div class="flex items-center justify-center flex-1 py-0.5">
           ${createMiniSeamlessSVG(block.shape, block.tier)}
         </div>
 
-        <div class="flex items-center justify-between text-[11px] font-black text-[#2C2523] border-t border-[#E2D4C3]/60 pt-1">
-          <span class="text-[#7C6F64] text-[9px] font-bold">${displayPrice}</span>
-          <span class="inline-flex items-center gap-1 ${style.textColor}">
-            <img src="${statMeta.icon}" alt="${statMeta.name}" class="w-3.5 h-3.5 object-contain shrink-0" />
+        <div class="flex items-center justify-center text-[12px] font-black text-[#2C2523] border-t border-[#E2D4C3]/60 pt-1.5">
+          <span class="inline-flex items-center gap-1.5 ${style.textColor}">
+            <img src="${statMeta.icon}" alt="${statMeta.name}" class="w-4 h-4 object-contain shrink-0" />
             <span>${block.statShort}</span>
           </span>
         </div>
@@ -948,7 +944,7 @@
         <div class="hidden group-hover:flex absolute -top-8 left-1/2 -translate-x-1/2 bg-[#2C2523] text-white text-[10px] font-bold px-2.5 py-1 rounded-lg shadow-lg whitespace-nowrap z-50 items-center gap-1.5 pointer-events-none">
           ${renderTierPipsHTML(block.tier)}
           <img src="${statMeta.icon}" alt="" class="w-3.5 h-3.5 object-contain shrink-0" />
-          <span>${award.name} · ${block.statLabel}</span>
+          <span>${block.statLabel}</span>
           <span class="text-white/55">(우클릭 회전)</span>
         </div>
       `;
