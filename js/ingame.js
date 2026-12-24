@@ -2684,6 +2684,82 @@
     c.restore();
   }
 
+  // Small die-cut reactions stay upright even on a leftward or steep sweep.
+  const laserHeart = new Path2D('M0 13 C-3 11 -15 3 -15 -5 C-15 -14 -5 -17 0 -10 C5 -17 15 -14 15 -5 C15 3 3 11 0 13 Z');
+  const laserLike = new Path2D('M-6 -3 Q-1 -8 1 -14 C2 -18 8 -16 7 -11 L6 -6 H12 Q17 -6 15 0 L12 10 Q11 13 7 13 H-6 Z M-13 -3 H-10 Q-8 -3 -8 -1 V11 Q-8 13 -10 13 H-13 Q-16 13 -16 10 V0 Q-16 -3 -13 -3 Z');
+  const laserSmile = new Path2D();
+  laserSmile.arc(0, 0, 15, 0, Math.PI * 2);
+  const laserReactions = [laserHeart, laserLike, laserSmile];
+
+  function drawLaserReaction(c, shape) {
+    c.lineJoin = 'round';
+    c.lineWidth = 5;
+    c.strokeStyle = '#FFFCF8';
+    c.stroke(shape);
+    c.fillStyle = shape === laserHeart ? '#E76F51' : shape === laserLike ? '#4A90E2' : '#E9C46A';
+    c.fill(shape);
+    if (shape === laserSmile) {
+      c.strokeStyle = '#2C2523';
+      c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(-9, -3);
+      c.quadraticCurveTo(-6, -9, -3, -3);
+      c.moveTo(3, -3);
+      c.quadraticCurveTo(6, -9, 9, -3);
+      c.stroke();
+      c.fillStyle = '#2C2523';
+      c.beginPath();
+      c.moveTo(-8, 1);
+      c.quadraticCurveTo(0, 3, 8, 1);
+      c.bezierCurveTo(7, 13, -7, 13, -8, 1);
+      c.fill();
+      c.fillStyle = '#E76F51';
+      c.beginPath();
+      c.ellipse(0, 7.5, 4.4, 2, 0, 0, Math.PI * 2);
+      c.fill();
+    } else if (shape === laserHeart) {
+      c.strokeStyle = '#FFFCF8';
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(-10, -5);
+      c.quadraticCurveTo(-10, -9, -6, -9);
+      c.stroke();
+    }
+  }
+
+  function drawLaserReactions(c, laser, fireAge, headX, ringBack) {
+    // Sample earlier sweep positions so reactions trail the hit front without
+    // adding particle state or consuming the combat random number stream.
+    const { len, width, ang, fireDur, telegraphDur, wavePhase } = laser;
+    const interval = clamp(fireDur * 88 / len, 0.018, 0.045);
+    const lifetime = 0.39;
+    const first = Math.max(1, Math.ceil((fireAge - lifetime) / interval));
+    const last = Math.floor(Math.min(fireAge, fireDur) / interval);
+    const size = clamp(width * 0.24, 25, 35);
+    const lane = Math.min(width * 0.49, 86) * 0.8;
+    for (let i = first; i <= last; i++) {
+      const born = i * interval;
+      const t = (fireAge - born) / lifetime;
+      const origin = getWaveHeadPosition({ len, fireDur, telegraphDur, age: telegraphDur + born }).headX;
+      const side = i % 2 ? 1 : -1;
+      const phase = wavePhase + i * 2.4;
+      const pop = easeOutCubic(clamp(t / 0.17, 0, 1));
+      const fade = clamp((1 - t) / 0.38, 0, 1);
+      const drift = (headX - origin) * 0.16 + 90 * t;
+      const x = origin + drift - ringBack - size * 0.6;
+      const y = side * (lane + 14 + pop * 12 + t * 28 + 8 * Math.sin(phase + t * 5));
+      if (x < 0 || x > headX || !fade || !pop) continue;
+      const scale = size / 35 * pop * (0.68 + 0.32 * fade + 0.1 * Math.sin(phase));
+      c.save();
+      c.globalAlpha *= fade;
+      c.translate(x, y);
+      c.rotate(-ang + 0.2 * Math.sin(phase + t * 6));
+      c.scale(scale, scale);
+      drawLaserReaction(c, laserReactions[(i + Math.floor(wavePhase)) % laserReactions.length]);
+      c.restore();
+    }
+  }
+
   function drawHypeLaser() {
     if (!activeLaser) return;
     const L = activeLaser;
@@ -2768,6 +2844,7 @@
       traceCrescentWaveSwell(ctx, tip, ringX, ringY, ringRadius, Math.PI / 2);
       ctx.stroke();
       drawWaveCrestFoam(ctx, tip - beam * 0.28, halfW, ringRadius, phase, 0.76 + 0.05 * Math.sin(phase), 1);
+      drawLaserReactions(ctx, L, fireAge, headX, ringX + ringRadius);
       drawHypeCallout(ctx, L, tip, clamp(width * 0.38, 32, 46), release);
     }
     ctx.restore();
