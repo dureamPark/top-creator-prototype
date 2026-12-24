@@ -130,7 +130,7 @@
         <div class="h-9 flex items-center justify-center">
           <h2 id="settings-modal-title" class="cozy-setting-label-pill px-10 py-1.5 text-sm font-black tracking-tight">설정</h2>
         </div>
-        <button type="button" id="settings-close-x" aria-label="설정 닫기" class="cozy-btn-coral w-9 h-9 rounded-lg flex items-center justify-center text-[#2C2523] font-black text-base cursor-pointer absolute right-5 top-5">
+        <button type="button" id="settings-close-x" aria-label="설정 닫기" class="cozy-btn-coral w-9 h-9 rounded-lg flex items-center justify-center text-[#FFFCF8] font-black text-base cursor-pointer absolute right-5 top-5">
           ✕
         </button>
 
@@ -170,7 +170,7 @@
             <label for="setting-master-vol" class="cozy-setting-label-pill py-2 px-2 text-center text-xs font-black">전체 볼륨</label>
             <div class="flex items-center gap-2.5 px-1">
               <input id="setting-master-vol" type="range" min="0" max="100" value="80" class="cozy-slider-warm w-full" />
-              <span id="setting-master-vol-val" class="text-[11px] font-black text-[#5C5046] tabular-nums w-9 text-right shrink-0">80%</span>
+              <span id="setting-master-vol-val" class="text-[11px] font-black text-[#7C6F64] tabular-nums w-9 text-right shrink-0">80%</span>
             </div>
           </div>
 
@@ -179,7 +179,7 @@
             <label for="setting-bgm-vol" class="cozy-setting-label-pill py-2 px-2 text-center text-xs font-black">음악</label>
             <div class="flex items-center gap-2.5 px-1">
               <input id="setting-bgm-vol" type="range" min="0" max="100" value="70" class="cozy-slider-warm w-full" />
-              <span id="setting-bgm-vol-val" class="text-[11px] font-black text-[#5C5046] tabular-nums w-9 text-right shrink-0">70%</span>
+              <span id="setting-bgm-vol-val" class="text-[11px] font-black text-[#7C6F64] tabular-nums w-9 text-right shrink-0">70%</span>
             </div>
           </div>
 
@@ -188,13 +188,13 @@
             <label for="setting-sfx-vol" class="cozy-setting-label-pill py-2 px-2 text-center text-xs font-black">효과음</label>
             <div class="flex items-center gap-2.5 px-1">
               <input id="setting-sfx-vol" type="range" min="0" max="100" value="85" class="cozy-slider-warm w-full" />
-              <span id="setting-sfx-vol-val" class="text-[11px] font-black text-[#5C5046] tabular-nums w-9 text-right shrink-0">85%</span>
+              <span id="setting-sfx-vol-val" class="text-[11px] font-black text-[#7C6F64] tabular-nums w-9 text-right shrink-0">85%</span>
             </div>
           </div>
         </div>
 
         <!-- Channel Studio Only: Return to Main Title -->
-        <div id="settings-return-title-wrap" class="hidden mt-5 pt-4 border-t border-[#D5C6B3]">
+        <div id="settings-return-title-wrap" class="hidden mt-5 pt-4 border-t border-[#C9B9A4]">
           <button type="button" id="settings-return-title-btn" class="cozy-btn-normal w-full py-2.5 rounded-xl font-black text-xs text-[#2C2523] flex items-center justify-center gap-2 cursor-pointer">
             <span>메인 타이틀로 돌아가기</span>
           </button>
@@ -370,7 +370,7 @@
           <button type="button" id="reset-cancel-btn" class="cozy-btn-normal flex-1 py-2.5 rounded-xl font-extrabold text-xs text-[#2C2523] cursor-pointer">
             취소
           </button>
-          <button type="button" id="reset-confirm-btn" class="cozy-btn-coral flex-1 py-2.5 rounded-xl font-black text-xs text-white cursor-pointer">
+          <button type="button" id="reset-confirm-btn" class="cozy-btn-coral flex-1 py-2.5 rounded-xl font-black text-xs text-[#FFFCF8] cursor-pointer">
             초기화하기
           </button>
         </div>

@@ -30,10 +30,13 @@
               btnCoralShadow: '#BA4F36',
               btnGold: '#E9C46A',
               btnGoldShadow: '#C49F3D',
-              btnGreen: '#2A9D8F',
-              btnGreenShadow: '#1F7066',
+              btnTeal: '#63A389',
+              btnTealShadow: '#488069',
+              btnGreen: '#63A389',
+              btnGreenShadow: '#488069',
               textMain: '#2C2523',
               textSub: '#7C6F64',
+              textMuted: '#9A8B7E',
               screenDark: '#0A0908',
               screenBorder: '#3A342F',
               boardSlot: '#EDE4D8',
@@ -48,7 +51,7 @@
   </script>
 
   <!-- Shared Cozy Styles -->
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=20261224a" />
 </head>
 <body class="bg-[#F5EFE6] text-cozy-textMain h-screen w-screen overflow-hidden select-none">
 
@@ -81,7 +84,7 @@
             </div>
           </div>
           <!-- Top Creator 웜 모카 뱃지 (PDF Page 1~4) -->
-          <div class="px-3.5 py-1 rounded-lg bg-[#B8A896] text-[#FFFCF8] font-extrabold text-sm tracking-tight shadow-2xs">
+          <div class="px-3.5 py-1 rounded-lg bg-[#B7AAA0] text-[#FFFCF8] font-extrabold text-sm tracking-tight shadow-2xs">
             Top Creator
           </div>
         </div>
@@ -90,10 +93,10 @@
       <!-- 우측: 3대 재화 바 + 메시지 아이콘 버튼 (+ 말풍선 메모창) + 설정 버튼 -->
       <div class="flex items-center gap-2.5 sm:gap-3 relative">
         <!-- 3대 재화 바 (공식 프로젝트 아이콘 3종 반영 - 디테일 수정 6번) -->
-        <div class="hidden md:flex items-center gap-3 bg-[#F3EADF] px-4 py-1.5 rounded-2xl border border-[#DFD1BF] shadow-2xs">
+        <div class="hidden md:flex items-center gap-3 bg-[#F0E6D8] px-4 py-1.5 rounded-2xl border border-[#E2D4C3] shadow-2xs">
           <!-- 구독자 -->
-          <div class="flex items-center gap-2.5 pr-3 border-r border-[#DECFC0]">
-            <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+          <div class="flex items-center gap-2.5 pr-3 border-r border-[#E2D4C3]">
+            <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E2D4C3] flex items-center justify-center p-1 shadow-2xs shrink-0">
               <img src="assets/icons/icon_subscribers.png" alt="구독자" class="w-full h-full object-contain" />
             </div>
             <div class="flex flex-col leading-none">
@@ -103,24 +106,24 @@
           </div>
 
           <!-- 수익 (Gold) -->
-          <div class="flex items-center gap-2.5 pr-3 border-r border-[#DECFC0]">
-            <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+          <div class="flex items-center gap-2.5 pr-3 border-r border-[#E2D4C3]">
+            <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E2D4C3] flex items-center justify-center p-1 shadow-2xs shrink-0">
               <img src="assets/icons/icon_gold.png" alt="수익" class="w-full h-full object-contain" />
             </div>
             <div class="flex flex-col leading-none">
               <span class="text-[9px] text-cozy-textSub font-bold tracking-tight">수익 (Gold)</span>
-              <span class="text-xs font-black text-[#4B5A3C] mt-0.5 tabular-nums" id="gnb-gold">25,840,000 G</span>
+              <span class="text-xs font-black text-[#8A6116] mt-0.5 tabular-nums" id="gnb-gold">25,840,000 G</span>
             </div>
           </div>
 
           <!-- 스튜디오 MCP -->
           <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+            <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E2D4C3] flex items-center justify-center p-1 shadow-2xs shrink-0">
               <img src="assets/icons/icon_mcp.png" alt="스튜디오 MCP" class="w-full h-full object-contain" />
             </div>
             <div class="flex flex-col leading-none">
               <span class="text-[9px] text-cozy-textSub font-bold tracking-tight">스튜디오 MCP</span>
-              <span class="text-xs font-black text-[#26734D] mt-0.5 tabular-nums" id="gnb-mcp">9,420 P</span>
+              <span class="text-xs font-black text-[#29493E] mt-0.5 tabular-nums" id="gnb-mcp">9,420 P</span>
             </div>
           </div>
         </div>
@@ -129,7 +132,7 @@
         <div class="relative" id="memo-popover-anchor">
           <button id="mission-btn" class="relative w-9 h-9 rounded-xl bg-[#F0E6D8] hover:bg-[#E8DCC9] border border-cozy-cardBorder flex items-center justify-center text-cozy-textMain transition cursor-pointer" title="메시지 & 미션 확인">
             <i class="fa-regular fa-envelope text-sm"></i>
-            <span id="gnb-mission-badge" class="absolute -top-1 -right-1 w-4 h-4 bg-[#E76F51] text-white text-[9px] font-black rounded-full flex items-center justify-center ring-2 ring-[#FFFCF8]">1</span>
+            <span id="gnb-mission-badge" class="absolute -top-1 -right-1 w-4 h-4 bg-[#E76F51] text-[#FFFCF8] text-[9px] font-black rounded-full flex items-center justify-center ring-2 ring-[#FFFCF8]">1</span>
           </button>
 
           <!-- 클릭 시 오른쪽 상단 메시지 아이콘 바로 아래에 뜨는 말풍선 메모창 (PDF Page 2) -->
@@ -139,7 +142,7 @@
         </div>
 
         <!-- 설정 버튼 (코랄 레드 3D 버튼) -->
-        <button id="gnb-settings-btn" class="px-3.5 py-2 rounded-xl text-white font-extrabold text-xs cozy-btn-coral flex items-center gap-1.5 cursor-pointer">
+        <button id="gnb-settings-btn" class="px-3.5 py-2 rounded-xl text-[#FFFCF8] font-extrabold text-xs cozy-btn-coral flex items-center gap-1.5 cursor-pointer">
           <i class="fa-solid fa-gear text-xs"></i>
           <span>설정</span>
         </button>
@@ -157,22 +160,22 @@
             <span class="sidebar-text truncate">채널 홈 & 스튜디오</span>
           </button>
 
-          <button data-tab="upgrade" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs text-cozy-textSub hover:bg-[#F3E9DC] hover:text-cozy-textMain transition border-b-2 border-transparent cursor-pointer">
+          <button data-tab="upgrade" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs text-cozy-textSub hover:bg-[#F0E6D8] hover:text-cozy-textMain transition border-b-2 border-transparent cursor-pointer">
             <i class="fa-solid fa-diagram-project text-sm w-4 text-center text-cozy-textSub"></i>
             <span class="sidebar-text truncate">업그레이드 (노드 트리)</span>
           </button>
 
-          <button data-tab="artifact" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs text-cozy-textSub hover:bg-[#F3E9DC] hover:text-cozy-textMain transition border-b-2 border-transparent cursor-pointer">
+          <button data-tab="artifact" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs text-cozy-textSub hover:bg-[#F0E6D8] hover:text-cozy-textMain transition border-b-2 border-transparent cursor-pointer">
             <i class="fa-solid fa-box-archive text-sm w-4 text-center text-cozy-textSub"></i>
             <span class="sidebar-text truncate">아티팩트 보관함</span>
           </button>
 
-          <button data-tab="storyboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs text-cozy-textSub hover:bg-[#F3E9DC] hover:text-cozy-textMain transition border-b-2 border-transparent cursor-pointer">
+          <button data-tab="storyboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs text-cozy-textSub hover:bg-[#F0E6D8] hover:text-cozy-textMain transition border-b-2 border-transparent cursor-pointer">
             <i class="fa-solid fa-cubes text-sm w-4 text-center text-cozy-textSub"></i>
             <span class="sidebar-text truncate">스토리보드 (블럭 강화)</span>
           </button>
 
-          <button data-tab="stats" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs text-cozy-textSub hover:bg-[#F3E9DC] hover:text-cozy-textMain transition border-b-2 border-transparent cursor-pointer">
+          <button data-tab="stats" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl font-bold text-xs text-cozy-textSub hover:bg-[#F0E6D8] hover:text-cozy-textMain transition border-b-2 border-transparent cursor-pointer">
             <i class="fa-solid fa-chart-pie text-sm w-4 text-center text-cozy-textSub"></i>
             <span class="sidebar-text truncate">통계창</span>
           </button>
@@ -202,20 +205,20 @@
         <div id="channel-session-bar" class="absolute bottom-3.5 inset-x-0 z-40 flex items-center justify-center pointer-events-none">
           <div class="pointer-events-auto flex items-center gap-3.5 bg-[#FFFCF8] px-5 py-2 rounded-2xl border-2 border-cozy-cardBorder shadow-xl">
             <div class="flex items-center gap-2.5">
-              <button id="session-prev-btn" class="w-8 h-8 rounded-lg bg-[#EADCC9] hover:bg-[#DFCBB4] text-cozy-textMain flex items-center justify-center transition font-bold cursor-pointer" title="이전 세션">
+              <button id="session-prev-btn" class="w-8 h-8 rounded-lg bg-[#F0E6D8] hover:bg-[#E8DCC9] border border-cozy-cardBorder text-cozy-textMain flex items-center justify-center transition font-bold cursor-pointer" title="이전 세션">
                 <i class="fa-solid fa-chevron-left text-xs"></i>
               </button>
               <div class="min-w-[92px] text-center">
                 <span id="current-session-label" class="text-sm font-black text-cozy-textMain font-mono tracking-wide">Session 1</span>
               </div>
-              <button id="session-next-btn" class="w-8 h-8 rounded-lg bg-[#EADCC9] hover:bg-[#DFCBB4] text-cozy-textMain flex items-center justify-center transition font-bold cursor-pointer" title="다음 세션">
+              <button id="session-next-btn" class="w-8 h-8 rounded-lg bg-[#F0E6D8] hover:bg-[#E8DCC9] border border-cozy-cardBorder text-cozy-textMain flex items-center justify-center transition font-bold cursor-pointer" title="다음 세션">
                 <i class="fa-solid fa-chevron-right text-xs"></i>
               </button>
             </div>
 
             <div class="w-px h-6 bg-cozy-cardBorder"></div>
 
-            <button id="session-upload-btn" class="px-6 py-2 rounded-xl font-black text-xs sm:text-sm text-white cozy-btn-coral flex items-center gap-2 cursor-pointer">
+            <button id="session-upload-btn" class="px-6 py-2 rounded-xl font-black text-xs sm:text-sm text-[#FFFCF8] cozy-btn-coral flex items-center gap-2 cursor-pointer">
               <i class="fa-solid fa-cloud-arrow-up"></i>
               <span>업로드 (세션 시작)</span>
             </button>
@@ -235,14 +238,14 @@
   <!-- 모듈 스크립트 (Classic scripts -> file:// & http:// 모두 100% 정상 작동)  -->
   <!-- ====================================================================== -->
   <script src="js/map_data.js"></script>
-  <script src="js/state.js?v=20261213b"></script>
-  <script src="js/title.js?v=20261220g"></script>
-  <script src="js/channel.js?v=20261220g"></script>
-  <script src="js/upgrade.js"></script>
-  <script src="js/artifact.js"></script>
-  <script src="js/storyboard.js?v=20261220d"></script>
-  <script src="js/stats.js"></script>
-  <script src="js/ingame.js?v=20261220h"></script>
-  <script src="js/app.js"></script>
+  <script src="js/state.js?v=20261224a"></script>
+  <script src="js/title.js?v=20261224a"></script>
+  <script src="js/channel.js?v=20261224a"></script>
+  <script src="js/upgrade.js?v=20261224a"></script>
+  <script src="js/artifact.js?v=20261224a"></script>
+  <script src="js/storyboard.js?v=20261224a"></script>
+  <script src="js/stats.js?v=20261224a"></script>
+  <script src="js/ingame.js?v=20261224a"></script>
+  <script src="js/app.js?v=20261224a"></script>
 </body>
 </html>

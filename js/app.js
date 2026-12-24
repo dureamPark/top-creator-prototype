@@ -62,7 +62,7 @@
       const isMatch = btn.getAttribute('data-tab') === tabId;
       const icon = btn.querySelector('i');
       if (isMatch) {
-        btn.classList.remove('font-bold', 'text-cozy-textSub', 'border-transparent', 'hover:bg-[#F3E9DC]');
+        btn.classList.remove('font-bold', 'text-cozy-textSub', 'border-transparent', 'hover:bg-[#F0E6D8]');
         btn.classList.add('font-black', 'bg-[#E8DCC9]', 'text-cozy-textMain', 'border-cozy-cardBorderDark', 'shadow-2xs');
         if (icon) {
           icon.classList.remove('text-cozy-textSub');
@@ -70,7 +70,7 @@
         }
       } else {
         btn.classList.remove('font-black', 'bg-[#E8DCC9]', 'text-cozy-textMain', 'border-cozy-cardBorderDark', 'shadow-2xs');
-        btn.classList.add('font-bold', 'text-cozy-textSub', 'border-transparent', 'hover:bg-[#F3E9DC]');
+        btn.classList.add('font-bold', 'text-cozy-textSub', 'border-transparent', 'hover:bg-[#F0E6D8]');
         if (icon) {
           icon.classList.remove('text-[#E76F51]');
           icon.classList.add('text-cozy-textSub');

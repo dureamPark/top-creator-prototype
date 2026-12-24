@@ -170,7 +170,7 @@
 
           <!-- Right Side: Full-Height Warm Tan Hover Detail Panel -->
           <div class="lg:col-span-4 h-full min-h-0">
-            <div class="bg-[#EAE1D3] border-2 border-[#DDD0BC] rounded-xl p-6 flex flex-col items-center justify-between h-full">
+            <div class="bg-[#EAE1D3] border-2 border-[#E2D4C3] rounded-xl p-6 flex flex-col items-center justify-between h-full">
               <!-- Upper Display Zone: Floating Icon + Bold Name (+ optional 미보유 pill) -->
               <div class="flex-1 flex flex-col items-center justify-center w-full gap-4 min-h-0">
                 <img
@@ -193,7 +193,7 @@
               </div>
 
               <!-- Horizontal Divider -->
-              <div class="w-full border-t-2 border-[#D6C7B3] my-3 shrink-0"></div>
+              <div class="w-full border-t-2 border-[#C9B9A4] my-3 shrink-0"></div>
 
               <!-- Lower Effect Zone -->
               <div class="w-full flex-1 flex flex-col min-h-0">
@@ -201,11 +201,11 @@
                 <div class="flex-1 flex flex-col items-center justify-center px-2 overflow-y-auto">
                   <p
                     id="artifact-detail-desc"
-                    class="text-sm font-bold text-[#6E6156] text-center leading-relaxed break-keep"
+                    class="text-sm font-bold text-[#7C6F64] text-center leading-relaxed break-keep"
                   ></p>
                   <p
                     id="artifact-detail-unowned-note"
-                    class="hidden mt-3 text-[11px] font-semibold text-[#8E8176] text-center leading-snug break-keep"
+                    class="hidden mt-3 text-[11px] font-semibold text-[#9A8B7E] text-center leading-snug break-keep"
                   >세션 플레이 중 시청자 전환 시 일정 확률로 획득 가능</p>
                 </div>
               </div>

@@ -26,24 +26,24 @@
       name: '일반', colorName: '웜 베이지',
       base: CREATOR_AWARDS[1].block, lip: CREATOR_AWARDS[1].edge, shadow: 'rgba(71, 57, 43, 0.12)',
       accentBar: CREATOR_AWARDS[1].block, textColor: 'text-[#886E53]',
-      cardClass: 'bg-[#FAF6F0] hover:bg-[#FFFCF8] border-[#DFD1BE] hover:border-[#BEA88D]',
-      shopSlotClass: 'bg-[#FAF6F0] hover:bg-[#FFFCF8] border-[#DFD1BE] hover:border-[#BEA88D]',
-      previewBg: 'bg-[#EEE5D8]'
+      cardClass: 'bg-[#FAF4EC] hover:bg-[#FFFCF8] border-[#E2D4C3] hover:border-[#BEA88D]',
+      shopSlotClass: 'bg-[#FAF4EC] hover:bg-[#FFFCF8] border-[#E2D4C3] hover:border-[#BEA88D]',
+      previewBg: 'bg-[#F0E6D8]'
     },
     2: {
       name: '고급', colorName: '소프트 실버',
       base: CREATOR_AWARDS[2].block, lip: CREATOR_AWARDS[2].edge, shadow: 'rgba(54, 66, 77, 0.12)',
       accentBar: CREATOR_AWARDS[2].block, textColor: 'text-[#627681]',
-      cardClass: 'bg-[#FAF9F6] hover:bg-[#FFFCF8] border-[#D4DCE1] hover:border-[#AFBDC7]',
-      shopSlotClass: 'bg-[#FAF9F6] hover:bg-[#FFFCF8] border-[#D4DCE1] hover:border-[#AFBDC7]',
+      cardClass: 'bg-[#FFFCF8] hover:bg-[#FFFCF8] border-[#D4DCE1] hover:border-[#AFBDC7]',
+      shopSlotClass: 'bg-[#FFFCF8] hover:bg-[#FFFCF8] border-[#D4DCE1] hover:border-[#AFBDC7]',
       previewBg: 'bg-[#ECF0F2]'
     },
     3: {
       name: '희귀', colorName: '샴페인 골드',
       base: CREATOR_AWARDS[3].block, lip: CREATOR_AWARDS[3].edge, shadow: 'rgba(87, 65, 29, 0.12)',
-      accentBar: CREATOR_AWARDS[3].block, textColor: 'text-[#916A2B]',
-      cardClass: 'bg-[#FCF8F0] hover:bg-[#FFFCF8] border-[#E5D5B3] hover:border-[#D5AD62]',
-      shopSlotClass: 'bg-[#FCF8F0] hover:bg-[#FFFCF8] border-[#E5D5B3] hover:border-[#D5AD62]',
+      accentBar: CREATOR_AWARDS[3].block, textColor: 'text-[#8A6116]',
+      cardClass: 'bg-[#FAF4EC] hover:bg-[#FFFCF8] border-[#E5D5B3] hover:border-[#D5AD62]',
+      shopSlotClass: 'bg-[#FAF4EC] hover:bg-[#FFFCF8] border-[#E5D5B3] hover:border-[#D5AD62]',
       previewBg: 'bg-[#F5EACF]'
     },
     4: {
@@ -506,9 +506,9 @@
     const expandedBody = document.getElementById('synergy-expanded-body');
 
     if (box) {
-      box.classList.toggle('bg-[#E9F3EE]', synergyDrawerOpen);
+      box.classList.toggle('bg-[#DDECE4]', synergyDrawerOpen);
       box.classList.toggle('bg-[#E5F0EA]', !synergyDrawerOpen);
-      box.classList.toggle('border-[#6AAE98]', synergyDrawerOpen);
+      box.classList.toggle('border-[#63A389]', synergyDrawerOpen);
       box.classList.toggle('border-[#B9D4C7]', !synergyDrawerOpen);
       box.classList.toggle('shadow-xl', synergyDrawerOpen);
       box.classList.toggle('shadow-xs', !synergyDrawerOpen);
@@ -536,7 +536,7 @@
     const list = showAllStatsInDrawer ? SYNERGY_STAT_DEFS : activeDefs;
     if (list.length === 0) {
       grid.innerHTML = `
-        <div class="col-span-full py-4 text-center text-xs font-bold text-[#5C7C70]">
+        <div class="col-span-full py-4 text-center text-xs font-bold text-[#29493E]">
           보드에 블록을 배치하면 획득한 능력치 상세 내역이 이곳에 표시됩니다.
         </div>
       `;
@@ -547,9 +547,9 @@
       const val = totals[def.key] || 0;
       const isActive = val > 0;
       return `
-        <div class="bg-[#FFFCF8] border ${isActive ? 'border-[#BDD8CB]' : 'border-[#D9E6DF] opacity-55'} rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 shadow-sm min-w-0">
+        <div class="bg-[#FFFCF8] border ${isActive ? 'border-[#B9D4C7]' : 'border-[#B9D4C7] opacity-55'} rounded-xl px-2.5 py-2 flex items-center justify-between gap-2 shadow-sm min-w-0">
           <div class="flex items-center gap-2 min-w-0">
-            <div class="w-6 h-6 rounded-lg ${isActive ? 'bg-[#F4F9F6] border border-[#CFE3D9]' : 'bg-[#F0F4F2] border border-[#E0EAE5]'} flex items-center justify-center p-0.5 shrink-0">
+            <div class="w-6 h-6 rounded-lg ${isActive ? 'bg-[#F4F9F6] border border-[#B9D4C7]' : 'bg-[#F0F4F2] border border-[#B9D4C7]'} flex items-center justify-center p-0.5 shrink-0">
               <img src="${def.icon}" alt="${def.name}" class="w-full h-full object-contain" />
             </div>
             <span class="text-[11px] font-extrabold text-[#2C2523] whitespace-nowrap truncate">${def.name}</span>
@@ -606,10 +606,10 @@
     const previewIconsEl = document.getElementById('synergy-preview-icons');
     if (previewIconsEl) {
       if (activeDefs.length === 0) {
-        previewIconsEl.innerHTML = `<span class="text-[11px] font-bold text-[#4C7365] truncate">블록을 배치하면 능력치가 표시됩니다</span>`;
+        previewIconsEl.innerHTML = `<span class="text-[11px] font-bold text-[#29493E] truncate">블록을 배치하면 능력치가 표시됩니다</span>`;
       } else {
         previewIconsEl.innerHTML = activeDefs.map((def) => `
-          <span class="w-6 h-6 rounded-lg bg-[#FFFCF8] border border-[#C5DDD2] flex items-center justify-center p-0.5 shadow-sm shrink-0" title="${def.name} +${(totals[def.key] || 0).toFixed(2)}%">
+          <span class="w-6 h-6 rounded-lg bg-[#FFFCF8] border border-[#B9D4C7] flex items-center justify-center p-0.5 shadow-sm shrink-0" title="${def.name} +${(totals[def.key] || 0).toFixed(2)}%">
             <img src="${def.icon}" alt="${def.name}" class="w-full h-full object-contain" />
           </span>
         `).join('');
@@ -698,7 +698,7 @@
           });
         } else {
           tile.classList.add('bg-[#E4DCD0]', 'border', 'border-[#D4C9B9]', 'hover:bg-[#EBD9AE]/70', 'cursor-pointer', 'group');
-          tile.innerHTML = `<i class="fa-solid fa-lock text-[#A39684] text-xs sm:text-sm group-hover:scale-110 transition"></i>`;
+          tile.innerHTML = `<i class="fa-solid fa-lock text-[#9A8B7E] text-xs sm:text-sm group-hover:scale-110 transition"></i>`;
           tile.dataset.slotLock = 'true';
           tile.addEventListener('mouseenter', () => showSlotUnlockTooltip(tile));
           tile.addEventListener('mouseleave', hideSlotUnlockTooltip);
@@ -786,8 +786,8 @@
     const iconBox = document.getElementById('shop-sell-icon-box');
     if (overlay) {
       overlay.classList.toggle('bg-[#F8DDD2]/95', Boolean(hovered));
-      overlay.classList.toggle('bg-[#FBF0EB]/88', !hovered);
-      overlay.classList.toggle('border-[#D95538]', Boolean(hovered));
+      overlay.classList.toggle('bg-[#FBE9E3]/88', !hovered);
+      overlay.classList.toggle('border-[#E76F51]', Boolean(hovered));
       overlay.classList.toggle('border-[#E76F51]', !hovered);
     }
     if (iconBox) {
@@ -1035,7 +1035,7 @@
             </p>
           </div>
         </div>
-        <button type="button" class="px-2.5 py-1.5 ${item.tier === 5 ? 'bg-[#D79790] text-[#5E3035] border-[#B56C70] group-hover:bg-[#E0A89E]' : 'bg-[#EADCC9] group-hover:bg-[#E8BD62] text-[#2C2523] border-[#C9B9A4]'} font-black text-[11px] rounded-xl border transition shadow-2xs shrink-0 ml-2 pointer-events-none">
+        <button type="button" class="px-2.5 py-1.5 ${item.tier === 5 ? 'bg-[#D79790] text-[#5E3035] border-[#B56C70] group-hover:bg-[#E0A89E]' : 'bg-[#E8DCC9] group-hover:bg-[#E9C46A] text-[#2C2523] border-[#C9B9A4]'} font-black text-[11px] rounded-xl border transition shadow-2xs shrink-0 ml-2 pointer-events-none">
           ${displayPrice}
         </button>
       `;
@@ -1229,20 +1229,20 @@
                   <div id="synergy-preview-icons" class="flex items-center flex-wrap gap-1 min-w-0"></div>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <span id="synergy-active-count-badge" class="hidden sm:inline-flex px-1.5 py-0.5 rounded-md bg-[#D6E7DE] border border-[#B0CEBF] text-[10px] font-black text-[#355D4F] tabular-nums whitespace-nowrap">0종</span>
-                  <i class="fa-solid fa-chevron-down text-[10px] text-[#4F8573] shrink-0" aria-hidden="true"></i>
+                  <span id="synergy-active-count-badge" class="hidden sm:inline-flex px-1.5 py-0.5 rounded-md bg-[#D6E7DE] border border-[#B9D4C7] text-[10px] font-black text-[#29493E] tabular-nums whitespace-nowrap">0종</span>
+                  <i class="fa-solid fa-chevron-down text-[10px] text-[#29493E] shrink-0" aria-hidden="true"></i>
                 </div>
               </div>
 
               <!-- 마우스 hover 시 아래로 자동 확장되는 상세 능력치 영역 (공식 아이콘 + 한글명 + 수치) -->
               <div id="synergy-expanded-body" class="hidden w-full">
-                <div class="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-[#C5DDD2]">
+                <div class="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-[#B9D4C7]">
                   <div class="flex items-center gap-2 min-w-0">
                     <span class="text-xs font-black text-[#29493E] whitespace-nowrap">획득 블록 능력치</span>
-                    <span id="synergy-drawer-count" class="px-2 py-0.5 rounded-full bg-[#FFFCF8] border border-[#B9D4C7] text-[10px] font-black text-[#3C6658] tabular-nums whitespace-nowrap">적용 중 0 / 17종</span>
+                    <span id="synergy-drawer-count" class="px-2 py-0.5 rounded-full bg-[#FFFCF8] border border-[#B9D4C7] text-[10px] font-black text-[#29493E] tabular-nums whitespace-nowrap">적용 중 0 / 17종</span>
                   </div>
                   <div class="flex items-center gap-1.5 shrink-0">
-                    <button type="button" id="synergy-drawer-filter-btn" class="px-2.5 py-1 rounded-lg bg-[#FFFCF8] hover:bg-[#DDECE4] border border-[#B0CEBF] text-[10px] font-black text-[#29493E] transition cursor-pointer shrink-0">
+                    <button type="button" id="synergy-drawer-filter-btn" class="px-2.5 py-1 rounded-lg bg-[#FFFCF8] hover:bg-[#DDECE4] border border-[#B9D4C7] text-[10px] font-black text-[#29493E] transition cursor-pointer shrink-0">
                       전체 17종 보기
                     </button>
                   </div>
@@ -1283,7 +1283,7 @@
                 </div>
                 <h3 class="font-black text-sm text-[#2C2523]">블록 가방</h3>
               </div>
-              <span class="text-[11px] font-bold text-[#7C6F64] bg-[#F0E7DB] px-2 py-0.5 rounded-md" id="inventory-count-badge">슬롯: 5 / 12</span>
+              <span class="text-[11px] font-bold text-[#7C6F64] bg-[#F0E6D8] px-2 py-0.5 rounded-md" id="inventory-count-badge">슬롯: 5 / 12</span>
             </div>
 
             <!-- 가방 슬롯 리스트 -->
@@ -1305,7 +1305,7 @@
                   </div>
                   <h3 class="font-black text-sm text-[#2C2523]">블록 상점</h3>
                 </div>
-                <span id="sb-shop-level-badge" class="text-[10px] font-bold text-[#7C6F64] bg-[#F0E7DB] px-2 py-0.5 rounded-md">Shop Lv. 3</span>
+                <span id="sb-shop-level-badge" class="text-[10px] font-bold text-[#7C6F64] bg-[#F0E6D8] px-2 py-0.5 rounded-md">Shop Lv. 3</span>
               </div>
 
               <!-- 새로고침 & 레벨업 버튼 -->
@@ -1321,7 +1321,7 @@
                   </div>
                 </button>
 
-                <button type="button" id="sb-levelup-shop-btn" class="p-2.5 rounded-xl text-white font-black text-xs cozy-btn-teal flex flex-col items-center justify-center gap-1 relative group cursor-pointer">
+                <button type="button" id="sb-levelup-shop-btn" class="p-2.5 rounded-xl text-[#FFFCF8] font-black text-xs cozy-btn-teal flex flex-col items-center justify-center gap-1 relative group cursor-pointer">
                   <div class="flex items-center gap-1.5">
                     <i class="fa-solid fa-arrow-up-right-dots group-hover:-translate-y-0.5 transition"></i>
                     <span>상점 강화</span>
@@ -1343,14 +1343,14 @@
           </div>
 
           <!-- 가방 블록 드래그 시 상점창 위로 나타나는 반투명 판매 오버레이 -->
-          <div id="shop-sell-overlay" class="absolute inset-0 z-30 rounded-3xl bg-[#FBF0EB]/88 backdrop-blur-[2px] border-2 border-dashed border-[#E76F51] flex flex-col items-center justify-center text-center p-5 transition-all duration-150 opacity-0 pointer-events-none">
+          <div id="shop-sell-overlay" class="absolute inset-0 z-30 rounded-3xl bg-[#FBE9E3]/88 backdrop-blur-[2px] border-2 border-dashed border-[#E76F51] flex flex-col items-center justify-center text-center p-5 transition-all duration-150 opacity-0 pointer-events-none">
             <div id="shop-sell-icon-box" class="w-16 h-16 rounded-2xl bg-[#FFFCF8] text-[#E76F51] border-2 border-[#E76F51]/40 flex items-center justify-center text-2xl shadow-md transition-all duration-150 mb-3 pointer-events-none">
               <i class="fa-solid fa-coins"></i>
             </div>
             <span class="text-base font-black text-[#2C2523] pointer-events-none">블록 판매하기</span>
             <div class="mt-2 px-3.5 py-1.5 rounded-xl bg-[#FFFCF8] border border-[#E76F51]/40 shadow-2xs inline-flex items-center gap-1.5 pointer-events-none">
               <img src="assets/icons/icon_gold.png" alt="Gold" class="w-4 h-4 object-contain" />
-              <span id="shop-sell-refund-amount" class="text-sm font-black text-[#C95238] tabular-nums">+640 G</span>
+              <span id="shop-sell-refund-amount" class="text-sm font-black text-[#BA4F36] tabular-nums">+640 G</span>
             </div>
             <span class="text-[11px] font-bold text-[#7C6F64] mt-3 pointer-events-none">상점 영역에 블록을 놓으면 즉시 판매됩니다</span>
           </div>

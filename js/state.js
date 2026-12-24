@@ -802,10 +802,10 @@
     }
     const toast = document.createElement('div');
     const bgClass =
-      tone === 'coral' ? 'bg-[#E76F51] text-white border-[#BA4F36]' :
+      tone === 'coral' ? 'bg-[#E76F51] text-[#FFFCF8] border-[#BA4F36]' :
       tone === 'gold' ? 'bg-[#E9C46A] text-[#2C2523] border-[#C49F3D]' :
-      tone === 'teal' ? 'bg-[#588157] text-white border-[#3E5C3E]' :
-      'bg-[#2C2523] text-[#FFFCF8] border-[#4A3F3A]';
+      tone === 'teal' ? 'bg-[#63A389] text-[#FFFCF8] border-[#488069]' :
+      'bg-[#2C2523] text-[#FFFCF8] border-[#7C6F64]';
     toast.className = `cozy-toast px-4 py-2 rounded-xl border-2 text-xs font-extrabold shadow-xl whitespace-nowrap ${bgClass}`;
     toast.textContent = message;
     container.appendChild(toast);

@@ -3652,9 +3652,9 @@
 
     // Left 13 detailed stat tiles (matches teammate's settlement items in cozy style + official icons)
     const detailTiles = [
-      { label: 'VIEW',              val: fmtSettlementCompact(res.views),             icon: 'assets/icons/icon_view.png',             accent: 'ring-1 ring-[#D9CBB9]' },
-      { label: 'LIKE',              val: fmtSettlementCompact(res.likes),             icon: 'assets/icons/icon_like.png',             accent: 'ring-1 ring-[#D9CBB9]' },
-      { label: 'COMMENT',           val: fmtSettlementCompact(res.comments),          icon: 'assets/icons/icon_comment.png',          accent: 'ring-1 ring-[#D9CBB9]' },
+      { label: 'VIEW',              val: fmtSettlementCompact(res.views),             icon: 'assets/icons/icon_view.png',             accent: 'ring-1 ring-[#C9B9A4]' },
+      { label: 'LIKE',              val: fmtSettlementCompact(res.likes),             icon: 'assets/icons/icon_like.png',             accent: 'ring-1 ring-[#C9B9A4]' },
+      { label: 'COMMENT',           val: fmtSettlementCompact(res.comments),          icon: 'assets/icons/icon_comment.png',          accent: 'ring-1 ring-[#C9B9A4]' },
       { label: 'SUBSCRIBE',         val: fmtSettlementCompact(res.subs),              icon: 'assets/upgrade_icons/bell.png',          accent: 'ring-1 ring-[#E9C46A]/65' },
       { label: '처치한 유닛 수',     val: fmtSettlementCompact(res.kills),             icon: 'assets/upgrade_icons/spawn_count.png',   accent: '' },
       { label: '기본 공격 처치',     val: fmtSettlementCompact(ks.basic || 0),         icon: 'assets/upgrade_icons/sword.png',         accent: '' },
@@ -3690,9 +3690,9 @@
     if (prevVal > 0) {
       const pct = Math.round(((res.goldEarned - prevVal) / prevVal) * 100);
       if (pct >= 0) {
-        deltaPillHtml = `<span class="px-2 py-0.5 rounded-full bg-[#EBF5EE] border border-[#B8DEC6] text-[10px] font-black text-[#3E7A56] tabular-nums">직전 대비 +${pct}%</span>`;
+        deltaPillHtml = `<span class="px-2 py-0.5 rounded-full bg-[#E5F0EA] border border-[#B9D4C7] text-[10px] font-black text-[#29493E] tabular-nums">직전 대비 +${pct}%</span>`;
       } else {
-        deltaPillHtml = `<span class="px-2 py-0.5 rounded-full bg-[#FBECE7] border border-[#F0C2B5] text-[10px] font-black text-[#C55339] tabular-nums">직전 대비 ${pct}%</span>`;
+        deltaPillHtml = `<span class="px-2 py-0.5 rounded-full bg-[#FBE9E3] border border-[#F0C2B5] text-[10px] font-black text-[#BA4F36] tabular-nums">직전 대비 ${pct}%</span>`;
       }
     }
 
@@ -3707,9 +3707,9 @@
             ${fmtSettlementCompact(val)}
           </span>
           <div class="w-full max-w-[38px] h-[82px] flex items-end justify-center">
-            <div class="w-full rounded-t-lg transition-all duration-500 ${isLatest ? 'bg-gradient-to-t from-[#E76F51] to-[#F39671] shadow-[0_2px_10px_rgba(231,111,81,0.38)] ring-1 ring-[#D95B3D]/50' : 'bg-[#CDBEA9] hover:bg-[#BFA98F]'}" style="height: ${heightPct}%;"></div>
+            <div class="w-full rounded-t-lg transition-all duration-500 ${isLatest ? 'bg-gradient-to-t from-[#E76F51] to-[#F39671] shadow-[0_2px_10px_rgba(231,111,81,0.38)] ring-1 ring-[#E76F51]/50' : 'bg-[#CDBEA9] hover:bg-[#BFA98F]'}" style="height: ${heightPct}%;"></div>
           </div>
-          <span class="text-[10px] mt-1.5 tabular-nums ${isLatest ? 'font-black text-[#E76F51]' : 'font-bold text-[#8E7F72]'}">
+          <span class="text-[10px] mt-1.5 tabular-nums ${isLatest ? 'font-black text-[#E76F51]' : 'font-bold text-[#9A8B7E]'}">
             ${labelText}
           </span>
         </div>
@@ -3735,7 +3735,7 @@
     const levelChipHtml = res.levelTicketDropped > 0 ? `
       <div title="상점 강화 티켓 (이번 세션 +${res.levelTicketDropped}장)" class="shrink-0 flex items-center gap-1.5 bg-[#FFFCF8] border border-[#588157] ring-1 ring-[#588157]/25 rounded-xl px-2.5 py-1.5 shadow-2xs">
         <div class="w-7 h-7 shrink-0">${buildSettlementLevelTicketSvg()}</div>
-        <span class="text-xs font-black tabular-nums text-[#3E7A56]">+${res.levelTicketDropped}</span>
+        <span class="text-xs font-black tabular-nums text-[#29493E]">+${res.levelTicketDropped}</span>
       </div>
     ` : '';
 
@@ -3760,7 +3760,7 @@
       <div class="mt-2.5 bg-gradient-to-r from-[#FFF8E6] via-[#FAF4EC] to-[#FFF8E6] border border-[#E9C46A] rounded-xl px-3 py-1.5 flex items-center gap-2 text-left">
         <span class="px-1.5 py-0.5 rounded bg-[#E9C46A] text-[#2C2523] text-[9px] font-black shrink-0">NEW ARTIFACT</span>
         <span class="text-[11px] font-black text-[#2C2523] truncate">${res.unlockedArtifact.name}</span>
-        <span class="text-[10px] font-bold text-[#8B6A2B] ml-auto shrink-0">보관함 등록</span>
+        <span class="text-[10px] font-bold text-[#8A6116] ml-auto shrink-0">보관함 등록</span>
       </div>
     ` : '';
 
@@ -3770,7 +3770,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         <!-- LEFT PANEL: 13 Detailed Session Stat Tiles (3-Column Grid) -->
         <div class="lg:col-span-6 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-5 shadow-2xl flex flex-col">
-          <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#EFE5D8]">
+          <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E2D4C3]">
             <div class="flex items-center gap-2 min-w-0">
               <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FAF4EC] border border-[#E2D4C3] text-[11px] font-black text-[#2C2523] shrink-0">
                 <i class="fa-solid fa-earth-asia text-[#E76F51]"></i>
@@ -3778,14 +3778,14 @@
               </span>
               <span class="text-xs font-extrabold text-[#7C6F64] truncate">${regionLabel}</span>
             </div>
-            <span class="text-[11px] font-black text-[#8E7F72] shrink-0">상세 정산</span>
+            <span class="text-[11px] font-black text-[#9A8B7E] shrink-0">상세 정산</span>
           </div>
 
           <div class="grid grid-cols-3 gap-2.5 flex-1 content-start">
             ${detailTilesHtml}
-            <div class="col-span-2 bg-[#FAF4EC]/75 border border-dashed border-[#D8C9B5] rounded-2xl px-3.5 py-2.5 flex flex-col justify-center text-left">
-              <div class="flex items-center gap-1.5 text-[11px] font-black text-[#5A4E45]">
-                <i class="fa-solid fa-wand-magic-sparkles text-[#E9A825]"></i>
+            <div class="col-span-2 bg-[#FAF4EC]/75 border border-dashed border-[#C9B9A4] rounded-2xl px-3.5 py-2.5 flex flex-col justify-center text-left">
+              <div class="flex items-center gap-1.5 text-[11px] font-black text-[#7C6F64]">
+                <i class="fa-solid fa-wand-magic-sparkles text-[#8A6116]"></i>
                 <span>세션 성장 리포트</span>
               </div>
               <p class="text-[11px] font-bold text-[#7C6F64] leading-snug mt-0.5">${expansionNote}</p>
@@ -3808,7 +3808,7 @@
             <!-- Past Session Earnings Bar Chart (ResultMenuController.cs PastSessionEarnings) -->
             <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-4 pt-3 pb-2.5 mt-4">
               <div class="flex items-center justify-between gap-2 mb-2">
-                <div class="flex items-center gap-1.5 text-[11px] font-black text-[#5A4E45]">
+                <div class="flex items-center gap-1.5 text-[11px] font-black text-[#7C6F64]">
                   <span class="w-2 h-2 rounded-full bg-[#E76F51]"></span>
                   <span>최근 세션 수익 추이 (Gold)</span>
                 </div>
@@ -3830,12 +3830,12 @@
             <div class="mt-3.5 mb-3 flex items-center justify-center gap-3.5 flex-wrap">
               <div class="flex items-center gap-2">
                 <img src="assets/icons/icon_gold.png" alt="Gold" class="w-8 h-8 object-contain" />
-                <span class="text-base font-black text-[#8B6A2B]">Gold</span>
+                <span class="text-base font-black text-[#8A6116]">Gold</span>
                 <span class="text-3xl font-black text-[#2C2523] tabular-nums tracking-tight leading-none">${fmtSettlementCompact(res.goldEarned)}</span>
               </div>
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EBF5EE] border border-[#B8DEC6]">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E5F0EA] border border-[#B9D4C7]">
                 <img src="assets/icons/icon_mcp.png" alt="MCP" class="w-4 h-4 object-contain" />
-                <span class="text-xs font-black text-[#3E7A56] tabular-nums">+${fmtSettlementCompact(res.mcpEarned)} MCP</span>
+                <span class="text-xs font-black text-[#29493E] tabular-nums">+${fmtSettlementCompact(res.mcpEarned)} MCP</span>
               </div>
             </div>
 
@@ -3848,7 +3848,7 @@
               <div class="flex items-center gap-2 overflow-x-auto pt-2 pb-1 px-0.5">
                 ${rerollChipHtml}
                 ${levelChipHtml}
-                <div class="w-px h-8 bg-[#D8C9B5] shrink-0 mx-0.5"></div>
+                <div class="w-px h-8 bg-[#C9B9A4] shrink-0 mx-0.5"></div>
                 ${newArtifactTileHtml}
                 ${ownedArtifactTilesHtml}
               </div>
@@ -3867,7 +3867,7 @@
               <i class="fa-solid fa-bolt"></i>
               <span>업그레이드</span>
             </button>
-            <button id="ingame-return-btn" type="button" class="cozy-btn-coral py-3 px-2 rounded-2xl text-white font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
+            <button id="ingame-return-btn" type="button" class="cozy-btn-coral py-3 px-2 rounded-2xl text-[#FFFCF8] font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
               <i class="fa-solid fa-house"></i>
               <span>채널창으로</span>
             </button>
@@ -4052,16 +4052,16 @@
         <div id="ingame-esc-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center bg-black/45 backdrop-blur-[2px]">
           <div class="cozy-setting-panel w-[256px] p-5 flex flex-col gap-2.5" role="dialog" aria-modal="true" aria-label="일시정지">
             <div class="cozy-setting-label-pill py-2 text-center text-sm font-black mb-1">일시정지</div>
-            <button id="ingame-esc-resume" type="button" class="bg-[#EAE2D6] hover:bg-[#E1D6C6] border border-[#C9B9A4] rounded-lg py-2.5 text-xs font-black text-[#2C2523] shadow-[0_2px_0_#B8A896] transition cursor-pointer">
+            <button id="ingame-esc-resume" type="button" class="bg-[#F0E6D8] hover:bg-[#E8DCC9] border border-[#C9B9A4] rounded-lg py-2.5 text-xs font-black text-[#2C2523] shadow-[0_2px_0_#C9B9A4] transition cursor-pointer">
               재개
             </button>
-            <button id="ingame-esc-settings" type="button" class="bg-[#EAE2D6] hover:bg-[#E1D6C6] border border-[#C9B9A4] rounded-lg py-2.5 text-xs font-black text-[#2C2523] shadow-[0_2px_0_#B8A896] transition cursor-pointer">
+            <button id="ingame-esc-settings" type="button" class="bg-[#F0E6D8] hover:bg-[#E8DCC9] border border-[#C9B9A4] rounded-lg py-2.5 text-xs font-black text-[#2C2523] shadow-[0_2px_0_#C9B9A4] transition cursor-pointer">
               설정창
             </button>
-            <button id="ingame-esc-upgrade" type="button" class="bg-[#EAE2D6] hover:bg-[#E1D6C6] border border-[#C9B9A4] rounded-lg py-2.5 text-xs font-black text-[#2C2523] shadow-[0_2px_0_#B8A896] transition cursor-pointer">
+            <button id="ingame-esc-upgrade" type="button" class="bg-[#F0E6D8] hover:bg-[#E8DCC9] border border-[#C9B9A4] rounded-lg py-2.5 text-xs font-black text-[#2C2523] shadow-[0_2px_0_#C9B9A4] transition cursor-pointer">
               업그레이드창
             </button>
-            <button id="ingame-esc-leave" type="button" class="cozy-btn-coral rounded-lg py-2.5 text-xs font-black text-[#2C2523] cursor-pointer">
+            <button id="ingame-esc-leave" type="button" class="cozy-btn-coral rounded-lg py-2.5 text-xs font-black text-[#FFFCF8] cursor-pointer">
               나가기
             </button>
           </div>

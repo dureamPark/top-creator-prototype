@@ -97,7 +97,7 @@
       },
       {
         iconHtml: '<img src="assets/icons/icon_mcp.png" alt="스튜디오 MCP" class="w-full h-full object-contain" />',
-        iconBg: 'bg-[#E7F4EC] border-[#48A072]/35',
+        iconBg: 'bg-[#E5F0EA] border-[#63A389]/35',
         label: '스튜디오 MCP',
         totalLabel: '총 획득량',
         totalVal: `${api.formatNumber(st.totalMcpEarned)} P`,
@@ -105,7 +105,7 @@
       },
       {
         iconHtml: buildRerollTicketSvg(),
-        iconBg: 'bg-[#FBEBE5] border-[#E76F51]/35',
+        iconBg: 'bg-[#FBE9E3] border-[#E76F51]/35',
         label: '상점 새로고침 티켓',
         totalLabel: '누적 획득',
         totalVal: `${api.formatNumber(st.totalRerollTickets)}장`,
@@ -113,7 +113,7 @@
       },
       {
         iconHtml: buildLevelTicketSvg(),
-        iconBg: 'bg-[#EBF4EC] border-[#588157]/35',
+        iconBg: 'bg-[#E5F0EA] border-[#63A389]/35',
         label: '상점 강화 티켓',
         totalLabel: '누적 획득',
         totalVal: `${api.formatNumber(st.totalLevelTickets)}장`,
@@ -208,7 +208,7 @@
           <!-- Section A: Cumulative Currencies -->
           <div class="space-y-3">
             <h3 class="text-xs font-black text-[#7C6F64] tracking-wide flex items-center gap-2">
-              <span class="w-5 h-5 rounded-md bg-[#FAF4EC] border border-[#E5D8C7] inline-flex items-center justify-center p-0.5 shrink-0">
+              <span class="w-5 h-5 rounded-md bg-[#FAF4EC] border border-[#E2D4C3] inline-flex items-center justify-center p-0.5 shrink-0">
                 <img src="assets/upgrade_icons/reward_box.png" alt="누적 획득 재화" class="w-full h-full object-contain" />
               </span>
               <span>누적 획득 재화 (보유 / 총 획득)</span>
@@ -221,7 +221,7 @@
           <!-- Section B: Cumulative Video Performance Resources -->
           <div class="space-y-3">
             <h3 class="text-xs font-black text-[#7C6F64] tracking-wide flex items-center gap-2">
-              <span class="w-5 h-5 rounded-md bg-[#FAF4EC] border border-[#E5D8C7] inline-flex items-center justify-center p-0.5 shrink-0">
+              <span class="w-5 h-5 rounded-md bg-[#FAF4EC] border border-[#E2D4C3] inline-flex items-center justify-center p-0.5 shrink-0">
                 <img src="assets/icons/icon_view.png" alt="누적 영상 성과 자원" class="w-full h-full object-contain" />
               </span>
               <span>누적 영상 성과 자원</span>
@@ -234,7 +234,7 @@
           <!-- Section C: Broadcast Play Records -->
           <div class="space-y-3">
             <h3 class="text-xs font-black text-[#7C6F64] tracking-wide flex items-center gap-2">
-              <span class="w-5 h-5 rounded-md bg-[#FAF4EC] border border-[#E5D8C7] inline-flex items-center justify-center p-0.5 shrink-0">
+              <span class="w-5 h-5 rounded-md bg-[#FAF4EC] border border-[#E2D4C3] inline-flex items-center justify-center p-0.5 shrink-0">
                 <img src="assets/upgrade_icons/collab_unlock.png" alt="방송 플레이 기록" class="w-full h-full object-contain" />
               </span>
               <span>방송 플레이 기록</span>

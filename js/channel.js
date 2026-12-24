@@ -364,8 +364,8 @@
       const cardBorder = canClaim
         ? 'border-[#E9C46A] bg-[#FFFCF8]'
         : m.claimed
-          ? 'border-[#D9CBB8] bg-[#F7F1E7] opacity-80'
-          : 'border-[#D9CBB8] bg-[#FFFCF8]';
+          ? 'border-[#C9B9A4] bg-[#FAF4EC] opacity-80'
+          : 'border-[#C9B9A4] bg-[#FFFCF8]';
 
       const barColor = m.claimed
         ? 'bg-[#B7AAA0]'
@@ -376,7 +376,7 @@
       let actionHtml = '';
       if (m.claimed) {
         actionHtml = `
-          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E6DDD0] text-[#7C6F64] text-[10px] font-extrabold">
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#E8DCC9] text-[#7C6F64] text-[10px] font-extrabold">
             <i class="fa-solid fa-check text-[9px]"></i>수령완료
           </span>
         `;
@@ -400,12 +400,12 @@
             <p class="text-xs font-extrabold text-[#2C2523] leading-snug">${escapeHtml(m.title)}</p>
             <span class="text-[10px] font-black text-[#7C6F64] shrink-0">${api.formatNumber(m.current)} / ${api.formatNumber(m.target)}</span>
           </div>
-          <div class="h-2 w-full rounded-full bg-[#EFE6D9] overflow-hidden">
+          <div class="h-2 w-full rounded-full bg-[#F0E6D8] overflow-hidden">
             <div class="h-full rounded-full ${barColor} transition-all duration-300" style="width: ${pct}%"></div>
           </div>
           <div class="flex items-center justify-between gap-2 pt-0.5">
             <span class="text-[11px] font-extrabold text-[#7C6F64] flex items-center gap-1.5">
-              <i class="fa-solid ${m.rewardMcp > 0 ? 'fa-gem text-[#4A90E2]' : 'fa-coins text-[#D59A2B]'} text-[10px]"></i>
+              <i class="fa-solid ${m.rewardMcp > 0 ? 'fa-gem text-[#4A90E2]' : 'fa-coins text-[#8A6116]'} text-[10px]"></i>
               <span>보상 ${escapeHtml(m.rewardText)}</span>
             </span>
             ${actionHtml}
@@ -416,7 +416,7 @@
 
     bodyEl.innerHTML = `
       <div class="space-y-3">
-        <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#D3C3AE]">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-[#C9B9A4]">
           <div class="flex items-center gap-2">
             <span class="w-7 h-7 rounded-lg bg-[#E76F51]/15 text-[#E76F51] flex items-center justify-center">
               <i class="fa-solid fa-envelope-open-text text-xs"></i>
@@ -425,7 +425,7 @@
           </div>
           ${unread > 0
             ? `<span class="px-2 py-0.5 rounded-full bg-[#E76F51] text-white text-[10px] font-black">${unread}개 수령 가능</span>`
-            : `<span class="px-2 py-0.5 rounded-full bg-[#DFD3C1] text-[#7C6F64] text-[10px] font-extrabold">${claimedCount}/${missions.length} 완료</span>`
+            : `<span class="px-2 py-0.5 rounded-full bg-[#E8DCC9] text-[#7C6F64] text-[10px] font-extrabold">${claimedCount}/${missions.length} 완료</span>`
           }
         </div>
         <div class="max-h-[340px] overflow-y-auto space-y-2.5 pr-1">
@@ -468,7 +468,7 @@
     `).join('');
 
     const presetHtml = BADGE_PRESETS.map((b) => `
-      <button type="button" data-badge-preset="${b}" class="px-2.5 py-1 rounded-lg bg-[#FAF4EC] hover:bg-[#EFE6D9] border border-[#E2D4C3] text-[10px] font-extrabold text-[#7C6F64] transition cursor-pointer">${b}</button>
+      <button type="button" data-badge-preset="${b}" class="px-2.5 py-1 rounded-lg bg-[#FAF4EC] hover:bg-[#F0E6D8] border border-[#E2D4C3] text-[10px] font-extrabold text-[#7C6F64] transition cursor-pointer">${b}</button>
     `).join('');
 
     modal.innerHTML = `
@@ -483,7 +483,7 @@
               <p id="profile-edit-subtitle" class="hidden text-[11px] font-bold text-[#7C6F64] mt-0.5">채널 이름과 프로필을 설정하면 스튜디오가 열립니다</p>
             </div>
           </div>
-          <button type="button" id="profile-edit-close-x" aria-label="프로필 수정 닫기" class="w-8 h-8 rounded-xl bg-[#EFE6D9] hover:bg-[#E2D4C3] text-[#7C6F64] hover:text-[#2C2523] flex items-center justify-center transition cursor-pointer">
+          <button type="button" id="profile-edit-close-x" aria-label="프로필 수정 닫기" class="w-8 h-8 rounded-xl bg-[#F0E6D8] hover:bg-[#E2D4C3] text-[#7C6F64] hover:text-[#2C2523] flex items-center justify-center transition cursor-pointer">
             <i class="fa-solid fa-xmark text-sm"></i>
           </button>
         </div>
@@ -514,7 +514,7 @@
 
           <div class="flex items-center gap-2.5 pt-2">
             <button type="button" id="profile-edit-cancel" class="cozy-btn-normal flex-1 py-2.5 rounded-xl font-extrabold text-xs text-[#2C2523] cursor-pointer">취소</button>
-            <button type="submit" id="profile-edit-submit" class="cozy-btn-coral flex-1 py-2.5 rounded-xl font-black text-xs text-white cursor-pointer">저장하기</button>
+            <button type="submit" id="profile-edit-submit" class="cozy-btn-coral flex-1 py-2.5 rounded-xl font-black text-xs text-[#FFFCF8] cursor-pointer">저장하기</button>
           </div>
         </form>
       </div>
@@ -738,7 +738,7 @@
         <div class="w-full lg:w-[54%] space-y-2.5">
           <div>
             <span class="inline-flex items-center gap-1.5 bg-[#FBF0D4] border border-[#E9C46A] text-[#8A6116] text-[11px] font-black px-3 py-1 rounded-full">
-              <i class="fa-solid fa-crown text-[10px] text-[#D59A2B]"></i>
+              <i class="fa-solid fa-crown text-[10px] text-[#8A6116]"></i>
               <span>최신 세션 인기 영상</span>
             </span>
           </div>
@@ -748,32 +748,32 @@
           </h2>
 
           <div class="space-y-1.5 pt-0.5 max-w-[320px]">
-            <div class="flex items-center gap-3 px-2.5 py-1 rounded-xl bg-[#FDF9F3] border border-[#EDE2D3]">
-              <span class="w-8 h-8 rounded-xl bg-[#FAF4EC] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+            <div class="flex items-center gap-3 px-2.5 py-1 rounded-xl bg-[#FFFCF8] border border-[#E2D4C3]">
+              <span class="w-8 h-8 rounded-xl bg-[#FAF4EC] border border-[#E2D4C3] flex items-center justify-center p-1 shadow-2xs shrink-0">
                 <img src="assets/icons/icon_view.png" alt="조회수" class="w-5 h-5 object-contain" />
               </span>
               <span class="text-xs font-bold text-[#7C6F64] min-w-[44px]">조회수</span>
               <span class="text-sm font-black text-[#2C2523] tabular-nums">${api.formatCompact(featured.views)}</span>
             </div>
 
-            <div class="flex items-center gap-3 px-2.5 py-1 rounded-xl bg-[#FDF9F3] border border-[#EDE2D3]">
-              <span class="w-8 h-8 rounded-xl bg-[#FAF4EC] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+            <div class="flex items-center gap-3 px-2.5 py-1 rounded-xl bg-[#FFFCF8] border border-[#E2D4C3]">
+              <span class="w-8 h-8 rounded-xl bg-[#FAF4EC] border border-[#E2D4C3] flex items-center justify-center p-1 shadow-2xs shrink-0">
                 <img src="assets/icons/icon_like.png" alt="좋아요" class="w-5 h-5 object-contain" />
               </span>
               <span class="text-xs font-bold text-[#7C6F64] min-w-[44px]">좋아요</span>
               <span class="text-sm font-black text-[#2C2523] tabular-nums">${api.formatCompact(featured.likes)}</span>
             </div>
 
-            <div class="flex items-center gap-3 px-2.5 py-1 rounded-xl bg-[#FDF9F3] border border-[#EDE2D3]">
-              <span class="w-8 h-8 rounded-xl bg-[#FAF4EC] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+            <div class="flex items-center gap-3 px-2.5 py-1 rounded-xl bg-[#FFFCF8] border border-[#E2D4C3]">
+              <span class="w-8 h-8 rounded-xl bg-[#FAF4EC] border border-[#E2D4C3] flex items-center justify-center p-1 shadow-2xs shrink-0">
                 <img src="assets/upgrade_icons/bell.png" alt="구독" class="w-5 h-5 object-contain" />
               </span>
               <span class="text-xs font-bold text-[#7C6F64] min-w-[44px]">구독</span>
               <span class="text-sm font-black text-[#2C2523] tabular-nums">${api.formatCompact(featured.subs)}</span>
             </div>
 
-            <div class="flex items-center gap-3 px-2.5 py-1 rounded-xl bg-[#FDF9F3] border border-[#EDE2D3]">
-              <span class="w-8 h-8 rounded-xl bg-[#FAF4EC] border border-[#E5D8C7] flex items-center justify-center p-1 shadow-2xs shrink-0">
+            <div class="flex items-center gap-3 px-2.5 py-1 rounded-xl bg-[#FFFCF8] border border-[#E2D4C3]">
+              <span class="w-8 h-8 rounded-xl bg-[#FAF4EC] border border-[#E2D4C3] flex items-center justify-center p-1 shadow-2xs shrink-0">
                 <img src="assets/icons/icon_comment.png" alt="댓글" class="w-5 h-5 object-contain" />
               </span>
               <span class="text-xs font-bold text-[#7C6F64] min-w-[44px]">댓글</span>
@@ -865,7 +865,7 @@
           </div>
 
           <div class="relative z-10 shrink-0">
-            <button type="button" id="ch-btn-edit-profile" class="cozy-btn-coral px-5 py-2.5 rounded-xl font-black text-xs text-white flex items-center gap-2 cursor-pointer">
+            <button type="button" id="ch-btn-edit-profile" class="cozy-btn-coral px-5 py-2.5 rounded-xl font-black text-xs text-[#FFFCF8] flex items-center gap-2 cursor-pointer">
               <i class="fa-solid fa-wrench text-xs"></i>
               <span>프로필 수정하기</span>
             </button>

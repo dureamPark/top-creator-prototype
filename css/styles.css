@@ -9,6 +9,7 @@
   --cozy-card-soft: #FAF4EC;
   --cozy-card-tan: #F0E6D8;
   --cozy-memo-bg: #EAE1D3;
+  --cozy-active-sand: #E8DCC9;
   --cozy-card-border: #E2D4C3;
   --cozy-card-border-dark: #C9B9A4;
   --cozy-btn-normal: #B7AAA0;
@@ -17,8 +18,11 @@
   --cozy-btn-coral-shadow: #BA4F36;
   --cozy-btn-gold: #E9C46A;
   --cozy-btn-gold-shadow: #C49F3D;
+  --cozy-btn-teal: #63A389;
+  --cozy-btn-teal-shadow: #488069;
   --cozy-text-main: #2C2523;
   --cozy-text-sub: #7C6F64;
+  --cozy-text-muted: #9A8B7E;
   --cozy-screen-dark: #0A0908;
 }
 
@@ -41,9 +45,9 @@ html, body {
 
 /* Cozy Soft Scrollbar */
 ::-webkit-scrollbar { width: 7px; height: 7px; }
-::-webkit-scrollbar-track { background: #EFE6D9; border-radius: 6px; }
-::-webkit-scrollbar-thumb { background: #C8B9A6; border-radius: 6px; }
-::-webkit-scrollbar-thumb:hover { background: #A89885; }
+::-webkit-scrollbar-track { background: #F0E6D8; border-radius: 6px; }
+::-webkit-scrollbar-thumb { background: #C9B9A4; border-radius: 6px; }
+::-webkit-scrollbar-thumb:hover { background: #8E8178; }
 
 /* Screen Transitions */
 .app-screen {
@@ -84,14 +88,14 @@ html, body {
 }
 
 .cozy-btn-gold {
-  background-color: #E8BD62;
-  box-shadow: 0 4px 0 #C4993F;
+  background-color: #E9C46A;
+  box-shadow: 0 4px 0 #C49F3D;
   transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
 }
-.cozy-btn-gold:hover { background-color: #EFC976; }
+.cozy-btn-gold:hover { background-color: #F0CF7E; }
 .cozy-btn-gold:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #C4993F;
+  box-shadow: 0 1px 0 #C49F3D;
 }
 
 .cozy-btn-teal {
@@ -123,30 +127,32 @@ html, body {
   cursor: pointer;
 }
 .title-menu-btn-normal {
-  background-color: #B4A79E;
-  box-shadow: 0 4px 0 #8A7D74, 0 6px 14px rgba(44, 37, 35, 0.18);
+  background-color: #B7AAA0;
+  color: #2C2523;
+  box-shadow: 0 4px 0 #8E8178, 0 6px 14px rgba(44, 37, 35, 0.18);
   transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
 }
-.title-menu-btn-normal:hover { background-color: #C1B5AC; }
+.title-menu-btn-normal:hover { background-color: #C3B6AC; }
 .title-menu-btn-normal:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #8A7D74;
+  box-shadow: 0 1px 0 #8E8178;
 }
 .title-menu-btn-coral {
-  background-color: #E56A4E;
-  box-shadow: 0 4px 0 #B64C35, 0 6px 14px rgba(182, 76, 53, 0.22);
+  background-color: #E76F51;
+  color: #FFFCF8;
+  box-shadow: 0 4px 0 #BA4F36, 0 6px 14px rgba(186, 79, 54, 0.22);
   transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.15s ease;
 }
-.title-menu-btn-coral:hover { background-color: #EE795E; }
+.title-menu-btn-coral:hover { background-color: #EF7E62; }
 .title-menu-btn-coral:active {
   transform: translateY(3px);
-  box-shadow: 0 1px 0 #B64C35;
+  box-shadow: 0 1px 0 #BA4F36;
 }
 
 /* Speech-Bubble Memo Popover (Shared between Top-Right Message & Upgrade '?' Help!) */
 .cozy-memo-popover {
   background-color: #EAE1D3;
-  border: 2px solid #D3C3AE;
+  border: 2px solid #C9B9A4;
   border-radius: 18px;
   box-shadow: 0 14px 34px rgba(24, 18, 14, 0.28), 0 2px 6px rgba(44, 37, 35, 0.12);
   color: #2C2523;
@@ -162,7 +168,7 @@ html, body {
   height: 0;
   border-left: 11px solid transparent;
   border-right: 11px solid transparent;
-  border-bottom: 12px solid #D3C3AE;
+  border-bottom: 12px solid #C9B9A4;
 }
 .cozy-memo-tail-top::after {
   content: '';
@@ -185,7 +191,7 @@ html, body {
   height: 0;
   border-left: 11px solid transparent;
   border-right: 11px solid transparent;
-  border-top: 12px solid #D3C3AE;
+  border-top: 12px solid #C9B9A4;
 }
 .cozy-memo-tail-bottom::after {
   content: '';
@@ -241,13 +247,13 @@ html, body {
 }
 
 .upgrade-help-btn {
-  background-color: #D9C8B2;
-  box-shadow: 0 4px 0 #AE9B83, 0 6px 16px rgba(0, 0, 0, 0.45);
-  color: #3A3029;
+  background-color: #F0E6D8;
+  box-shadow: 0 4px 0 #C9B9A4, 0 6px 16px rgba(0, 0, 0, 0.45);
+  color: #2C2523;
   transition: transform 0.12s ease, background-color 0.15s ease;
 }
 .upgrade-help-btn:hover {
-  background-color: #E5D6C2;
+  background-color: #E8DCC9;
   transform: translateY(-1px);
 }
 
@@ -264,44 +270,45 @@ html, body {
   opacity: 0.94;
 }
 .artifact-tile {
-  background-color: #F3ECE1;
+  background-color: #F0E6D8;
   border: 2px solid transparent;
   transition: transform 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 .artifact-tile:hover,
 .artifact-tile.is-active {
-  background-color: #FAF5EC;
-  border-color: #D8B884;
+  background-color: #FAF4EC;
+  border-color: #E9C46A;
   box-shadow: 0 6px 18px rgba(92, 75, 60, 0.12);
   transform: translateY(-2px);
 }
 
 /* Cozy Settings & Pause Menu Panels (PDF Revision Item 8) */
 .cozy-setting-panel {
-  background-color: #F2ECE3;
-  border: 2px solid #D5C6B3;
+  background-color: #F5EFE6;
+  border: 2px solid #C9B9A4;
   border-radius: 16px;
   box-shadow: 0 20px 50px rgba(24, 18, 14, 0.36);
 }
 .cozy-setting-label-pill {
-  background-color: #C4B7AC;
+  background-color: #B7AAA0;
   color: #2C2523;
   border-radius: 7px;
-  box-shadow: 0 2px 0 #9D9085;
+  box-shadow: 0 2px 0 #8E8178;
 }
 .cozy-setting-control-box {
-  background-color: #FBF8F3;
+  background-color: #FFFCF8;
   color: #2C2523;
   border: 1.5px solid #C9B9A4;
   border-radius: 7px;
-  box-shadow: 0 2px 0 #B8A896;
+  box-shadow: 0 2px 0 #8E8178;
 }
 input[type="range"].cozy-slider-warm {
   -webkit-appearance: none;
   appearance: none;
   height: 7px;
   border-radius: 999px;
-  background: #B7AAA0;
+  background: #E2D4C3;
+  accent-color: #E76F51;
   outline: none;
 }
 input[type="range"].cozy-slider-warm::-webkit-slider-thumb {
@@ -310,15 +317,15 @@ input[type="range"].cozy-slider-warm::-webkit-slider-thumb {
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #8B7C70;
-  border: 2px solid #FBF8F3;
+  background: #8E8178;
+  border: 2px solid #FFFCF8;
   box-shadow: 0 2px 5px rgba(44, 37, 35, 0.32);
   cursor: pointer;
 }
 
 /* Storyboard Block Content Exact Styles (from block_content.html) */
 .trash-zone-active {
-  border-color: #DF715A !important;
+  border-color: #E76F51 !important;
   background-color: #FBE9E3 !important;
   animation: trashBounce 0.6s infinite alternate ease-in-out;
 }
@@ -424,6 +431,7 @@ input[type="range"].cozy-slider {
   height: 8px;
   border-radius: 999px;
   background: #E2D4C3;
+  accent-color: #E76F51;
   outline: none;
 }
 input[type="range"].cozy-slider::-webkit-slider-thumb {
@@ -432,7 +440,7 @@ input[type="range"].cozy-slider::-webkit-slider-thumb {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #E76F51;
+  background: #8E8178;
   border: 3px solid #FFFCF8;
   box-shadow: 0 2px 6px rgba(44, 37, 35, 0.25);
   cursor: pointer;

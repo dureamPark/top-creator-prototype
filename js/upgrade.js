@@ -252,7 +252,7 @@
 
     if (info.isMaxed) {
       costRowHtml = `
-        <div class="flex items-center justify-between pt-2 border-t border-[#E6DACB]">
+        <div class="flex items-center justify-between pt-2 border-t border-[#E2D4C3]">
           <span class="text-[11px] font-bold text-[#7C6F64]">강화 상태</span>
           <span class="px-2 py-0.5 rounded-md bg-[#56B4E9] text-[#0B1E2A] text-xs font-black tracking-wide">MAX</span>
         </div>
@@ -260,11 +260,11 @@
       hintHtml = `<span class="text-[#2277A8]">최대 레벨까지 강화를 완료했습니다</span>`;
     } else {
       const costColor = !info.unlocked
-        ? 'text-[#8C7F75]'
+        ? 'text-[#9A8B7E]'
         : info.canAfford
         ? node.currency === 'mcp'
-          ? 'text-[#3D8268]'
-          : 'text-[#B58214]'
+          ? 'text-[#29493E]'
+          : 'text-[#8A6116]'
         : 'text-[#C93B3B]';
 
       const currencyDot = node.currency === 'mcp'
@@ -272,7 +272,7 @@
         : `<span class="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#E9C46A] text-[#2C2523] text-[9px] font-black">G</span>`;
 
       costRowHtml = `
-        <div class="flex items-center justify-between pt-2 border-t border-[#E6DACB]">
+        <div class="flex items-center justify-between pt-2 border-t border-[#E2D4C3]">
           <span class="text-[11px] font-bold text-[#7C6F64]">업그레이드 비용</span>
           <div class="flex items-center gap-1.5 ${costColor} text-sm font-black">
             ${currencyDot}
@@ -282,7 +282,7 @@
       `;
 
       if (!info.unlocked) {
-        hintHtml = `<span class="text-[#78706A]">선행 노드 [${parentNames}] Lv.${node.unlockParentLv || 1} 필요</span>`;
+        hintHtml = `<span class="text-[#7C6F64]">선행 노드 [${parentNames}] Lv.${node.unlockParentLv || 1} 필요</span>`;
       } else if (info.canAfford) {
         hintHtml = `<span class="text-[#8E7C0C]">좌클릭으로 업그레이드 가능</span>`;
       } else {
@@ -292,16 +292,16 @@
 
     const effectBlockHtml = info.isMaxed
       ? `
-        <div class="bg-[#F4ECE1] border border-[#E2D4C3] rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+        <div class="bg-[#F0E6D8] border border-[#E2D4C3] rounded-xl px-3 py-2 flex items-center justify-between gap-2">
           <span class="text-[11px] font-bold text-[#7C6F64]">현재 효과</span>
           <span class="text-xs font-black text-[#2277A8] text-right">${currEffectText}</span>
         </div>
       `
       : `
-        <div class="bg-[#F4ECE1] border border-[#E2D4C3] rounded-xl px-3 py-2 space-y-1">
+        <div class="bg-[#F0E6D8] border border-[#E2D4C3] rounded-xl px-3 py-2 space-y-1">
           <div class="flex items-center justify-between gap-2 text-[11px]">
             <span class="font-bold text-[#7C6F64]">현재 효과</span>
-            <span class="font-bold text-[#4A3F3A] text-right">${currEffectText}</span>
+            <span class="font-bold text-[#2C2523] text-right">${currEffectText}</span>
           </div>
           <div class="flex items-center justify-between gap-2 text-xs">
             <span class="font-bold text-[#7C6F64]">다음 레벨 →</span>
@@ -324,10 +324,10 @@
           </div>
         </div>
       </div>
-      <p class="text-[11.5px] font-semibold text-[#6E6156] leading-relaxed break-keep mb-2.5">${node.desc}</p>
+      <p class="text-[11.5px] font-semibold text-[#7C6F64] leading-relaxed break-keep mb-2.5">${node.desc}</p>
       ${effectBlockHtml}
       <div class="mt-2.5">${costRowHtml}</div>
-      <div class="mt-2 pt-1.5 border-t border-dashed border-[#DFD2C2] text-[11px] font-extrabold text-center">
+      <div class="mt-2 pt-1.5 border-t border-dashed border-[#E2D4C3] text-[11px] font-extrabold text-center">
         ${hintHtml}
       </div>
     `;
@@ -775,11 +775,11 @@
             class="absolute bottom-[64px] right-0 w-80 opacity-0 translate-y-2 pointer-events-none transition-all duration-200 origin-bottom-right"
           >
             <div class="cozy-memo-popover cozy-memo-tail-bottom p-4">
-              <div class="flex items-center gap-2 pb-2.5 mb-2.5 border-b-2 border-[#D7C7B2]">
-                <span class="w-6 h-6 rounded-lg bg-[#D9C8B2] border border-[#C2AE95] flex items-center justify-center text-xs font-black text-[#3A3029]">?</span>
+              <div class="flex items-center gap-2 pb-2.5 mb-2.5 border-b-2 border-[#C9B9A4]">
+                <span class="w-6 h-6 rounded-lg bg-[#F0E6D8] border border-[#C9B9A4] flex items-center justify-center text-xs font-black text-[#2C2523]">?</span>
                 <h4 class="text-sm font-black text-[#2C2523] tracking-tight">노드 업그레이드 안내</h4>
               </div>
-              <ul class="space-y-2 text-[12px] leading-relaxed text-[#4A3F3A] break-keep">
+              <ul class="space-y-2 text-[12px] leading-relaxed text-[#2C2523] break-keep">
                 <li class="flex items-start gap-2">
                   <span class="shrink-0 mt-0.5">🖱️</span>
                   <span><strong class="text-[#2C2523] font-black">좌클릭 (업그레이드)</strong>: 해금된 노드를 클릭하여 수익(Gold) 또는 MCP로 능력을 강화합니다.</span>
@@ -803,22 +803,22 @@
               </ul>
 
               <!-- Compact 4-Color Node Frame Legend (PDF Revision Item 3) -->
-              <div class="mt-3 pt-2.5 border-t-2 border-[#D7C7B2]">
+              <div class="mt-3 pt-2.5 border-t-2 border-[#C9B9A4]">
                 <div class="text-[11px] font-black text-[#2C2523] mb-2">노드 테두리 상태</div>
-                <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold text-[#4A3F3A]">
-                  <div class="flex items-center gap-1.5 bg-[#F5EFE6]/85 border border-[#D8C8B4] rounded-lg px-2 py-1">
+                <div class="grid grid-cols-2 gap-1.5 text-[11px] font-bold text-[#2C2523]">
+                  <div class="flex items-center gap-1.5 bg-[#F5EFE6]/85 border border-[#C9B9A4] rounded-lg px-2 py-1">
                     <span class="w-4 h-4 rounded-[5px] bg-[#000000] border-[2.5px] border-[#E35656] shrink-0"></span>
                     <span class="truncate"><strong class="text-[#B83232]">빨강</strong> 재화 부족</span>
                   </div>
-                  <div class="flex items-center gap-1.5 bg-[#F5EFE6]/85 border border-[#D8C8B4] rounded-lg px-2 py-1">
+                  <div class="flex items-center gap-1.5 bg-[#F5EFE6]/85 border border-[#C9B9A4] rounded-lg px-2 py-1">
                     <span class="w-4 h-4 rounded-[5px] bg-[#000000] border-[2.5px] border-[#D4D4D4] shrink-0"></span>
-                    <span class="truncate"><strong class="text-[#6B6560]">회색</strong> 미해금</span>
+                    <span class="truncate"><strong class="text-[#7C6F64]">회색</strong> 미해금</span>
                   </div>
-                  <div class="flex items-center gap-1.5 bg-[#F5EFE6]/85 border border-[#D8C8B4] rounded-lg px-2 py-1">
+                  <div class="flex items-center gap-1.5 bg-[#F5EFE6]/85 border border-[#C9B9A4] rounded-lg px-2 py-1">
                     <span class="w-4 h-4 rounded-[5px] bg-[#000000] border-[2.5px] border-[#EDE354] shrink-0"></span>
                     <span class="truncate"><strong class="text-[#8E7F0B]">노랑</strong> 구매 가능</span>
                   </div>
-                  <div class="flex items-center gap-1.5 bg-[#F5EFE6]/85 border border-[#D8C8B4] rounded-lg px-2 py-1">
+                  <div class="flex items-center gap-1.5 bg-[#F5EFE6]/85 border border-[#C9B9A4] rounded-lg px-2 py-1">
                     <span class="w-4 h-4 rounded-[5px] bg-[#000000] border-[2.5px] border-[#56B4E9] shrink-0"></span>
                     <span class="truncate"><strong class="text-[#2277A8]">하늘색</strong> 최대 강화</span>
                   </div>
