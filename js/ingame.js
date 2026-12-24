@@ -2582,159 +2582,104 @@
     ctx.restore();
   }
 
-  // Local wave artwork faces right. Cache the fixed cutouts for both breakers.
-  const waveArt = {
-    barrel: new Path2D('M-9 -12 C-95 -34 -98 47 -14 44 L8 44 Z'),
-    sunlight: new Path2D('M-134 35 C-93 18 -125 -40 -39 -35 C-105 -30 -85 16 -134 35 Z'),
-    curl: new Path2D('M-12 -13 C-71 -36 -96 35 -35 43 C-110 42 -79 -49 -12 -13 Z'),
-    flick: new Path2D('M-139 17 C-129 -21 -97 -30 -99 -13 C-100 -5 -110 -6 -110 -12 Q-124 -13 -139 17 Z'),
-    wash: new Path2D('M-214 32 Q-182 21 -161 29 Q-151 20 -142 30 C-131 12 -108 17 -111 31 C-112 37 -122 35 -120 29 Q-127 24 -133 32 Q-127 32 -124 38 Q-116 34 -110 40 Q-103 29 -94 40 Q-87 38 -84 43 Q-74 47 -53 45 C-119 59 -152 22 -214 32 Z'),
-    heart: new Path2D('M0 8 C-17 -2 -6 -12 0 -5 C6 -12 17 -2 0 8 Z'),
-    glint: new Path2D('M0 -9 Q1 -1 7 0 Q1 1 0 9 Q-1 1 -7 0 Q-1 -1 0 -9 Z')
-  };
-
-  // The open barrel leaves the map visible just beneath the breaking lip.
-  function traceCrescentWaveSwell(c, crestX, depthLen, halfW, archDepth, phase) {
-    const back = crestX - depthLen;
-    const lift = Math.sin(phase) * halfW * 0.08;
+  // Beam-local coordinates: +x follows the sweep and y spans its hit corridor.
+  function drawLaserStroke(c, from, to, y, thickness, color) {
     c.beginPath();
-    c.moveTo(back, halfW * 0.62);
-    c.bezierCurveTo(back + depthLen * 0.58, halfW * 0.58 + lift,
-      crestX - 2.1 * archDepth, -halfW, crestX - archDepth, -halfW * 0.88);
-    c.bezierCurveTo(crestX - 18, -halfW, crestX + 1, -22, crestX - 2, 0);
-    c.bezierCurveTo(crestX - 15, -26, crestX - archDepth, -10, crestX - archDepth, 14);
-    c.quadraticCurveTo(crestX - archDepth, 37, crestX - 23, 44);
-    c.bezierCurveTo(crestX - 103, 51, back + 70, 24 + lift, back, halfW * 0.62);
-    c.closePath();
-  }
-
-  function drawWaveCrestFoam(c, crestX, halfW, archDepth, phase, foamScale, alphaMult) {
-    const tip = 5 + Math.sin(phase) * 4;
-    c.save();
-    c.translate(crestX, -halfW);
-    c.scale(foamScale, foamScale);
-    c.globalAlpha *= alphaMult;
-    c.fillStyle = '#FFFCF8';
-    c.beginPath();
-    c.moveTo(-132, 33);
-    c.quadraticCurveTo(-111, 6, -94, 10);
-    c.quadraticCurveTo(-77, -4, -62, 3);
-    c.quadraticCurveTo(-29, -8, -16, 22);
-    c.bezierCurveTo(4, 24, 9, 49, -3, 51);
-    c.bezierCurveTo(-4, 65 + tip, -26, 62 + tip, -19, 49);
-    c.bezierCurveTo(-26, 54, -33, 45, -26, 41);
-    c.quadraticCurveTo(-25, 36, -36, 31);
-    c.bezierCurveTo(-30, 42, -49, 46, -44, 34);
-    c.bezierCurveTo(-50, 40, -57, 35, -54, 31);
-    c.quadraticCurveTo(-archDepth - 28, 35, -99, 77);
-    c.quadraticCurveTo(-98, 29, -50, 22);
-    c.bezierCurveTo(-51, 13, -62, 12, -71, 17);
-    c.quadraticCurveTo(-81, 21, -76, 13);
-    c.quadraticCurveTo(-84, 10, -93, 14);
-    c.quadraticCurveTo(-90, 21, -101, 18);
-    c.quadraticCurveTo(-111, 17, -132, 33);
-    c.strokeStyle = 'rgba(231,111,81,0.55)';
-    c.lineWidth = 2;
+    c.moveTo(from, y);
+    c.lineTo(to, y);
+    c.strokeStyle = color;
+    c.lineWidth = thickness;
     c.stroke();
-    c.fill();
-    c.restore();
   }
 
-  function drawWaveBreaker(c, x, y, size, phase) {
+  function drawLaserFlash(c, x, y, radius, color) {
     c.save();
     c.translate(x, y);
-    c.scale(size * (1 + 0.035 * Math.cos(phase)), size);
-    const arch = 52 + 4 * Math.sin(phase);
-    const height = 47 + 2 * Math.cos(phase);
-    traceCrescentWaveSwell(c, 0, 224, height, arch, phase);
-    c.fillStyle = '#E76F51';
+    c.scale(radius * 0.84, radius);
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(0, -1);
+    c.quadraticCurveTo(0.15, -0.15, 1, 0);
+    c.quadraticCurveTo(0.15, 0.15, 0, 1);
+    c.quadraticCurveTo(-0.15, 0.15, -1, 0);
+    c.quadraticCurveTo(-0.15, -0.15, 0, -1);
     c.fill();
-    c.save();
-    c.clip();
-    c.fillStyle = '#BA4F36';
-    c.fill(waveArt.barrel);
-    c.fillStyle = '#F4A261';
-    c.fill(waveArt.sunlight);
-    c.fillStyle = '#E9C46A';
-    c.fill(waveArt.curl);
-    c.restore();
-    drawWaveCrestFoam(c, 0, height, arch, phase, 1, 1);
-    c.fillStyle = '#FFFCF8';
-    c.fill(waveArt.flick);
-    c.fill(waveArt.wash);
     c.restore();
   }
 
-  function drawWaveWake(c, phase) {
-    // Two interleaved ribbons carry the capsule highlight from laser_unlock.
-    const roll = 8 * Math.sin(phase);
-    c.fillStyle = '#F4A261';
+  // The two halves of the pressure ring pass behind and in front of the beam.
+  function traceCrescentWaveSwell(c, crestX, depthLen, halfW, archDepth, phase) {
     c.beginPath();
-    c.moveTo(-485, 21);
-    c.bezierCurveTo(-310, 20, -319, -32 + roll, -219, 10);
-    c.quadraticCurveTo(-195, 20, -138, 9);
-    c.bezierCurveTo(-235, 61, -342, 25, -485, 21);
-    c.fill();
-    c.fillStyle = '#E76F51';
-    c.beginPath();
-    c.moveTo(-452, 16);
-    c.bezierCurveTo(-378, 10, -376, -42 - roll, -264, 6);
-    c.quadraticCurveTo(-220, 27, -186, 22);
-    c.bezierCurveTo(-287, 47, -306, -29 - roll, -390, 6);
-    c.quadraticCurveTo(-423, 17, -452, 16);
-    c.fill();
-    c.fillStyle = '#E9C46A';
-    c.beginPath();
-    c.moveTo(-477, 21);
-    c.bezierCurveTo(-290, 16, -276, 51 + roll, -136, -4);
-    c.bezierCurveTo(-254, 70 + roll, -324, 24, -477, 21);
-    c.fill();
-    c.strokeStyle = '#FFFCF8';
-    c.lineCap = 'round';
-    c.lineWidth = 7;
-    const slide = 12 * Math.cos(phase);
-    c.beginPath();
-    c.moveTo(-391 + slide, 18);
-    c.lineTo(-313 + slide, 18);
-    c.stroke();
+    c.ellipse(crestX - depthLen, 0, archDepth, halfW, 0, phase, phase + Math.PI);
   }
 
-  function drawWaveAccents(c, phase, drops, fireAge) {
+  // Keep the original crest hook at the hit front for the starburst and sparks.
+  function drawWaveCrestFoam(c, crestX, halfW, archDepth, phase, foamScale, alphaMult) {
     c.save();
-    c.lineJoin = 'round';
-    c.strokeStyle = '#FFFCF8';
-    c.lineWidth = 3.5;
-    for (let i = 0; i < 3; i++) {
-      const t = phase + 2.1 * i;
-      c.save();
-      c.translate(-328 + i * 88 + 5 * Math.sin(t), (i === 1 ? 43 : -25) + 4 * Math.cos(t));
-      c.rotate(0.18 * Math.sin(t));
-      c.stroke(waveArt.heart);
-      c.fillStyle = '#E76F51';
-      c.fill(waveArt.heart);
-      c.restore();
-    }
-    c.fillStyle = '#E9C46A';
-    for (let i = 0; i < 4; i++) {
-      const pulse = 0.8 + 0.25 * Math.sin(phase * 2 + i);
-      c.save();
-      c.translate(i === 2 ? -264 : -418 + i * 135, i % 2 ? 44 : -16);
-      c.scale(pulse, pulse);
-      c.fill(waveArt.glint);
-      c.restore();
-    }
-    // Use the existing seeded spray. Fade at both ends of each droplet's arc.
-    const alpha = c.globalAlpha;
-    for (const drop of drops) {
-      const t = (fireAge * drop.speed * 0.35 + drop.phase / (2 * Math.PI)) % 1;
-      const front = drop.ahead > 0;
-      const x = front ? -12 + t * drop.ahead : drop.ahead - 250 * t;
-      const y = front ? drop.yNorm * 27 - 55 * t * (1 - t) : drop.yNorm * 44;
-      c.globalAlpha = alpha * Math.sin(Math.PI * t) * 0.92;
-      c.fillStyle = drop.tone;
+    c.globalAlpha *= alphaMult;
+    const radius = halfW * foamScale;
+    drawLaserFlash(c, crestX, 0, radius, '#E9C46A');
+    drawLaserFlash(c, crestX, 0, radius * 0.78, '#FFFCF8');
+    c.strokeStyle = '#E9C46A';
+    c.lineWidth = Math.max(2, halfW * 0.075);
+    for (const side of [-1, 1]) {
+      const reach = 1 + 0.12 * Math.cos(phase + side);
       c.beginPath();
-      c.ellipse(x, y, drop.r * (drop.isStreak ? 1.35 : 0.7), drop.r * 0.5, t - 0.5, 0, Math.PI * 2);
-      c.fill();
+      c.moveTo(crestX + radius * 0.49, side * radius * 0.48);
+      c.lineTo(crestX + radius * 0.86 * reach, side * radius * 0.85 * reach);
+      c.moveTo(crestX + radius * 0.65, side * radius * 0.28);
+      c.lineTo(crestX + radius * 1.04 * reach, side * radius * 0.39 * reach);
+      c.stroke();
+      drawLaserFlash(c, crestX - archDepth, side * halfW * 0.88, halfW * 0.15 * reach, '#E9C46A');
+    }
+    c.restore();
+  }
+
+  function drawHypeCallout(c, laser, tip, size, fade) {
+    // Settle the lettering inside the visible segment instead of chasing the tip offscreen.
+    const { ox, oy, ux, uy, ang, textAngle } = laser;
+    const entry = Math.max(0, ux ? (ux > 0 ? -ox : canvasW - ox) / ux : 0,
+      uy ? (uy > 0 ? -oy : canvasH - oy) / uy : 0);
+    const exit = Math.min(ux ? (ux > 0 ? canvasW - ox : -ox) / ux : laser.len,
+      uy ? (uy > 0 ? canvasH - oy : -oy) / uy : laser.len);
+    const fontSize = Math.min(size, (exit - entry) / 6);
+    if (fontSize < 16) return;
+    // Leave the middle of the screen clear for the live camera frame.
+    const anchor = entry + Math.max(fontSize * 2.85, (exit - entry) * 0.24);
+    const pop = clamp((tip - anchor - fontSize * 2.4) / (fontSize * 3), 0, 1);
+    if (!pop || fade >= 1) return;
+    const scale = (0.72 + 0.28 * pop + 0.16 * Math.sin(pop * Math.PI)) * fontSize;
+    c.save();
+    c.globalAlpha *= pop * (1 - fade);
+    c.translate(anchor, 0);
+    c.rotate(textAngle - ang);
+    c.scale(scale / 100, scale / 100);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.font = 'italic 900 100px "Arial Black", Arial, sans-serif';
+    c.lineJoin = 'round';
+    c.strokeStyle = '#BA4F36';
+    c.lineWidth = 14;
+    c.strokeText('HYPE!', 4, 9);
+    c.strokeText('HYPE!', 0, 0);
+    c.fillStyle = '#FFFCF8';
+    c.fillText('HYPE!', 0, 0);
+    const offset = c.measureText('HYPE!').width * 0.5 + 57;
+    c.scale(ux < 0 ? -1 : 1, 1);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 2; i++) {
+        const x = side * offset + i * 32 - 25;
+        c.beginPath();
+        c.moveTo(x, -16);
+        c.lineTo(x + 18, 1);
+        c.lineTo(x, 18);
+        c.lineWidth = 24;
+        c.strokeStyle = '#BA4F36';
+        c.stroke();
+        c.lineWidth = 12;
+        c.strokeStyle = '#FFFCF8';
+        c.stroke();
+      }
     }
     c.restore();
   }
@@ -2742,53 +2687,88 @@
   function drawHypeLaser() {
     if (!activeLaser) return;
     const L = activeLaser;
-    const { ox, oy, len, ang, width, age, telegraphDur, fireDur, fadeDur, wavePhase, sprayDrops } = L;
+    const { ox, oy, ang, len, width, age, telegraphDur, fireDur, fadeDur, wavePhase } = L;
     const halfW = width * 0.5;
     const fireAge = age - telegraphDur;
-    const { headX } = getWaveHeadPosition(L);
-    const phase = wavePhase + fireAge * 13;
+    const phase = fireAge * 24 + wavePhase;
+    const { headX, sweepT } = getWaveHeadPosition(L);
+    const tip = headX + 16; // Same leading edge as updateHypeLaser.
     ctx.save();
     ctx.translate(ox, oy);
     ctx.rotate(ang);
-    // Mirror across the lane on leftward sweeps so the foam always breaks upward.
-    if (Math.cos(ang) < 0) ctx.scale(1, -1);
+    ctx.lineCap = 'round';
 
-    // Keep the preview visible ahead of the wave until the crest passes.
-    const start = clamp(headX, 0, len);
-    if (start < len) {
+    // A fine aiming line charges up, then clears just ahead of the advancing core.
+    const charge = clamp(age / telegraphDur, 0, 1);
+    const guide = charge * clamp(1 - fireAge / 0.12, 0, 1);
+    if (guide > 0) {
       ctx.save();
-      ctx.globalAlpha *= 0.32 + 0.68 * clamp(age / telegraphDur, 0, 1);
-      const lane = ctx.createLinearGradient(start, 0, start + width, 0);
-      lane.addColorStop(0, 'rgba(233,196,106,0)');
-      lane.addColorStop(1, 'rgba(244,162,97,0.16)');
-      ctx.fillStyle = lane;
-      ctx.fillRect(start, -halfW, len - start, width);
-      ctx.lineCap = 'round';
-      ctx.lineWidth = 2;
-      const edge = ctx.createLinearGradient(start, 0, start + width, 0);
-      edge.addColorStop(0, 'rgba(255,252,248,0)');
-      edge.addColorStop(1, 'rgba(255,252,248,0.8)');
-      ctx.strokeStyle = edge;
-      ctx.setLineDash([24, 12, 4, 12]);
-      ctx.lineDashOffset = start - age * 220;
-      ctx.beginPath();
+      ctx.globalAlpha *= guide;
+      const from = Math.max(0, tip);
+      drawLaserStroke(ctx, from, len, 0, width, 'rgba(244,162,97,0.10)');
+      drawLaserStroke(ctx, from, len, 0, 2 + charge * 2, '#E76F51');
+      drawLaserStroke(ctx, from, len, 0, 1.5, '#FFFCF8');
+      ctx.setLineDash([12, 21]);
+      ctx.lineDashOffset = from - age * 190;
       for (const side of [-1, 1]) {
-        ctx.moveTo(start, side * halfW);
-        ctx.lineTo(len, side * halfW);
+        drawLaserStroke(ctx, from, len, side * halfW, 1.6, 'rgba(231,111,81,0.7)');
       }
-      ctx.stroke();
       ctx.restore();
     }
-    if (fireAge >= 0) {
+
+    if (tip > 0) {
       const fade = clamp((fireAge - fireDur) / fadeDur, 0, 1);
-      ctx.globalAlpha *= 1 - fade * fade;
-      // Anchor the lip to the hit front. Limit the wake length at high upgrades.
-      ctx.translate(headX + 10, 0);
-      ctx.scale(Math.min(width / 100, 1.85), width / 100);
-      drawWaveBreaker(ctx, -194, -3, 0.44, phase + 1.7);
-      drawWaveWake(ctx, phase);
-      drawWaveBreaker(ctx, 0, 0, 1, phase);
-      drawWaveAccents(ctx, phase, sprayDrops, fireAge);
+      const release = clamp((sweepT - 0.62) / 0.38, 0, 1);
+      const beam = Math.min(width * 0.49, 86) * (1 - 0.48 * release) * (1 - 0.94 * fade);
+      const cap = Math.max(0, tip - beam * 0.5);
+      const ringX = beam * 1.22;
+      const ringY = halfW * (1.02 + 0.06 * Math.sin(phase));
+      const ringRadius = ringY * 0.26;
+      const ringStroke = clamp(width * 0.029, 2.5, 5);
+      ctx.globalAlpha *= (1 - fade) * (1 - 0.26 * release);
+
+      // A translucent halo marks the full width without hiding viewers behind the core.
+      const glow = ctx.createLinearGradient(0, -halfW, 0, halfW);
+      glow.addColorStop(0, 'rgba(244,162,97,0)');
+      glow.addColorStop(0.5, 'rgba(244,162,97,0.62)');
+      glow.addColorStop(1, 'rgba(244,162,97,0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, -halfW, cap, width);
+      const halo = ctx.createRadialGradient(cap, 0, 0, cap, 0, halfW);
+      halo.addColorStop(0, 'rgba(244,162,97,0.62)');
+      halo.addColorStop(1, 'rgba(244,162,97,0)');
+      ctx.fillStyle = halo;
+      ctx.fillRect(cap, -halfW, halfW, width);
+      ctx.strokeStyle = '#E9C46A';
+      ctx.lineWidth = ringStroke;
+      traceCrescentWaveSwell(ctx, tip, ringX, ringY, ringRadius, -Math.PI / 2);
+      ctx.stroke();
+
+      // Rounded coral shell, apricot inner band and continuous hot core.
+      const down = Math.cos(ang) < 0 ? -1 : 1;
+      drawLaserStroke(ctx, 0, cap, down * beam * 0.055, beam, '#BA4F36');
+      drawLaserStroke(ctx, 0, cap, 0, beam, '#E76F51');
+      drawLaserStroke(ctx, 0, cap, 0, beam * 0.59, '#F4A261');
+      drawLaserStroke(ctx, 0, cap, 0, beam * (0.20 + 0.025 * Math.sin(phase)), '#FFFCF8');
+
+      // Paired streaks repeat the detached marks on laser_unlock.png.
+      for (const side of [-1, 1]) {
+        const y = side * beam * 0.77;
+        const spacing = Math.max(360, beam * 7);
+        const offset = (fireAge * 620 + (side > 0 ? spacing * 0.5 : 0)) % spacing;
+        for (let x = offset; x < cap - beam * 2; x += spacing) {
+          drawLaserStroke(ctx, x - 96, x - 32, y, 4.5, '#E76F51');
+          drawLaserStroke(ctx, x - 20, x, y, 4.5, '#E76F51');
+          drawLaserFlash(ctx, x + 44, y, 8 + 2 * Math.sin(phase + x * 0.01), '#E9C46A');
+        }
+      }
+
+      ctx.strokeStyle = '#E9C46A';
+      ctx.lineWidth = ringStroke;
+      traceCrescentWaveSwell(ctx, tip, ringX, ringY, ringRadius, Math.PI / 2);
+      ctx.stroke();
+      drawWaveCrestFoam(ctx, tip - beam * 0.28, halfW, ringRadius, phase, 0.76 + 0.05 * Math.sin(phase), 1);
+      drawHypeCallout(ctx, L, tip, clamp(width * 0.38, 32, 46), release);
     }
     ctx.restore();
   }
