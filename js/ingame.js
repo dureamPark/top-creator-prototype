@@ -2582,109 +2582,158 @@
     ctx.restore();
   }
 
-  // Helper: trace a single curved crescent wave swell (wide arching crest + soft receding wake)
+  // Local wave artwork faces right. Cache the fixed cutouts for both breakers.
+  const waveArt = {
+    barrel: new Path2D('M-9 -12 C-95 -34 -98 47 -14 44 L8 44 Z'),
+    sunlight: new Path2D('M-134 35 C-93 18 -125 -40 -39 -35 C-105 -30 -85 16 -134 35 Z'),
+    curl: new Path2D('M-12 -13 C-71 -36 -96 35 -35 43 C-110 42 -79 -49 -12 -13 Z'),
+    flick: new Path2D('M-139 17 C-129 -21 -97 -30 -99 -13 C-100 -5 -110 -6 -110 -12 Q-124 -13 -139 17 Z'),
+    wash: new Path2D('M-214 32 Q-182 21 -161 29 Q-151 20 -142 30 C-131 12 -108 17 -111 31 C-112 37 -122 35 -120 29 Q-127 24 -133 32 Q-127 32 -124 38 Q-116 34 -110 40 Q-103 29 -94 40 Q-87 38 -84 43 Q-74 47 -53 45 C-119 59 -152 22 -214 32 Z'),
+    heart: new Path2D('M0 8 C-17 -2 -6 -12 0 -5 C6 -12 17 -2 0 8 Z'),
+    glint: new Path2D('M0 -9 Q1 -1 7 0 Q1 1 0 9 Q-1 1 -7 0 Q-1 -1 0 -9 Z')
+  };
+
+  // The open barrel leaves the map visible just beneath the breaking lip.
   function traceCrescentWaveSwell(c, crestX, depthLen, halfW, archDepth, phase) {
-    const tailX = crestX - depthLen;
-    const steps = 14;
+    const back = crestX - depthLen;
+    const lift = Math.sin(phase) * halfW * 0.08;
     c.beginPath();
-
-    // Leading arched wave crest curve (from top flank -> forward center -> bottom flank)
-    for (let i = 0; i <= steps; i++) {
-      const v = i / steps; // 0 -> 1
-      const yNorm = -1 + v * 2; // -1 -> +1
-      const arch = Math.pow(Math.cos(yNorm * Math.PI * 0.5), 0.78);
-      const scallop = Math.sin(v * Math.PI * 4.0 + phase) * (archDepth * 0.14);
-      const x = crestX + arch * archDepth + scallop;
-      const y = yNorm * halfW;
-      if (i === 0) c.moveTo(x, y);
-      else c.lineTo(x, y);
-    }
-
-    // Receding curved bottom flank sweeping back into the trailing water wash
-    c.bezierCurveTo(
-      crestX - depthLen * 0.28, halfW * 1.06,
-      crestX - depthLen * 0.72, halfW * 0.86,
-      tailX, halfW * 0.62
-    );
-
-    // Wavy receding back edge (soft scalloped trough between rolling waves)
-    for (let j = steps; j >= 0; j--) {
-      const v = j / steps;
-      const yNorm = -1 + v * 2;
-      const backWave = Math.sin(v * Math.PI * 3.0 - phase * 0.8) * (depthLen * 0.08);
-      const x = tailX + Math.cos(yNorm * Math.PI * 0.5) * (depthLen * 0.14) + backWave;
-      const y = yNorm * halfW * 0.62;
-      c.lineTo(x, y);
-    }
-
-    // Receding curved top flank sweeping forward back to the top crest tip
-    c.bezierCurveTo(
-      crestX - depthLen * 0.72, -halfW * 0.86,
-      crestX - depthLen * 0.28, -halfW * 1.06,
-      crestX, -halfW
-    );
+    c.moveTo(back, halfW * 0.62);
+    c.bezierCurveTo(back + depthLen * 0.58, halfW * 0.58 + lift,
+      crestX - 2.1 * archDepth, -halfW, crestX - archDepth, -halfW * 0.88);
+    c.bezierCurveTo(crestX - 18, -halfW, crestX + 1, -22, crestX - 2, 0);
+    c.bezierCurveTo(crestX - 15, -26, crestX - archDepth, -10, crestX - archDepth, 14);
+    c.quadraticCurveTo(crestX - archDepth, 37, crestX - 23, 44);
+    c.bezierCurveTo(crestX - 103, 51, back + 70, 24 + lift, back, halfW * 0.62);
     c.closePath();
   }
 
-  // Helper: draw sculpted organic foam crest scallops + curling flank spray wisps for one wave tier
   function drawWaveCrestFoam(c, crestX, halfW, archDepth, phase, foamScale, alphaMult) {
-    const puffCount = Math.max(9, Math.round((halfW * 2) / 13));
-
+    const tip = 5 + Math.sin(phase) * 4;
     c.save();
-    // 1. Soft warm golden-cream foam cushion beneath the white curl
-    c.globalAlpha = 0.88 * alphaMult;
-    c.fillStyle = '#FFF0C7';
-    for (let k = 0; k < puffCount; k++) {
-      const v = puffCount > 1 ? k / (puffCount - 1) : 0.5;
-      const yNorm = -0.94 + v * 1.88;
-      const centerWeight = Math.cos(yNorm * Math.PI * 0.5);
-      const arch = Math.pow(Math.max(0, centerWeight), 0.78);
-      const wobble = Math.sin(phase * 1.2 + k * 1.65) * 3.2;
-      const fx = crestX + arch * archDepth - 3.5 * foamScale + wobble;
-      const fy = yNorm * halfW;
-      // Varied natural scallop sizes: fuller in the rolling center, tapering gracefully toward the flanks
-      const r = (4.5 + centerWeight * 10.5) * foamScale * (0.82 + 0.24 * Math.sin(k * 2.3 + phase));
-      c.beginPath();
-      c.arc(fx, fy, r, 0, Math.PI * 2);
-      c.fill();
-    }
-
-    // 2. Crisp bright warm-cream rolling crest lip (#FFFCF8)
-    c.globalAlpha = 0.96 * alphaMult;
+    c.translate(crestX, -halfW);
+    c.scale(foamScale, foamScale);
+    c.globalAlpha *= alphaMult;
     c.fillStyle = '#FFFCF8';
-    for (let k = 0; k < puffCount + 2; k++) {
-      const v = k / (puffCount + 1);
-      const yNorm = -0.92 + v * 1.84;
-      const centerWeight = Math.cos(yNorm * Math.PI * 0.5);
-      const arch = Math.pow(Math.max(0, centerWeight), 0.78);
-      const wobble = Math.sin(phase * 1.55 + k * 2.0 + 0.7) * 2.8;
-      const fx = crestX + arch * archDepth + 2.8 * foamScale + wobble;
-      const fy = yNorm * halfW + Math.cos(phase + k * 1.4) * 1.8;
-      const r = (3.2 + centerWeight * 7.8) * foamScale * (0.78 + 0.28 * Math.cos(k * 1.9 + phase * 1.2));
-      c.beginPath();
-      c.arc(fx, fy, r, 0, Math.PI * 2);
-      c.fill();
-    }
+    c.beginPath();
+    c.moveTo(-132, 33);
+    c.quadraticCurveTo(-111, 6, -94, 10);
+    c.quadraticCurveTo(-77, -4, -62, 3);
+    c.quadraticCurveTo(-29, -8, -16, 22);
+    c.bezierCurveTo(4, 24, 9, 49, -3, 51);
+    c.bezierCurveTo(-4, 65 + tip, -26, 62 + tip, -19, 49);
+    c.bezierCurveTo(-26, 54, -33, 45, -26, 41);
+    c.quadraticCurveTo(-25, 36, -36, 31);
+    c.bezierCurveTo(-30, 42, -49, 46, -44, 34);
+    c.bezierCurveTo(-50, 40, -57, 35, -54, 31);
+    c.quadraticCurveTo(-archDepth - 28, 35, -99, 77);
+    c.quadraticCurveTo(-98, 29, -50, 22);
+    c.bezierCurveTo(-51, 13, -62, 12, -71, 17);
+    c.quadraticCurveTo(-81, 21, -76, 13);
+    c.quadraticCurveTo(-84, 10, -93, 14);
+    c.quadraticCurveTo(-90, 21, -101, 18);
+    c.quadraticCurveTo(-111, 17, -132, 33);
+    c.strokeStyle = 'rgba(231,111,81,0.55)';
+    c.lineWidth = 2;
+    c.stroke();
+    c.fill();
+    c.restore();
+  }
 
-    // 3. Curling foam-lace arcs & splash hooks peeling off the top and bottom flanks of the crest
+  function drawWaveBreaker(c, x, y, size, phase) {
+    c.save();
+    c.translate(x, y);
+    c.scale(size * (1 + 0.035 * Math.cos(phase)), size);
+    const arch = 52 + 4 * Math.sin(phase);
+    const height = 47 + 2 * Math.cos(phase);
+    traceCrescentWaveSwell(c, 0, 224, height, arch, phase);
+    c.fillStyle = '#E76F51';
+    c.fill();
+    c.save();
+    c.clip();
+    c.fillStyle = '#BA4F36';
+    c.fill(waveArt.barrel);
+    c.fillStyle = '#F4A261';
+    c.fill(waveArt.sunlight);
+    c.fillStyle = '#E9C46A';
+    c.fill(waveArt.curl);
+    c.restore();
+    drawWaveCrestFoam(c, 0, height, arch, phase, 1, 1);
+    c.fillStyle = '#FFFCF8';
+    c.fill(waveArt.flick);
+    c.fill(waveArt.wash);
+    c.restore();
+  }
+
+  function drawWaveWake(c, phase) {
+    // Two interleaved ribbons carry the capsule highlight from laser_unlock.
+    const roll = 8 * Math.sin(phase);
+    c.fillStyle = '#F4A261';
+    c.beginPath();
+    c.moveTo(-485, 21);
+    c.bezierCurveTo(-310, 20, -319, -32 + roll, -219, 10);
+    c.quadraticCurveTo(-195, 20, -138, 9);
+    c.bezierCurveTo(-235, 61, -342, 25, -485, 21);
+    c.fill();
+    c.fillStyle = '#E76F51';
+    c.beginPath();
+    c.moveTo(-452, 16);
+    c.bezierCurveTo(-378, 10, -376, -42 - roll, -264, 6);
+    c.quadraticCurveTo(-220, 27, -186, 22);
+    c.bezierCurveTo(-287, 47, -306, -29 - roll, -390, 6);
+    c.quadraticCurveTo(-423, 17, -452, 16);
+    c.fill();
+    c.fillStyle = '#E9C46A';
+    c.beginPath();
+    c.moveTo(-477, 21);
+    c.bezierCurveTo(-290, 16, -276, 51 + roll, -136, -4);
+    c.bezierCurveTo(-254, 70 + roll, -324, 24, -477, 21);
+    c.fill();
     c.strokeStyle = '#FFFCF8';
     c.lineCap = 'round';
-    c.globalAlpha = 0.82 * alphaMult;
-    for (let side = -1; side <= 1; side += 2) {
-      const sy = side * halfW * 0.92;
-      c.lineWidth = 3.0 * foamScale;
-      c.beginPath();
-      c.moveTo(crestX + 6 * foamScale, sy);
-      c.quadraticCurveTo(
-        crestX - 16 * foamScale, sy + side * 12 * foamScale,
-        crestX - 38 * foamScale, sy + side * 6 * foamScale
-      );
-      c.stroke();
+    c.lineWidth = 7;
+    const slide = 12 * Math.cos(phase);
+    c.beginPath();
+    c.moveTo(-391 + slide, 18);
+    c.lineTo(-313 + slide, 18);
+    c.stroke();
+  }
 
-      // Tiny splash bead flying off the curl tip
-      c.fillStyle = '#FFFCF8';
+  function drawWaveAccents(c, phase, drops, fireAge) {
+    c.save();
+    c.lineJoin = 'round';
+    c.strokeStyle = '#FFFCF8';
+    c.lineWidth = 3.5;
+    for (let i = 0; i < 3; i++) {
+      const t = phase + 2.1 * i;
+      c.save();
+      c.translate(-328 + i * 88 + 5 * Math.sin(t), (i === 1 ? 43 : -25) + 4 * Math.cos(t));
+      c.rotate(0.18 * Math.sin(t));
+      c.stroke(waveArt.heart);
+      c.fillStyle = '#E76F51';
+      c.fill(waveArt.heart);
+      c.restore();
+    }
+    c.fillStyle = '#E9C46A';
+    for (let i = 0; i < 4; i++) {
+      const pulse = 0.8 + 0.25 * Math.sin(phase * 2 + i);
+      c.save();
+      c.translate(i === 2 ? -264 : -418 + i * 135, i % 2 ? 44 : -16);
+      c.scale(pulse, pulse);
+      c.fill(waveArt.glint);
+      c.restore();
+    }
+    // Use the existing seeded spray. Fade at both ends of each droplet's arc.
+    const alpha = c.globalAlpha;
+    for (const drop of drops) {
+      const t = (fireAge * drop.speed * 0.35 + drop.phase / (2 * Math.PI)) % 1;
+      const front = drop.ahead > 0;
+      const x = front ? -12 + t * drop.ahead : drop.ahead - 250 * t;
+      const y = front ? drop.yNorm * 27 - 55 * t * (1 - t) : drop.yNorm * 44;
+      c.globalAlpha = alpha * Math.sin(Math.PI * t) * 0.92;
+      c.fillStyle = drop.tone;
       c.beginPath();
-      c.arc(crestX - 45 * foamScale, sy + side * 9 * foamScale, 2.6 * foamScale, 0, Math.PI * 2);
+      c.ellipse(x, y, drop.r * (drop.isStreak ? 1.35 : 0.7), drop.r * 0.5, t - 0.5, 0, Math.PI * 2);
       c.fill();
     }
     c.restore();
@@ -2692,207 +2741,55 @@
 
   function drawHypeLaser() {
     if (!activeLaser) return;
-
     const L = activeLaser;
     const { ox, oy, len, ang, width, age, telegraphDur, fireDur, fadeDur, wavePhase, sprayDrops } = L;
     const halfW = width * 0.5;
-
+    const fireAge = age - telegraphDur;
+    const { headX } = getWaveHeadPosition(L);
+    const phase = wavePhase + fireAge * 13;
     ctx.save();
     ctx.translate(ox, oy);
     ctx.rotate(ang);
+    // Mirror across the lane on leftward sweeps so the foam always breaks upward.
+    if (Math.cos(ang) < 0) ctx.scale(1, -1);
 
-    if (age < telegraphDur) {
-      // Phase 1: Gentle warm Coral-Gold pre-wave surface ripple preview (lineless & airy)
-      const tp = clamp(age / telegraphDur, 0, 1);
-      const laneGrad = ctx.createLinearGradient(0, -halfW, 0, halfW);
-      laneGrad.addColorStop(0, 'rgba(231, 111, 81, 0)');
-      laneGrad.addColorStop(0.25, `rgba(231, 111, 81, ${(0.05 + tp * 0.08).toFixed(3)})`);
-      laneGrad.addColorStop(0.5, `rgba(233, 196, 106, ${(0.09 + tp * 0.12).toFixed(3)})`);
-      laneGrad.addColorStop(0.75, `rgba(231, 111, 81, ${(0.05 + tp * 0.08).toFixed(3)})`);
-      laneGrad.addColorStop(1, 'rgba(231, 111, 81, 0)');
-      ctx.fillStyle = laneGrad;
-      ctx.fillRect(0, -halfW, len, width);
-
+    // Keep the preview visible ahead of the wave until the crest passes.
+    const start = clamp(headX, 0, len);
+    if (start < len) {
+      ctx.save();
+      ctx.globalAlpha *= 0.32 + 0.68 * clamp(age / telegraphDur, 0, 1);
+      const lane = ctx.createLinearGradient(start, 0, start + width, 0);
+      lane.addColorStop(0, 'rgba(233,196,106,0)');
+      lane.addColorStop(1, 'rgba(244,162,97,0.16)');
+      ctx.fillStyle = lane;
+      ctx.fillRect(start, -halfW, len - start, width);
       ctx.lineCap = 'round';
-      for (let r = -1; r <= 1; r += 2) {
-        ctx.strokeStyle = `rgba(255, 252, 248, ${(0.24 + tp * 0.36).toFixed(3)})`;
-        ctx.lineWidth = 2.0;
-        ctx.beginPath();
-        for (let x = 0; x <= len; x += 48) {
-          const y = r * halfW * 0.52 + Math.sin(x * 0.025 - age * 18 + wavePhase + r) * 5.5;
-          if (x === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-        ctx.stroke();
+      ctx.lineWidth = 2;
+      const edge = ctx.createLinearGradient(start, 0, start + width, 0);
+      edge.addColorStop(0, 'rgba(255,252,248,0)');
+      edge.addColorStop(1, 'rgba(255,252,248,0.8)');
+      ctx.strokeStyle = edge;
+      ctx.setLineDash([24, 12, 4, 12]);
+      ctx.lineDashOffset = start - age * 220;
+      ctx.beginPath();
+      for (const side of [-1, 1]) {
+        ctx.moveTo(start, side * halfW);
+        ctx.lineTo(len, side * halfW);
       }
-    } else {
-      // Phase 2 & 3: 3-Tier Cascading Illustrated Coral-Gold-Cream Algorithm Waves + Foam & Spray!
-      const fireAge = age - telegraphDur;
-      const { sweepT, headX } = getWaveHeadPosition(L);
-      const fadeT = fireAge > fireDur ? clamp((fireAge - fireDur) / Math.max(0.05, fadeDur), 0, 1) : 0;
-      const masterAlpha = clamp(1 - fadeT * fadeT, 0, 1);
-
-      const phase = fireAge * 9.0 + wavePhase;
-      const crestStride = clamp(width * 1.18, 96, 165);
-      const swellDepth = clamp(width * 1.55, 130, 225);
-      const archDepth = clamp(halfW * 0.72, 28, 56);
-
-      ctx.globalAlpha = masterAlpha;
-
-      // 1. Soft translucent wake water wash connecting the 3 cascading crests
-      const wakeStart = headX - crestStride * 2.95;
-      const wakeGrad = ctx.createLinearGradient(wakeStart, 0, headX + archDepth, 0);
-      wakeGrad.addColorStop(0, 'rgba(231, 111, 81, 0)');
-      wakeGrad.addColorStop(0.42, 'rgba(231, 111, 81, 0.16)');
-      wakeGrad.addColorStop(0.78, 'rgba(244, 162, 97, 0.26)');
-      wakeGrad.addColorStop(1, 'rgba(255, 252, 248, 0.10)');
-      ctx.fillStyle = wakeGrad;
-      traceCrescentWaveSwell(ctx, headX + 4, Math.max(120, headX - wakeStart), halfW * 1.12, archDepth * 1.05, phase);
-      ctx.fill();
-
-      // 2. Three Cascading Rolling Wave Tiers (Back -> Mid -> Front Leading Surge!)
-      const waveTiers = [
-        {
-          // Tier 3 (Trailing wake swell — translucent sunset coral)
-          crestX: headX - crestStride * 1.92,
-          depth: swellDepth * 0.92,
-          hw: halfW * 0.84,
-          arch: archDepth * 0.78,
-          phaseOff: 2.3,
-          foamScale: 0.62,
-          alpha: 0.56,
-          cTail: 'rgba(231, 111, 81, 0)',
-          cMid: 'rgba(231, 111, 81, 0.55)',
-          cFront: 'rgba(244, 162, 97, 0.78)'
-        },
-        {
-          // Tier 2 (Secondary rolling swell — warm apricot -> creator gold)
-          crestX: headX - crestStride * 0.96,
-          depth: swellDepth * 0.96,
-          hw: halfW * 0.94,
-          arch: archDepth * 0.90,
-          phaseOff: 1.15,
-          foamScale: 0.82,
-          alpha: 0.82,
-          cTail: 'rgba(231, 111, 81, 0)',
-          cMid: 'rgba(238, 128, 86, 0.74)',
-          cFront: 'rgba(233, 196, 106, 0.92)'
-        },
-        {
-          // Tier 1 (Main leading crest — rich sunset coral -> sunlit creator gold -> warm cream curl)
-          crestX: headX,
-          depth: swellDepth,
-          hw: halfW * 1.04,
-          arch: archDepth,
-          phaseOff: 0,
-          foamScale: 1.0,
-          alpha: 1.0,
-          cTail: 'rgba(231, 111, 81, 0)',
-          cMid: 'rgba(231, 111, 81, 0.86)',
-          cFront: 'rgba(246, 188, 102, 0.96)'
-        }
-      ];
-
-      // Pass A: Fill the 3 cascading Coral -> Apricot -> Creator Gold wave swell bodies (back -> front)
-      for (let t = 0; t < waveTiers.length; t++) {
-        const wt = waveTiers[t];
-        const tGrad = ctx.createLinearGradient(wt.crestX - wt.depth, 0, wt.crestX + wt.arch, 0);
-        tGrad.addColorStop(0, wt.cTail);
-        tGrad.addColorStop(0.44, wt.cMid);
-        tGrad.addColorStop(0.84, wt.cFront);
-        tGrad.addColorStop(1, 'rgba(255, 245, 214, 0.95)');
-
-        ctx.save();
-        ctx.globalAlpha = masterAlpha * wt.alpha;
-        ctx.fillStyle = tGrad;
-        traceCrescentWaveSwell(ctx, wt.crestX, wt.depth, wt.hw, wt.arch, phase + wt.phaseOff);
-        ctx.fill();
-        ctx.restore();
-      }
-
-      // Pass B: Draw all 3 scalloped cream foam crests & sunlit ribbons on top so every cascading wave layer shines cleanly!
-      for (let t = 0; t < waveTiers.length; t++) {
-        const wt = waveTiers[t];
-        const foamAlpha = t === 0 ? 0.62 : (t === 1 ? 0.86 : 1.0);
-        ctx.save();
-        ctx.globalAlpha = masterAlpha * foamAlpha;
-
-        // Sunlit cream-gold crest highlight ribbon nestled just behind each foam curl
-        ctx.strokeStyle = 'rgba(255, 250, 234, 0.68)';
-        ctx.lineWidth = (t === 2 ? 5.2 : 3.4) * wt.foamScale;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        for (let s = 0; s <= 10; s++) {
-          const v = s / 10;
-          const yNorm = -0.82 + v * 1.64;
-          const arch = Math.pow(Math.max(0, Math.cos(yNorm * Math.PI * 0.5)), 0.78);
-          const rx = wt.crestX + arch * wt.arch - 14 * wt.foamScale + Math.sin(v * Math.PI * 3 + phase + wt.phaseOff) * 3;
-          const ry = yNorm * wt.hw;
-          if (s === 0) ctx.moveTo(rx, ry);
-          else ctx.lineTo(rx, ry);
-        }
-        ctx.stroke();
-
-        // Sculpted billowing foam crest + curling side spray for this wave tier!
-        drawWaveCrestFoam(ctx, wt.crestX, wt.hw, wt.arch, phase + wt.phaseOff, wt.foamScale, 1.0);
-        ctx.restore();
-      }
-
-      // 3. Delicate Water-Spray Droplets & Trailing Foam Bubbles
-      if (sprayDrops) {
-        for (let d = 0; d < sprayDrops.length; d++) {
-          const sd = sprayDrops[d];
-          const arch = Math.pow(Math.max(0, Math.cos(clamp(sd.yNorm, -1, 1) * Math.PI * 0.5)), 0.78);
-          const isAhead = sd.ahead > 0;
-          const drift = isAhead
-            ? ((fireAge * sd.speed * 15 + sd.phase * 12) % 58)
-            : -((fireAge * sd.speed * 9 + sd.phase * 10) % (crestStride * 2.2));
-          const dx = headX + arch * archDepth + (isAhead ? (8 + drift) : (sd.ahead + drift * 0.45));
-          const dy = sd.yNorm * halfW * (isAhead ? 1.08 : 0.90) + Math.sin(phase + sd.phase) * 4.5;
-          const dropAlpha = isAhead
-            ? clamp(1 - drift / 60, 0, 1) * 0.94
-            : clamp(1 - Math.abs(headX - dx) / (crestStride * 2.8), 0, 1) * 0.74;
-
-          if (dropAlpha <= 0.04) continue;
-          ctx.save();
-          ctx.globalAlpha = masterAlpha * dropAlpha;
-          ctx.fillStyle = sd.tone;
-          ctx.strokeStyle = sd.tone;
-
-          if (sd.isStreak && isAhead) {
-            ctx.lineWidth = Math.max(2.2, sd.r * 0.65);
-            ctx.lineCap = 'round';
-            ctx.beginPath();
-            ctx.moveTo(dx - 9, dy);
-            ctx.lineTo(dx + 4, dy + sd.yNorm * 3.0);
-            ctx.stroke();
-          } else {
-            ctx.beginPath();
-            ctx.arc(dx, dy, sd.r * (isAhead ? (0.62 + 0.38 * (1 - drift / 60)) : 0.85), 0, Math.PI * 2);
-            ctx.fill();
-          }
-          ctx.restore();
-        }
-      }
-
-      // Gentle warm entry sunburst sheen as the wave rolls onto screen
-      if (sweepT < 0.25) {
-        const entryAlpha = (1 - sweepT / 0.25) * 0.45 * masterAlpha;
-        const flareR = width * 0.78;
-        const flareGrad = ctx.createRadialGradient(80, 0, 6, 80, 0, flareR);
-        flareGrad.addColorStop(0, `rgba(255, 252, 248, ${entryAlpha.toFixed(3)})`);
-        flareGrad.addColorStop(0.5, `rgba(233, 196, 106, ${(entryAlpha * 0.6).toFixed(3)})`);
-        flareGrad.addColorStop(1, 'rgba(231, 111, 81, 0)');
-        ctx.save();
-        ctx.globalAlpha = 1;
-        ctx.fillStyle = flareGrad;
-        ctx.beginPath();
-        ctx.arc(80, 0, flareR, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-      }
+      ctx.stroke();
+      ctx.restore();
     }
-
+    if (fireAge >= 0) {
+      const fade = clamp((fireAge - fireDur) / fadeDur, 0, 1);
+      ctx.globalAlpha *= 1 - fade * fade;
+      // Anchor the lip to the hit front. Limit the wake length at high upgrades.
+      ctx.translate(headX + 10, 0);
+      ctx.scale(Math.min(width / 100, 1.85), width / 100);
+      drawWaveBreaker(ctx, -194, -3, 0.44, phase + 1.7);
+      drawWaveWake(ctx, phase);
+      drawWaveBreaker(ctx, 0, 0, 1, phase);
+      drawWaveAccents(ctx, phase, sprayDrops, fireAge);
+    }
     ctx.restore();
   }
 
