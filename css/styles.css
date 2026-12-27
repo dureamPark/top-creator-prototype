@@ -445,3 +445,45 @@ input[type="range"].cozy-slider::-webkit-slider-thumb {
   box-shadow: 0 2px 6px rgba(44, 37, 35, 0.25);
   cursor: pointer;
 }
+
+/* Settlement Subscriber Gain -> Progress Bar Absorption Animation */
+.settlement-sub-gain-wrap {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 0.52s cubic-bezier(0.4, 0, 0.2, 1), margin-bottom 0.52s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.42s ease;
+  margin-bottom: 10px;
+}
+.settlement-sub-gain-wrap > .settlement-sub-gain-inner {
+  min-height: 0;
+  overflow: hidden;
+  transition: transform 0.48s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.38s ease;
+}
+.settlement-sub-gain-wrap.is-absorbing {
+  grid-template-rows: 0fr;
+  margin-bottom: 0px;
+  opacity: 0;
+  pointer-events: none;
+}
+.settlement-sub-gain-wrap.is-absorbing > .settlement-sub-gain-inner {
+  transform: translateY(18px) scale(0.92);
+  opacity: 0;
+}
+
+@keyframes settlementSubPulse {
+  0%   { box-shadow: 0 0 0 0 rgba(233, 196, 106, 0.0); border-color: #E2D4C3; }
+  35%  { box-shadow: 0 0 0 4px rgba(233, 196, 106, 0.45); border-color: #E9C46A; background-color: #FFF8E6; }
+  100% { box-shadow: 0 0 0 0 rgba(233, 196, 106, 0.0); border-color: #E2D4C3; }
+}
+.settlement-sub-target-pulse {
+  animation: settlementSubPulse 0.95s ease-out forwards;
+}
+
+@keyframes settlementSubDropBadge {
+  0%   { opacity: 0; transform: translate(-50%, -18px) scale(0.85); }
+  22%  { opacity: 1; transform: translate(-50%, -8px) scale(1.06); }
+  75%  { opacity: 1; transform: translate(-50%, 6px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, 14px) scale(0.75); }
+}
+.settlement-sub-drop-badge {
+  animation: settlementSubDropBadge 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}

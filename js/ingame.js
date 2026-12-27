@@ -230,6 +230,19 @@
     subs: 0
   };
   let finalResultPayload = null;
+  let settlementAnimTimers = [];
+  let settlementAnimRafs = [];
+
+  function clearSettlementAnimations() {
+    for (let i = 0; i < settlementAnimTimers.length; i++) {
+      clearTimeout(settlementAnimTimers[i]);
+    }
+    settlementAnimTimers = [];
+    for (let i = 0; i < settlementAnimRafs.length; i++) {
+      window.cancelAnimationFrame(settlementAnimRafs[i]);
+    }
+    settlementAnimRafs = [];
+  }
 
   // Dynamic entities & visual effects
   let nextViewerId = 1;
@@ -3600,6 +3613,7 @@
 
   function renderSessionResultCard(res) {
     if (!resultOverlayEl || !resultCardEl) return;
+    clearSettlementAnimations();
 
     const stateApi = window.TopCreatorState;
     const st = stateApi ? stateApi.state : null;
@@ -3607,7 +3621,10 @@
     const durationStr = (typeof res.durationExactSec === 'number' ? res.durationExactSec : (res.durationSec || 1)).toFixed(1);
 
     // ------------------------------------------------------------------------
-    // LEFT PANEL DATA: Farming Resources -> Subscribers -> Active Mission -> Remaining Subs
+    // LEFT PANEL DATA:
+    //   1) VIEW + LIKE + COMMENT = Gold (+MCP) Calculation Card
+    //   2) Subscribers Gained (collapses into) -> Next Session Remaining Subs Progress Bar
+    //   3) Focused Active Mission Progress (bottom)
     // ------------------------------------------------------------------------
     const revenueTiles = [
       { label: 'VIEW',    val: fmtSettlementCompact(res.views),    icon: 'assets/icons/icon_view.png' },
@@ -3615,17 +3632,84 @@
       { label: 'COMMENT', val: fmtSettlementCompact(res.comments), icon: 'assets/icons/icon_comment.png' }
     ];
 
-    const revenueTilesHtml = revenueTiles.map((tile) => `
-      <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-2.5 py-3 flex flex-col items-center justify-center text-center shadow-[0_1px_0_rgba(201,185,164,0.45)]">
-        <div class="flex items-center justify-center gap-1.5 min-w-0 max-w-full">
-          <img src="${tile.icon}" alt="${tile.label}" class="w-4 h-4 object-contain shrink-0" />
-          <span class="text-[10.5px] font-extrabold text-[#7C6F64] tracking-wide leading-tight truncate">${tile.label}</span>
+    const revenueCalcRowHtml = revenueTiles.map((tile, idx) => `
+      ${idx > 0 ? '<div class="w-5 h-5 rounded-full bg-[#F0E6D8] border border-[#C9B9A4] flex items-center justify-center text-[11px] font-black text-[#7C6F64] shrink-0">+</div>' : ''}
+      <div class="bg-[#FFFCF8] border border-[#E2D4C3] rounded-xl px-2 py-2.5 flex flex-col items-center justify-center text-center shadow-[0_1px_0_rgba(201,185,164,0.35)] min-w-0">
+        <div class="flex items-center justify-center gap-1 min-w-0 max-w-full">
+          <img src="${tile.icon}" alt="${tile.label}" class="w-3.5 h-3.5 object-contain shrink-0" />
+          <span class="text-[10px] font-extrabold text-[#7C6F64] tracking-wide leading-tight truncate">${tile.label}</span>
         </div>
-        <div class="text-[20px] font-black text-[#2C2523] tabular-nums tracking-tight leading-snug mt-1">
+        <div class="text-[18px] font-black text-[#2C2523] tabular-nums tracking-tight leading-snug mt-0.5">
           ${tile.val}
         </div>
       </div>
     `).join('');
+
+    // Subscriber Before/After Calculations for Absorption Animation
+    const subsGained = Math.max(0, Math.round(Number(res.subs) || 0));
+    const beforeSubsTotal = Math.max(0, Math.round((st && st.resources && Number(st.resources.subscribers)) || 0));
+    const afterSubsTotal = beforeSubsTotal + subsGained;
+    const sessionSubTargets = [
+      1247500,
+      1250000, 1255000, 1265000, 1280000, 1300000,
+      1330000, 1370000, 1420000, 1500000, 1600000,
+      1750000, 1950000, 2200000, 2500000, 2900000,
+      3400000, 4000000, 4800000, 5800000, 7000000
+    ];
+    const isFinalSession = res.session >= 20;
+    const nextSessionNum = Math.min(20, (res.session || 1) + 1);
+    const prevTarget = sessionSubTargets[Math.max(0, (res.session || 1) - 1)] || 0;
+    const nextTarget = sessionSubTargets[Math.min(20, res.session || 1)] || (afterSubsTotal + 5000);
+    const spanTotal = Math.max(1, nextTarget - prevTarget);
+
+    const beforeRemaining = Math.max(0, nextTarget - beforeSubsTotal);
+    const afterRemaining = Math.max(0, nextTarget - afterSubsTotal);
+    const beforeSubPct = isFinalSession
+      ? 100
+      : Math.max(4, Math.min(100, ((beforeSubsTotal - prevTarget) / spanTotal) * 100));
+    const afterSubPct = isFinalSession
+      ? 100
+      : Math.max(4, Math.min(100, ((afterSubsTotal - prevTarget) / spanTotal) * 100));
+
+    const nextSessionSubsHtml = isFinalSession ? `
+      <div id="settlement-next-subs-card" class="relative bg-[#E5F0EA] border border-[#B9D4C7] rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+        <div id="settlement-sub-drop-badge" class="hidden pointer-events-none absolute left-1/2 -top-2 z-20 px-2.5 py-0.5 rounded-full bg-[#E9C46A] border border-[#C49F3D] text-[11px] font-black text-[#2C2523] shadow-md whitespace-nowrap">
+          +${fmtSettlementCompact(subsGained)}
+        </div>
+        <div class="flex items-center gap-2 min-w-0">
+          <img src="assets/upgrade_icons/bell.png" alt="구독자" class="w-4 h-4 object-contain shrink-0" />
+          <span class="text-xs font-black text-[#29493E] truncate">최종 세션(Session 20) 해금 달성!</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="settlement-sub-applied-chip" class="opacity-0 transition-opacity duration-300 px-1.5 py-0.5 rounded-full bg-[#FFFCF8] border border-[#B9D4C7] text-[10px] font-black text-[#29493E] tabular-nums">+${fmtSettlementCompact(subsGained)}</span>
+          <span id="settlement-sub-ratio" class="text-xs font-black text-[#29493E] tabular-nums">${fmtNumber(beforeSubsTotal)}명</span>
+        </div>
+      </div>
+    ` : `
+      <div id="settlement-next-subs-card" class="relative bg-[#F0E6D8] border border-[#E2D4C3] rounded-2xl px-4 py-3.5 text-left transition-colors duration-300">
+        <div id="settlement-sub-drop-badge" class="hidden pointer-events-none absolute left-1/2 -top-2 z-20 px-2.5 py-0.5 rounded-full bg-[#E9C46A] border border-[#C49F3D] text-[11px] font-black text-[#2C2523] shadow-md whitespace-nowrap">
+          +${fmtSettlementCompact(subsGained)}
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <img src="assets/upgrade_icons/bell.png" alt="다음 세션 구독자" class="w-4 h-4 object-contain shrink-0" />
+            <span class="text-[11px] font-extrabold text-[#7C6F64] truncate">다음 세션(Session ${nextSessionNum})까지 남은 구독자</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span id="settlement-sub-applied-chip" class="opacity-0 transition-opacity duration-300 px-1.5 py-0.5 rounded-full bg-[#E5F0EA] border border-[#B9D4C7] text-[10px] font-black text-[#29493E] tabular-nums">+${fmtSettlementCompact(subsGained)}</span>
+            <span id="settlement-sub-remaining" class="${beforeRemaining <= 0 ? 'px-2 py-0.5 rounded-full bg-[#E5F0EA] border border-[#B9D4C7] text-[10.5px] font-black text-[#29493E]' : 'text-sm font-black text-[#E76F51] tabular-nums'}">
+              ${beforeRemaining <= 0 ? '해금 달성!' : `${fmtNumber(beforeRemaining)}명`}
+            </span>
+          </div>
+        </div>
+        <div class="mt-2 flex items-center gap-2.5">
+          <div class="flex-1 h-2.5 rounded-full bg-[#FFFCF8] border border-[#E2D4C3] overflow-hidden">
+            <div id="settlement-sub-bar" class="h-full rounded-full ${beforeRemaining <= 0 ? 'bg-[#63A389]' : 'bg-[#E9C46A]'}" style="width: ${beforeSubPct.toFixed(2)}%;"></div>
+          </div>
+          <span id="settlement-sub-ratio" class="text-[10px] font-bold text-[#7C6F64] tabular-nums shrink-0">${fmtNumber(beforeSubsTotal)} / ${fmtNumber(nextTarget)}</span>
+        </div>
+      </div>
+    `;
 
     // Active Mission Progress (single focused mission with live post-session preview progress)
     const missions = (st && Array.isArray(st.missions)) ? st.missions : [];
@@ -3672,54 +3756,6 @@
         </div>
       `;
     }
-
-    // Remaining Subscribers Needed for Next Session (placed directly below mission to balance lower-left space)
-    const currentSubsTotal = ((st && st.resources && Number(st.resources.subscribers)) || 0) + (res.subs || 0);
-    const sessionSubTargets = [
-      0,
-      1250000, 1255000, 1265000, 1280000, 1300000,
-      1330000, 1370000, 1420000, 1500000, 1600000,
-      1750000, 1950000, 2200000, 2500000, 2900000,
-      3400000, 4000000, 4800000, 5800000, 7000000
-    ];
-    const isFinalSession = res.session >= 20;
-    const nextSessionNum = Math.min(20, (res.session || 1) + 1);
-    const prevTarget = sessionSubTargets[Math.max(0, (res.session || 1) - 1)] || 0;
-    const nextTarget = sessionSubTargets[Math.min(20, res.session || 1)] || (currentSubsTotal + 5000);
-    const remainingSubs = Math.max(0, nextTarget - currentSubsTotal);
-    const spanTotal = Math.max(1, nextTarget - prevTarget);
-    const subUnlockPct = isFinalSession
-      ? 100
-      : Math.max(4, Math.min(100, Math.round(((currentSubsTotal - prevTarget) / spanTotal) * 100)));
-
-    const nextSessionSubsHtml = isFinalSession ? `
-      <div class="bg-[#E5F0EA] border border-[#B9D4C7] rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2 min-w-0">
-          <img src="assets/upgrade_icons/bell.png" alt="구독자" class="w-4 h-4 object-contain shrink-0" />
-          <span class="text-xs font-black text-[#29493E] truncate">최종 세션(Session 20) 해금 달성!</span>
-        </div>
-        <span class="text-xs font-black text-[#29493E] tabular-nums shrink-0">${fmtNumber(currentSubsTotal)}명</span>
-      </div>
-    ` : `
-      <div class="bg-[#F0E6D8] border border-[#E2D4C3] rounded-2xl px-4 py-3 text-left">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 min-w-0">
-            <img src="assets/upgrade_icons/bell.png" alt="다음 세션 구독자" class="w-4 h-4 object-contain shrink-0" />
-            <span class="text-[11px] font-extrabold text-[#7C6F64] truncate">다음 세션(Session ${nextSessionNum})까지 남은 구독자</span>
-          </div>
-          ${remainingSubs <= 0
-            ? '<span class="px-2 py-0.5 rounded-full bg-[#E5F0EA] border border-[#B9D4C7] text-[10.5px] font-black text-[#29493E] shrink-0">해금 달성!</span>'
-            : `<span class="text-sm font-black text-[#E76F51] tabular-nums shrink-0">${fmtNumber(remainingSubs)}명</span>`
-          }
-        </div>
-        <div class="mt-2 flex items-center gap-2.5">
-          <div class="flex-1 h-2 rounded-full bg-[#FFFCF8] border border-[#E2D4C3] overflow-hidden">
-            <div class="h-full rounded-full transition-all duration-500 ${remainingSubs <= 0 ? 'bg-[#63A389]' : 'bg-[#E9C46A]'}" style="width: ${subUnlockPct}%;"></div>
-          </div>
-          <span class="text-[10px] font-bold text-[#7C6F64] tabular-nums shrink-0">${fmtNumber(currentSubsTotal)} / ${fmtNumber(nextTarget)}</span>
-        </div>
-      </div>
-    `;
 
     // ------------------------------------------------------------------------
     // RIGHT PANEL DATA: Trend Duration -> Conversion Breakdown -> Reroll Ticket & Session Artifacts -> Session Level
@@ -3792,54 +3828,75 @@
       <!-- 2-COLUMN MAIN SETTLEMENT PANELS -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
 
-        <!-- LEFT PANEL: Core Farming Resources, Subscribers, Focused Active Mission & Next Session Remaining Subs -->
-        <div class="lg:col-span-6 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-5 shadow-2xl flex flex-col justify-between gap-3.5">
+        <!-- LEFT PANEL:
+             1) VIEW + LIKE + COMMENT = Gold (+MCP) Calculation Card
+             2) Subscribers Gained -> collapses into Next Session Remaining Subs Progress Bar
+             3) Focused Active Mission Progress (bottom) -->
+        <div class="lg:col-span-6 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-5 shadow-2xl flex flex-col justify-between gap-3">
           <div class="flex flex-col gap-3">
             <!-- Panel Title -->
             <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E2D4C3]">
               <span class="text-sm font-black text-[#2C2523] tracking-tight">핵심 정산</span>
-              <span class="text-[11px] font-extrabold text-[#9A8B7E]">재화 · 구독 · 미션</span>
+              <span class="text-[11px] font-extrabold text-[#9A8B7E]">수익 환산 · 구독 · 미션</span>
             </div>
 
-            <!-- 1. Hero Gold + MCP Payout -->
-            <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-4 py-3.5 flex items-center justify-center gap-3.5 flex-wrap shadow-[0_1px_0_rgba(201,185,164,0.45)]">
-              <div class="flex items-center gap-2">
-                <img src="assets/icons/icon_gold.png" alt="Gold" class="w-8 h-8 object-contain" />
-                <span class="text-base font-black text-[#8A6116]">Gold</span>
-                <span class="text-3xl font-black text-[#2C2523] tabular-nums tracking-tight leading-none">${fmtSettlementCompact(res.goldEarned)}</span>
+            <!-- 1. Revenue Conversion Formula Card: VIEW + LIKE + COMMENT = Gold (+MCP) -->
+            <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl p-3 shadow-[0_1px_0_rgba(201,185,164,0.45)]">
+              <!-- Top Row: VIEW + LIKE + COMMENT -->
+              <div class="grid grid-cols-[1fr_auto_1fr_auto_1fr] items-center gap-1.5">
+                ${revenueCalcRowHtml}
               </div>
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E5F0EA] border border-[#B9D4C7]">
-                <img src="assets/icons/icon_mcp.png" alt="MCP" class="w-4 h-4 object-contain" />
-                <span class="text-xs font-black text-[#29493E] tabular-nums">+${fmtSettlementCompact(res.mcpEarned)} MCP</span>
+
+              <!-- Equals Divider Line -->
+              <div class="relative flex items-center justify-center my-2.5">
+                <div class="w-full border-t border-dashed border-[#C9B9A4]"></div>
+                <span class="absolute px-2.5 py-0.5 rounded-full bg-[#E9C46A] border border-[#C49F3D] text-[10px] font-black text-[#2C2523] leading-none shadow-2xs">
+                  = 수익 환산
+                </span>
               </div>
-            </div>
 
-            <!-- 2. Revenue-Contributing Resources (Left -> Right: VIEW / LIKE / COMMENT) -->
-            <div class="grid grid-cols-3 gap-2.5">
-              ${revenueTilesHtml}
-            </div>
-
-            <!-- 3. Subscribers Gained (Full-Width Balanced Card) -->
-            <div class="bg-[#FAF4EC] border border-[#E2D4C3] ring-1 ring-[#E9C46A]/65 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 shadow-[0_1px_0_rgba(201,185,164,0.45)]">
-              <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E2D4C3] flex items-center justify-center p-1 shrink-0">
-                  <img src="assets/upgrade_icons/bell.png" alt="SUBSCRIBE" class="w-full h-full object-contain" />
+              <!-- Bottom Total Row: Converted Gold + MCP -->
+              <div class="flex items-center justify-center gap-3 flex-wrap pt-0.5">
+                <div class="flex items-center gap-2">
+                  <img src="assets/icons/icon_gold.png" alt="Gold" class="w-7 h-7 object-contain" />
+                  <span class="text-sm font-black text-[#8A6116]">Gold</span>
+                  <span id="settlement-gold-val" class="text-[28px] font-black text-[#2C2523] tabular-nums tracking-tight leading-none">${fmtSettlementCompact(res.goldEarned)}</span>
                 </div>
-                <div class="flex flex-col leading-tight text-left">
-                  <span class="text-[11px] font-black text-[#7C6F64] tracking-wide">SUBSCRIBE</span>
-                  <span class="text-[10px] font-bold text-[#9A8B7E]">이번 세션 증가 구독수</span>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E5F0EA] border border-[#B9D4C7]">
+                  <img src="assets/icons/icon_mcp.png" alt="MCP" class="w-3.5 h-3.5 object-contain" />
+                  <span class="text-[11px] font-black text-[#29493E] tabular-nums">+${fmtSettlementCompact(res.mcpEarned)} MCP</span>
                 </div>
               </div>
-              <div class="text-2xl font-black text-[#2C2523] tabular-nums tracking-tight">
-                +${fmtSettlementCompact(res.subs)}
+            </div>
+
+            <!-- 2. Subscribers Gained (directly above) -> Absorbs into Next Session Remaining Subscribers -->
+            <div class="flex flex-col">
+              <div id="settlement-sub-gain-wrap" class="settlement-sub-gain-wrap">
+                <div class="settlement-sub-gain-inner">
+                  <div class="bg-[#FAF4EC] border border-[#E2D4C3] ring-1 ring-[#E9C46A]/65 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 shadow-[0_1px_0_rgba(201,185,164,0.45)]">
+                    <div class="flex items-center gap-2.5">
+                      <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E2D4C3] flex items-center justify-center p-1 shrink-0">
+                        <img src="assets/upgrade_icons/bell.png" alt="SUBSCRIBE" class="w-full h-full object-contain" />
+                      </div>
+                      <div class="flex flex-col leading-tight text-left">
+                        <span class="text-[11px] font-black text-[#7C6F64] tracking-wide">SUBSCRIBE</span>
+                        <span class="text-[10px] font-bold text-[#9A8B7E]">이번 세션 증가 구독수</span>
+                      </div>
+                    </div>
+                    <div class="text-2xl font-black text-[#2C2523] tabular-nums tracking-tight">
+                      +${fmtSettlementCompact(subsGained)}
+                    </div>
+                  </div>
+                </div>
               </div>
+
+              ${nextSessionSubsHtml}
             </div>
           </div>
 
-          <!-- 4 & 5. Focused Active Mission + Next Session Remaining Subscribers (bottom-anchored to eliminate whitespace) -->
-          <div class="flex flex-col gap-2.5 mt-auto">
+          <!-- 3. Focused Active Mission Progress (bottom) -->
+          <div class="flex-1 flex flex-col justify-end">
             ${missionHtml}
-            ${nextSessionSubsHtml}
           </div>
         </div>
 
@@ -3921,6 +3978,107 @@
     if (reuploadBtn) reuploadBtn.addEventListener('click', () => commitResultAndNavigate('reupload'));
     if (upgradeBtn) upgradeBtn.addEventListener('click', () => commitResultAndNavigate('upgrade'));
     if (returnBtn) returnBtn.addEventListener('click', () => commitResultAndNavigate('dashboard'));
+
+    // ------------------------------------------------------------------------
+    // Settlement Choreography Animations:
+    //  A) Subtle Gold conversion roll-up (VIEW + LIKE + COMMENT = Gold)
+    //  B) Show '이번 세션 증가 구독수' -> slide/collapse into Next Session progress bar
+    //     while progress bar fills and remaining subscribers decrease smoothly!
+    // ------------------------------------------------------------------------
+    const goldValEl = document.getElementById('settlement-gold-val');
+    if (goldValEl && res.goldEarned > 0) {
+      const targetGold = Number(res.goldEarned) || 0;
+      goldValEl.textContent = fmtSettlementCompact(0);
+      const tGold = setTimeout(() => {
+        const startTs = performance.now();
+        const dur = 580;
+        const stepGold = (now) => {
+          const p = clamp((now - startTs) / dur, 0, 1);
+          const eased = easeOutCubic(p);
+          goldValEl.textContent = fmtSettlementCompact(Math.round(targetGold * eased));
+          if (p < 1) {
+            const rid = window.requestAnimationFrame(stepGold);
+            settlementAnimRafs.push(rid);
+          } else {
+            goldValEl.textContent = fmtSettlementCompact(targetGold);
+          }
+        };
+        const rid = window.requestAnimationFrame(stepGold);
+        settlementAnimRafs.push(rid);
+      }, 160);
+      settlementAnimTimers.push(tGold);
+    }
+
+    const subGainWrap = document.getElementById('settlement-sub-gain-wrap');
+    const nextSubsCard = document.getElementById('settlement-next-subs-card');
+    const dropBadge = document.getElementById('settlement-sub-drop-badge');
+    const subBarEl = document.getElementById('settlement-sub-bar');
+    const subRemEl = document.getElementById('settlement-sub-remaining');
+    const subRatioEl = document.getElementById('settlement-sub-ratio');
+    const appliedChipEl = document.getElementById('settlement-sub-applied-chip');
+
+    if (subGainWrap && nextSubsCard) {
+      // Phase 1 (0 ~ 1.15s): Display gained subscribers card cleanly above progress bar
+      // Phase 2 (1.15s): Collapse & slide gained card downward into the progress bar
+      const tAbsorbStart = setTimeout(() => {
+        subGainWrap.classList.add('is-absorbing');
+        if (dropBadge && subsGained > 0) {
+          dropBadge.classList.remove('hidden');
+          dropBadge.classList.add('settlement-sub-drop-badge');
+        }
+      }, 1150);
+      settlementAnimTimers.push(tAbsorbStart);
+
+      // Phase 3 (1.32s ~ 2.10s): Pulse target bar, fill progress, count down remaining & count up total
+      const tBarFill = setTimeout(() => {
+        if (subsGained > 0) {
+          nextSubsCard.classList.add('settlement-sub-target-pulse');
+        }
+        const startTs = performance.now();
+        const dur = 760;
+        const stepSubs = (now) => {
+          const p = clamp((now - startTs) / dur, 0, 1);
+          const eased = easeOutCubic(p);
+          const curTotal = Math.round(lerp(beforeSubsTotal, afterSubsTotal, eased));
+          const curRem = Math.max(0, nextTarget - curTotal);
+          const curPct = lerp(beforeSubPct, afterSubPct, eased);
+
+          if (subBarEl) {
+            subBarEl.style.width = `${curPct.toFixed(2)}%`;
+            if (curRem <= 0) {
+              subBarEl.classList.remove('bg-[#E9C46A]');
+              subBarEl.classList.add('bg-[#63A389]');
+            }
+          }
+          if (subRatioEl) {
+            subRatioEl.textContent = isFinalSession
+              ? `${fmtNumber(curTotal)}명`
+              : `${fmtNumber(curTotal)} / ${fmtNumber(nextTarget)}`;
+          }
+          if (subRemEl) {
+            if (curRem <= 0) {
+              subRemEl.className = 'px-2 py-0.5 rounded-full bg-[#E5F0EA] border border-[#B9D4C7] text-[10.5px] font-black text-[#29493E]';
+              subRemEl.textContent = '해금 달성!';
+            } else {
+              subRemEl.textContent = `${fmtNumber(curRem)}명`;
+            }
+          }
+
+          if (p < 1) {
+            const rid = window.requestAnimationFrame(stepSubs);
+            settlementAnimRafs.push(rid);
+          } else {
+            if (appliedChipEl && subsGained > 0) {
+              appliedChipEl.classList.remove('opacity-0');
+              appliedChipEl.classList.add('opacity-100');
+            }
+          }
+        };
+        const rid = window.requestAnimationFrame(stepSubs);
+        settlementAnimRafs.push(rid);
+      }, 1320);
+      settlementAnimTimers.push(tBarFill);
+    }
   }
 
   function commitResultAndNavigate(action) {
@@ -4317,6 +4475,7 @@
   }
 
   function stopSession() {
+    clearSettlementAnimations();
     running = false;
     paused = false;
     ended = false;
