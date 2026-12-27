@@ -219,6 +219,7 @@
       laser: 0,
       chainDeath: 0
     },
+    bonusKills: 0,
     bonusUpgradeGold: 0,
     bonusArtifactGold: 0
   };
@@ -803,6 +804,9 @@
     earned.kills += 1;
     if (earned.killsBySource) {
       earned.killsBySource[srcKey] = (earned.killsBySource[srcKey] || 0) + 1;
+    }
+    if (feverTimeLeft > 0 || Boolean(blackholeState.active)) {
+      earned.bonusKills = (earned.bonusKills || 0) + 1;
     }
     if (v.type === 'sub_bonus') earned.subKills += 1;
 
@@ -3543,6 +3547,7 @@
       attacks: earned.attacks,
       crits: earned.crits,
       killsBySource: { ...earned.killsBySource },
+      bonusKills: earned.bonusKills || 0,
       bonusUpgradeGold: earned.bonusUpgradeGold,
       bonusArtifactGold: earned.bonusArtifactGold,
       durationSec: Math.max(1, Math.round(sessionElapsed)),
@@ -3599,229 +3604,307 @@
     const stateApi = window.TopCreatorState;
     const st = stateApi ? stateApi.state : null;
     const ks = res.killsBySource || { basic: 0, bomb: 0, collab: 0, chain: 0, laser: 0, chainDeath: 0 };
-    const regionLabel = targetCam ? targetCam.regionLabel : `Session ${res.session}`;
-    const expansionNote = res.session < 20
-      ? `다음 세션(Session ${res.session + 1})에서는 지도가 더 넓게 펼쳐집니다!`
-      : '전 세계 모든 대륙에 채널이 송출되었습니다!';
+    const durationStr = (typeof res.durationExactSec === 'number' ? res.durationExactSec : (res.durationSec || 1)).toFixed(1);
 
-    // Left 13 detailed stat tiles (matches teammate's settlement items in cozy style + official icons)
-    const detailTiles = [
-      { label: 'VIEW',              val: fmtSettlementCompact(res.views),             icon: 'assets/icons/icon_view.png',             accent: 'ring-1 ring-[#C9B9A4]' },
-      { label: 'LIKE',              val: fmtSettlementCompact(res.likes),             icon: 'assets/icons/icon_like.png',             accent: 'ring-1 ring-[#C9B9A4]' },
-      { label: 'COMMENT',           val: fmtSettlementCompact(res.comments),          icon: 'assets/icons/icon_comment.png',          accent: 'ring-1 ring-[#C9B9A4]' },
-      { label: 'SUBSCRIBE',         val: fmtSettlementCompact(res.subs),              icon: 'assets/upgrade_icons/bell.png',          accent: 'ring-1 ring-[#E9C46A]/65' },
-      { label: '처치한 유닛 수',     val: fmtSettlementCompact(res.kills),             icon: 'assets/upgrade_icons/spawn_count.png',   accent: '' },
-      { label: '기본 공격 처치',     val: fmtSettlementCompact(ks.basic || 0),         icon: 'assets/upgrade_icons/sword.png',         accent: '' },
-      { label: '폭탄 처치 수',       val: fmtSettlementCompact(ks.bomb || 0),          icon: 'assets/upgrade_icons/bomb_unlock.png',   accent: '' },
-      { label: '합방 처치 수',       val: fmtSettlementCompact(ks.collab || 0),        icon: 'assets/upgrade_icons/collab_unlock.png', accent: '' },
-      { label: '체인 공격 처치 수',  val: fmtSettlementCompact(ks.chain || 0),         icon: 'assets/upgrade_icons/chain_unlock.png',  accent: '' },
-      { label: '레이저 처치 수',     val: fmtSettlementCompact(ks.laser || 0),         icon: 'assets/upgrade_icons/laser_unlock.png',  accent: '' },
-      { label: '연쇄 죽음 처치 수',  val: fmtSettlementCompact(ks.chainDeath || 0),    icon: 'assets/upgrade_icons/chain_kill.png',    accent: '' },
-      { label: '추가 자원(업그레이드)', val: fmtSettlementCompact(res.bonusUpgradeGold || 0),  icon: 'assets/upgrade_icons/reward_box.png',    accent: '' },
-      { label: '추가 자원(아티팩트)',   val: fmtSettlementCompact(res.bonusArtifactGold || 0), icon: 'assets/upgrade_icons/artifact_luck.png', accent: '' }
+    // ------------------------------------------------------------------------
+    // LEFT PANEL DATA: Farming Resources -> Subscribers -> Active Mission -> Remaining Subs
+    // ------------------------------------------------------------------------
+    const revenueTiles = [
+      { label: 'VIEW',    val: fmtSettlementCompact(res.views),    icon: 'assets/icons/icon_view.png' },
+      { label: 'LIKE',    val: fmtSettlementCompact(res.likes),    icon: 'assets/icons/icon_like.png' },
+      { label: 'COMMENT', val: fmtSettlementCompact(res.comments), icon: 'assets/icons/icon_comment.png' }
     ];
 
-    const detailTilesHtml = detailTiles.map((tile) => `
-      <div class="bg-[#FAF4EC] border border-[#E2D4C3] ${tile.accent} rounded-2xl px-2.5 py-2.5 flex flex-col items-center justify-center text-center shadow-[0_1px_0_rgba(201,185,164,0.45)]">
-        <div class="flex items-center justify-center gap-1 min-w-0 max-w-full">
+    const revenueTilesHtml = revenueTiles.map((tile) => `
+      <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-2.5 py-3 flex flex-col items-center justify-center text-center shadow-[0_1px_0_rgba(201,185,164,0.45)]">
+        <div class="flex items-center justify-center gap-1.5 min-w-0 max-w-full">
           <img src="${tile.icon}" alt="${tile.label}" class="w-4 h-4 object-contain shrink-0" />
-          <span class="text-[10.5px] font-extrabold text-[#7C6F64] leading-tight truncate">${tile.label}</span>
+          <span class="text-[10.5px] font-extrabold text-[#7C6F64] tracking-wide leading-tight truncate">${tile.label}</span>
         </div>
-        <div class="text-[19px] font-black text-[#2C2523] tabular-nums tracking-tight leading-snug mt-1">
+        <div class="text-[20px] font-black text-[#2C2523] tabular-nums tracking-tight leading-snug mt-1">
           ${tile.val}
         </div>
       </div>
     `).join('');
 
-    // Right Past Session Earnings Bar Graph (mirrors ResultMenuController.cs PastSessionEarnings)
-    const priorEarnings = (st && Array.isArray(st.pastSessionEarnings))
-      ? st.pastSessionEarnings.slice(-5)
-      : [1480, 2940, 4620, 7850];
-    const series = [...priorEarnings, res.goldEarned];
-    const maxSeriesVal = Math.max(1, ...series);
-    const prevVal = priorEarnings.length > 0 ? priorEarnings[priorEarnings.length - 1] : 0;
-    let deltaPillHtml = '<span class="px-2 py-0.5 rounded-full bg-[#F0E6D8] text-[10px] font-extrabold text-[#7C6F64]">첫 기록</span>';
-    if (prevVal > 0) {
-      const pct = Math.round(((res.goldEarned - prevVal) / prevVal) * 100);
-      if (pct >= 0) {
-        deltaPillHtml = `<span class="px-2 py-0.5 rounded-full bg-[#E5F0EA] border border-[#B9D4C7] text-[10px] font-black text-[#29493E] tabular-nums">직전 대비 +${pct}%</span>`;
-      } else {
-        deltaPillHtml = `<span class="px-2 py-0.5 rounded-full bg-[#FBE9E3] border border-[#F0C2B5] text-[10px] font-black text-[#BA4F36] tabular-nums">직전 대비 ${pct}%</span>`;
+    // Active Mission Progress (single focused mission with live post-session preview progress)
+    const missions = (st && Array.isArray(st.missions)) ? st.missions : [];
+    const activeMission = missions.find((m) => !m.claimed) || missions[0] || null;
+    let missionHtml = '';
+    if (activeMission) {
+      let previewCurrent = Number(activeMission.current) || 0;
+      const target = Math.max(1, Number(activeMission.target) || 1);
+      if (!activeMission.claimed) {
+        if (activeMission.type === 'sub_kills') previewCurrent = Math.min(target, previewCurrent + (res.subKills || 0));
+        else if (activeMission.type === 'likes') previewCurrent = Math.min(target, previewCurrent + (res.likes || 0));
+        else if (activeMission.type === 'session_kills') previewCurrent = Math.min(target, Math.max(previewCurrent, res.kills || 0));
+        else if (activeMission.type === 'crits') previewCurrent = Math.min(target, previewCurrent + (res.crits || 0));
       }
-    }
-
-    const totalSessionsBefore = (st && st.stats && st.stats.sessionsCompleted) ? st.stats.sessionsCompleted : priorEarnings.length;
-    const barsHtml = series.map((val, idx) => {
-      const isLatest = idx === series.length - 1;
-      const heightPct = val > 0 ? Math.max(16, Math.round((val / maxSeriesVal) * 100)) : 8;
-      const labelText = isLatest ? '이번' : `#${Math.max(1, totalSessionsBefore - (series.length - 2 - idx))}`;
-      return `
-        <div class="flex-1 flex flex-col items-center justify-end min-w-0">
-          <span class="text-[10px] font-black tabular-nums mb-1 truncate max-w-full ${isLatest ? 'text-[#E76F51]' : 'text-[#7C6F64]'}">
-            ${fmtSettlementCompact(val)}
-          </span>
-          <div class="w-full max-w-[38px] h-[82px] flex items-end justify-center">
-            <div class="w-full rounded-t-lg transition-all duration-500 ${isLatest ? 'bg-gradient-to-t from-[#E76F51] to-[#F39671] shadow-[0_2px_10px_rgba(231,111,81,0.38)] ring-1 ring-[#E76F51]/50' : 'bg-[#CDBEA9] hover:bg-[#BFA98F]'}" style="height: ${heightPct}%;"></div>
+      const missionPct = Math.max(0, Math.min(100, Math.round((previewCurrent / target) * 100)));
+      const isDone = previewCurrent >= target;
+      missionHtml = `
+        <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-4 py-3.5 text-left">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded-md bg-[#F0E6D8] border border-[#E2D4C3] text-[10px] font-black text-[#7C6F64]">현재 미션</span>
+              ${activeMission.rewardText ? `<span class="text-[10.5px] font-extrabold text-[#8A6116]">보상 ${activeMission.rewardText}</span>` : ''}
+            </div>
+            ${isDone
+              ? '<span class="px-2 py-0.5 rounded-full bg-[#E5F0EA] border border-[#B9D4C7] text-[10px] font-black text-[#29493E]">달성 완료!</span>'
+              : `<span class="text-[11px] font-black text-[#E76F51] tabular-nums">${missionPct}%</span>`
+            }
           </div>
-          <span class="text-[10px] mt-1.5 tabular-nums ${isLatest ? 'font-black text-[#E76F51]' : 'font-bold text-[#9A8B7E]'}">
-            ${labelText}
-          </span>
+          <div class="text-[13.5px] font-black text-[#2C2523] leading-snug break-keep">
+            ${activeMission.title}
+          </div>
+          <div class="mt-2.5 flex items-center gap-3">
+            <div class="flex-1 h-2.5 rounded-full bg-[#F0E6D8] border border-[#E2D4C3] overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500 ${isDone ? 'bg-[#63A389]' : 'bg-[#E76F51]'}" style="width: ${missionPct}%;"></div>
+            </div>
+            <span class="text-xs font-black text-[#2C2523] tabular-nums shrink-0">${fmtNumber(previewCurrent)} / ${fmtNumber(target)}</span>
+          </div>
         </div>
       `;
-    }).join('');
+    } else {
+      missionHtml = `
+        <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-4 py-3.5 text-center">
+          <div class="text-xs font-extrabold text-[#7C6F64]">모든 미션을 완료했습니다!</div>
+        </div>
+      `;
+    }
 
-    // Rewards & Active Artifacts Tray (mirrors teammate's horizontal icon tray in cozy mocha style)
-    const triggeredSet = new Set(res.triggeredArtifactIds || []);
-    const allArtifacts = (stateApi && Array.isArray(stateApi.ARTIFACTS)) ? stateApi.ARTIFACTS : [];
-    const ownedIds = (st && Array.isArray(st.ownedArtifacts)) ? st.ownedArtifacts : [];
-    const displayOwnedArtifacts = allArtifacts
-      .filter((art) => ownedIds.includes(art.id) && (!res.unlockedArtifact || art.id !== res.unlockedArtifact.id))
-      .sort((a, b) => (triggeredSet.has(b.id) ? 1 : 0) - (triggeredSet.has(a.id) ? 1 : 0))
-      .slice(0, 6);
+    // Remaining Subscribers Needed for Next Session (placed directly below mission to balance lower-left space)
+    const currentSubsTotal = ((st && st.resources && Number(st.resources.subscribers)) || 0) + (res.subs || 0);
+    const sessionSubTargets = [
+      0,
+      1250000, 1255000, 1265000, 1280000, 1300000,
+      1330000, 1370000, 1420000, 1500000, 1600000,
+      1750000, 1950000, 2200000, 2500000, 2900000,
+      3400000, 4000000, 4800000, 5800000, 7000000
+    ];
+    const isFinalSession = res.session >= 20;
+    const nextSessionNum = Math.min(20, (res.session || 1) + 1);
+    const prevTarget = sessionSubTargets[Math.max(0, (res.session || 1) - 1)] || 0;
+    const nextTarget = sessionSubTargets[Math.min(20, res.session || 1)] || (currentSubsTotal + 5000);
+    const remainingSubs = Math.max(0, nextTarget - currentSubsTotal);
+    const spanTotal = Math.max(1, nextTarget - prevTarget);
+    const subUnlockPct = isFinalSession
+      ? 100
+      : Math.max(4, Math.min(100, Math.round(((currentSubsTotal - prevTarget) / spanTotal) * 100)));
 
-    const rerollChipHtml = `
-      <div title="상점 새로고침 티켓 (이번 세션 +${res.rerollDropped}장)" class="shrink-0 flex items-center gap-1.5 bg-[#FFFCF8] border ${res.rerollDropped > 0 ? 'border-[#E76F51] ring-1 ring-[#E76F51]/25' : 'border-[#E2D4C3]'} rounded-xl px-2.5 py-1.5 shadow-2xs">
-        <div class="w-7 h-7 shrink-0">${buildSettlementRerollTicketSvg()}</div>
-        <span class="text-xs font-black tabular-nums ${res.rerollDropped > 0 ? 'text-[#E76F51]' : 'text-[#7C6F64]'}">+${res.rerollDropped}</span>
+    const nextSessionSubsHtml = isFinalSession ? `
+      <div class="bg-[#E5F0EA] border border-[#B9D4C7] rounded-2xl px-4 py-3 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <img src="assets/upgrade_icons/bell.png" alt="구독자" class="w-4 h-4 object-contain shrink-0" />
+          <span class="text-xs font-black text-[#29493E] truncate">최종 세션(Session 20) 해금 달성!</span>
+        </div>
+        <span class="text-xs font-black text-[#29493E] tabular-nums shrink-0">${fmtNumber(currentSubsTotal)}명</span>
+      </div>
+    ` : `
+      <div class="bg-[#F0E6D8] border border-[#E2D4C3] rounded-2xl px-4 py-3 text-left">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 min-w-0">
+            <img src="assets/upgrade_icons/bell.png" alt="다음 세션 구독자" class="w-4 h-4 object-contain shrink-0" />
+            <span class="text-[11px] font-extrabold text-[#7C6F64] truncate">다음 세션(Session ${nextSessionNum})까지 남은 구독자</span>
+          </div>
+          ${remainingSubs <= 0
+            ? '<span class="px-2 py-0.5 rounded-full bg-[#E5F0EA] border border-[#B9D4C7] text-[10.5px] font-black text-[#29493E] shrink-0">해금 달성!</span>'
+            : `<span class="text-sm font-black text-[#E76F51] tabular-nums shrink-0">${fmtNumber(remainingSubs)}명</span>`
+          }
+        </div>
+        <div class="mt-2 flex items-center gap-2.5">
+          <div class="flex-1 h-2 rounded-full bg-[#FFFCF8] border border-[#E2D4C3] overflow-hidden">
+            <div class="h-full rounded-full transition-all duration-500 ${remainingSubs <= 0 ? 'bg-[#63A389]' : 'bg-[#E9C46A]'}" style="width: ${subUnlockPct}%;"></div>
+          </div>
+          <span class="text-[10px] font-bold text-[#7C6F64] tabular-nums shrink-0">${fmtNumber(currentSubsTotal)} / ${fmtNumber(nextTarget)}</span>
+        </div>
       </div>
     `;
 
-    const levelChipHtml = res.levelTicketDropped > 0 ? `
-      <div title="상점 강화 티켓 (이번 세션 +${res.levelTicketDropped}장)" class="shrink-0 flex items-center gap-1.5 bg-[#FFFCF8] border border-[#588157] ring-1 ring-[#588157]/25 rounded-xl px-2.5 py-1.5 shadow-2xs">
-        <div class="w-7 h-7 shrink-0">${buildSettlementLevelTicketSvg()}</div>
-        <span class="text-xs font-black tabular-nums text-[#29493E]">+${res.levelTicketDropped}</span>
-      </div>
-    ` : '';
+    // ------------------------------------------------------------------------
+    // RIGHT PANEL DATA: Trend Duration -> Conversion Breakdown -> Reroll Ticket & Session Artifacts -> Session Level
+    // ------------------------------------------------------------------------
+    const primaryConversionTiles = [
+      { label: '총 전환 사용자 수', val: fmtSettlementCompact(res.kills || 0),     icon: 'assets/upgrade_icons/spawn_count.png', accent: 'ring-1 ring-[#C9B9A4]' },
+      { label: '기본 공격 전환',    val: fmtSettlementCompact(ks.basic || 0),      icon: 'assets/upgrade_icons/sword.png',       accent: '' }
+    ];
 
-    const newArtifactTileHtml = res.unlockedArtifact ? `
-      <div title="[신규 발굴] ${res.unlockedArtifact.name} — ${res.unlockedArtifact.desc}" class="relative shrink-0 w-11 h-11 rounded-xl bg-[#FFF8E6] border-2 border-[#E9C46A] p-1.5 flex items-center justify-center shadow-sm">
-        <img src="${res.unlockedArtifact.icon}" alt="${res.unlockedArtifact.name}" class="w-full h-full object-contain" />
-        <span class="absolute -top-2 -right-1.5 px-1 py-[1px] rounded bg-[#E9C46A] text-[#2C2523] text-[8px] font-black leading-none shadow-2xs">NEW</span>
-      </div>
-    ` : '';
+    const subConversionTiles = [
+      { label: '폭탄 전환',      val: fmtSettlementCompact(ks.bomb || 0),          icon: 'assets/upgrade_icons/bomb_unlock.png' },
+      { label: '합방 전환',      val: fmtSettlementCompact(ks.collab || 0),        icon: 'assets/upgrade_icons/collab_unlock.png' },
+      { label: '체인 공격 전환', val: fmtSettlementCompact(ks.chain || 0),         icon: 'assets/upgrade_icons/chain_unlock.png' },
+      { label: '하이프 광선 전환', val: fmtSettlementCompact(ks.laser || 0),       icon: 'assets/upgrade_icons/laser_unlock.png' },
+      { label: '연쇄 전환',      val: fmtSettlementCompact(ks.chainDeath || 0),    icon: 'assets/upgrade_icons/chain_kill.png' },
+      { label: '추가 전환',      val: fmtSettlementCompact(res.bonusKills || 0),   icon: 'assets/upgrade_icons/reward_box.png' }
+    ];
 
-    const ownedArtifactTilesHtml = displayOwnedArtifacts.map((art) => {
-      const wasTriggered = triggeredSet.has(art.id);
-      return `
-        <div title="${art.name}${wasTriggered ? ' (이번 세션 발동!)' : ' (보유 적용 중)'} — ${art.desc}" class="relative shrink-0 w-11 h-11 rounded-xl bg-[#FFFCF8] border ${wasTriggered ? 'border-[#E76F51]/80 ring-1 ring-[#E76F51]/25' : 'border-[#E2D4C3]'} p-1.5 flex items-center justify-center shadow-2xs">
-          <img src="${art.icon}" alt="${art.name}" class="w-full h-full object-contain" />
-          ${wasTriggered ? '<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-[#E76F51] border-2 border-[#FFFCF8]"></span>' : ''}
+    const primaryConversionHtml = primaryConversionTiles.map((tile) => `
+      <div class="bg-[#FAF4EC] border border-[#E2D4C3] ${tile.accent} rounded-2xl px-3 py-2.5 flex items-center justify-between gap-2 shadow-[0_1px_0_rgba(201,185,164,0.45)]">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <img src="${tile.icon}" alt="${tile.label}" class="w-4 h-4 object-contain shrink-0" />
+          <span class="text-[11px] font-extrabold text-[#7C6F64] truncate">${tile.label}</span>
         </div>
-      `;
-    }).join('');
-
-    const newArtifactBannerHtml = res.unlockedArtifact ? `
-      <div class="mt-2.5 bg-gradient-to-r from-[#FFF8E6] via-[#FAF4EC] to-[#FFF8E6] border border-[#E9C46A] rounded-xl px-3 py-1.5 flex items-center gap-2 text-left">
-        <span class="px-1.5 py-0.5 rounded bg-[#E9C46A] text-[#2C2523] text-[9px] font-black shrink-0">NEW ARTIFACT</span>
-        <span class="text-[11px] font-black text-[#2C2523] truncate">${res.unlockedArtifact.name}</span>
-        <span class="text-[10px] font-bold text-[#8A6116] ml-auto shrink-0">보관함 등록</span>
+        <span class="text-[20px] font-black text-[#2C2523] tabular-nums tracking-tight shrink-0">${tile.val}</span>
       </div>
-    ` : '';
+    `).join('');
 
-    const durationStr = (typeof res.durationExactSec === 'number' ? res.durationExactSec : (res.durationSec || 1)).toFixed(1);
+    const subConversionHtml = subConversionTiles.map((tile) => `
+      <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-2.5 py-2.5 flex flex-col items-center justify-center text-center shadow-[0_1px_0_rgba(201,185,164,0.45)]">
+        <div class="flex items-center justify-center gap-1 min-w-0 max-w-full">
+          <img src="${tile.icon}" alt="${tile.label}" class="w-4 h-4 object-contain shrink-0" />
+          <span class="text-[10.5px] font-extrabold text-[#7C6F64] leading-tight truncate">${tile.label}</span>
+        </div>
+        <div class="text-[18px] font-black text-[#2C2523] tabular-nums tracking-tight leading-snug mt-1">
+          ${tile.val}
+        </div>
+      </div>
+    `).join('');
+
+    // Reroll Ticket + Session-Acquired Artifacts ONLY (per PDF Page 2)
+    const rerollChipHtml = `
+      <div title="스토리보드 상점 리롤 티켓 (이번 세션 +${res.rerollDropped}장)" class="shrink-0 flex items-center gap-1.5 bg-[#FFFCF8] border ${res.rerollDropped > 0 ? 'border-[#E76F51] ring-1 ring-[#E76F51]/25' : 'border-[#E2D4C3]'} rounded-xl px-2.5 py-1.5 shadow-2xs">
+        <div class="w-7 h-7 shrink-0">${buildSettlementRerollTicketSvg()}</div>
+        <div class="flex flex-col leading-tight text-left">
+          <span class="text-[9px] font-extrabold text-[#7C6F64]">리롤 티켓</span>
+          <span class="text-xs font-black tabular-nums ${res.rerollDropped > 0 ? 'text-[#E76F51]' : 'text-[#7C6F64]'}">+${res.rerollDropped}장</span>
+        </div>
+      </div>
+    `;
+
+    const sessionArtifactHtml = res.unlockedArtifact ? `
+      <div title="[신규 획득] ${res.unlockedArtifact.name} — ${res.unlockedArtifact.desc}" class="flex-1 min-w-0 flex items-center gap-2.5 bg-[#FFF8E6] border-2 border-[#E9C46A] rounded-xl px-2.5 py-1.5 shadow-2xs">
+        <div class="relative shrink-0 w-9 h-9 rounded-lg bg-[#FFFCF8] border border-[#E9C46A] p-1 flex items-center justify-center">
+          <img src="${res.unlockedArtifact.icon}" alt="${res.unlockedArtifact.name}" class="w-full h-full object-contain" />
+          <span class="absolute -top-1.5 -right-1.5 px-1 py-[1px] rounded bg-[#E9C46A] text-[#2C2523] text-[7.5px] font-black leading-none">NEW</span>
+        </div>
+        <div class="min-w-0 text-left">
+          <div class="text-[11px] font-black text-[#2C2523] truncate">${res.unlockedArtifact.name}</div>
+          <div class="text-[9.5px] font-bold text-[#8A6116] truncate">이번 세션 신규 획득 · 보관함 등록</div>
+        </div>
+      </div>
+    ` : `
+      <div class="flex-1 min-w-0 flex items-center justify-center bg-[#FAF4EC] border border-dashed border-[#C9B9A4] rounded-xl px-3 py-2.5">
+        <span class="text-[11px] font-bold text-[#9A8B7E]">이번 세션 획득한 아티팩트 없음</span>
+      </div>
+    `;
 
     resultCardEl.innerHTML = `
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-        <!-- LEFT PANEL: 13 Detailed Session Stat Tiles (3-Column Grid) -->
-        <div class="lg:col-span-6 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-5 shadow-2xl flex flex-col">
-          <div class="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E2D4C3]">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FAF4EC] border border-[#E2D4C3] text-[11px] font-black text-[#2C2523] shrink-0">
+      <div class="flex flex-col gap-3.5">
+        <!-- 2-COLUMN MAIN SETTLEMENT PANELS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+          <!-- LEFT PANEL: Core Farming Resources, Subscribers, Focused Active Mission & Next Session Remaining Subs -->
+          <div class="lg:col-span-6 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-5 shadow-2xl flex flex-col justify-between gap-3.5">
+            <div class="flex flex-col gap-3">
+              <!-- Panel Title -->
+              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E2D4C3]">
+                <span class="text-sm font-black text-[#2C2523] tracking-tight">핵심 정산</span>
+                <span class="text-[11px] font-extrabold text-[#9A8B7E]">재화 · 구독 · 미션</span>
+              </div>
+
+              <!-- 1. Hero Gold + MCP Payout -->
+              <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-4 py-3.5 flex items-center justify-center gap-3.5 flex-wrap shadow-[0_1px_0_rgba(201,185,164,0.45)]">
+                <div class="flex items-center gap-2">
+                  <img src="assets/icons/icon_gold.png" alt="Gold" class="w-8 h-8 object-contain" />
+                  <span class="text-base font-black text-[#8A6116]">Gold</span>
+                  <span class="text-3xl font-black text-[#2C2523] tabular-nums tracking-tight leading-none">${fmtSettlementCompact(res.goldEarned)}</span>
+                </div>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E5F0EA] border border-[#B9D4C7]">
+                  <img src="assets/icons/icon_mcp.png" alt="MCP" class="w-4 h-4 object-contain" />
+                  <span class="text-xs font-black text-[#29493E] tabular-nums">+${fmtSettlementCompact(res.mcpEarned)} MCP</span>
+                </div>
+              </div>
+
+              <!-- 2. Revenue-Contributing Resources (Left -> Right: VIEW / LIKE / COMMENT) -->
+              <div class="grid grid-cols-3 gap-2.5">
+                ${revenueTilesHtml}
+              </div>
+
+              <!-- 3. Subscribers Gained (Full-Width Balanced Card) -->
+              <div class="bg-[#FAF4EC] border border-[#E2D4C3] ring-1 ring-[#E9C46A]/65 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 shadow-[0_1px_0_rgba(201,185,164,0.45)]">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E2D4C3] flex items-center justify-center p-1 shrink-0">
+                    <img src="assets/upgrade_icons/bell.png" alt="SUBSCRIBE" class="w-full h-full object-contain" />
+                  </div>
+                  <div class="flex flex-col leading-tight text-left">
+                    <span class="text-[11px] font-black text-[#7C6F64] tracking-wide">SUBSCRIBE</span>
+                    <span class="text-[10px] font-bold text-[#9A8B7E]">이번 세션 증가 구독수</span>
+                  </div>
+                </div>
+                <div class="text-2xl font-black text-[#2C2523] tabular-nums tracking-tight">
+                  +${fmtSettlementCompact(res.subs)}
+                </div>
+              </div>
+            </div>
+
+            <!-- 4 & 5. Focused Active Mission + Next Session Remaining Subscribers (bottom-anchored to eliminate whitespace) -->
+            <div class="flex flex-col gap-2.5 mt-auto">
+              ${missionHtml}
+              ${nextSessionSubsHtml}
+            </div>
+          </div>
+
+          <!-- RIGHT PANEL: Trend Duration, Conversion Breakdown, Reroll Ticket & Session Artifacts, Session Level (Bottom-Right) -->
+          <div class="lg:col-span-6 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-5 shadow-2xl flex flex-col justify-between gap-3">
+            <div class="flex flex-col gap-3">
+              <!-- Panel Title -->
+              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E2D4C3]">
+                <span class="text-sm font-black text-[#2C2523] tracking-tight">상세 정산</span>
+                <span class="text-[11px] font-extrabold text-[#9A8B7E]">전환 기록 · 획득 보상</span>
+              </div>
+
+              <!-- 1. TREND DURATION -->
+              <div class="bg-[#F0E6D8] border border-[#E2D4C3] rounded-xl px-4 py-2 flex items-center justify-center gap-2">
+                <img src="assets/upgrade_icons/session_time.png" alt="Trend Duration" class="w-4 h-4 object-contain" />
+                <span class="text-xs font-extrabold text-[#7C6F64] tracking-wider">TREND DURATION :</span>
+                <span class="text-sm font-black text-[#2C2523] tabular-nums">${durationStr}s</span>
+              </div>
+
+              <!-- 2. Total & Basic Conversions (2-col top row) -->
+              <div class="grid grid-cols-2 gap-2.5">
+                ${primaryConversionHtml}
+              </div>
+
+              <!-- 3. Sub-Attack, Chain & Bonus Conversions (3x2 balanced grid) -->
+              <div class="grid grid-cols-3 gap-2.5">
+                ${subConversionHtml}
+              </div>
+
+              <!-- 4. Storyboard Reroll Ticket & Session-Acquired Artifacts -->
+              <div class="bg-[#F0E6D8] border border-[#E2D4C3] rounded-2xl px-3 py-2.5">
+                <div class="flex items-center justify-between mb-2 px-0.5">
+                  <span class="text-[10.5px] font-extrabold text-[#7C6F64]">획득 리롤 티켓 & 이번 세션 아티팩트</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  ${rerollChipHtml}
+                  <div class="w-px h-9 bg-[#C9B9A4] shrink-0"></div>
+                  ${sessionArtifactHtml}
+                </div>
+              </div>
+            </div>
+
+            <!-- 5. Session Level Badge (Bottom-Right, Session number ONLY without region label) -->
+            <div class="flex items-center justify-end pt-1">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF4EC] border border-[#E2D4C3] text-xs font-black text-[#2C2523] tabular-nums">
                 <i class="fa-solid fa-earth-asia text-[#E76F51]"></i>
                 Session ${res.session}
               </span>
-              <span class="text-xs font-extrabold text-[#7C6F64] truncate">${regionLabel}</span>
-            </div>
-            <span class="text-[11px] font-black text-[#9A8B7E] shrink-0">상세 정산</span>
-          </div>
-
-          <div class="grid grid-cols-3 gap-2.5 flex-1 content-start">
-            ${detailTilesHtml}
-            <div class="col-span-2 bg-[#FAF4EC]/75 border border-dashed border-[#C9B9A4] rounded-2xl px-3.5 py-2.5 flex flex-col justify-center text-left">
-              <div class="flex items-center gap-1.5 text-[11px] font-black text-[#7C6F64]">
-                <i class="fa-solid fa-wand-magic-sparkles text-[#8A6116]"></i>
-                <span>세션 성장 리포트</span>
-              </div>
-              <p class="text-[11px] font-bold text-[#7C6F64] leading-snug mt-0.5">${expansionNote}</p>
-              <div class="text-[10px] font-extrabold text-[#9A8B7E] mt-1 tabular-nums">
-                총 공격 ${fmtNumber(res.attacks)}회 · 치명타 ${fmtNumber(res.crits)}회
-              </div>
             </div>
           </div>
         </div>
 
-        <!-- RIGHT PANEL: Video Stats Summary, Past Earnings Graph, Duration, Gold & Actions -->
-        <div class="lg:col-span-6 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-5 shadow-2xl flex flex-col justify-between">
-          <div>
-            <!-- Header -->
-            <div class="text-center">
-              <h2 class="text-[26px] font-black text-[#2C2523] tracking-tight leading-none">Video Stats</h2>
-              <div class="w-28 h-[2px] bg-[#E2D4C3] rounded-full mx-auto mt-2.5"></div>
-            </div>
-
-            <!-- Past Session Earnings Bar Chart (ResultMenuController.cs PastSessionEarnings) -->
-            <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-4 pt-3 pb-2.5 mt-4">
-              <div class="flex items-center justify-between gap-2 mb-2">
-                <div class="flex items-center gap-1.5 text-[11px] font-black text-[#7C6F64]">
-                  <span class="w-2 h-2 rounded-full bg-[#E76F51]"></span>
-                  <span>최근 세션 수익 추이 (Gold)</span>
-                </div>
-                ${deltaPillHtml}
-              </div>
-              <div class="flex items-end gap-2.5 pt-1 border-b border-[#E2D4C3]/80 pb-1">
-                ${barsHtml}
-              </div>
-            </div>
-
-            <!-- TREND DURATION Pill -->
-            <div class="bg-[#F0E6D8] border border-[#E2D4C3] rounded-xl px-4 py-2 mt-3 flex items-center justify-center gap-2">
-              <img src="assets/upgrade_icons/session_time.png" alt="Trend Duration" class="w-4 h-4 object-contain" />
-              <span class="text-xs font-extrabold text-[#7C6F64] tracking-wider">TREND DURATION :</span>
-              <span class="text-sm font-black text-[#2C2523] tabular-nums">${durationStr}s</span>
-            </div>
-
-            <!-- Hero Gold + MCP Payout -->
-            <div class="mt-3.5 mb-3 flex items-center justify-center gap-3.5 flex-wrap">
-              <div class="flex items-center gap-2">
-                <img src="assets/icons/icon_gold.png" alt="Gold" class="w-8 h-8 object-contain" />
-                <span class="text-base font-black text-[#8A6116]">Gold</span>
-                <span class="text-3xl font-black text-[#2C2523] tabular-nums tracking-tight leading-none">${fmtSettlementCompact(res.goldEarned)}</span>
-              </div>
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E5F0EA] border border-[#B9D4C7]">
-                <img src="assets/icons/icon_mcp.png" alt="MCP" class="w-4 h-4 object-contain" />
-                <span class="text-xs font-black text-[#29493E] tabular-nums">+${fmtSettlementCompact(res.mcpEarned)} MCP</span>
-              </div>
-            </div>
-
-            <!-- Horizontal Rewards & Artifacts Tray -->
-            <div class="bg-[#F0E6D8]/90 border border-[#E2D4C3] rounded-2xl px-3 py-2.5">
-              <div class="flex items-center justify-between mb-1.5 px-0.5">
-                <span class="text-[10px] font-extrabold text-[#7C6F64]">획득 티켓 & 적용 아티팩트</span>
-                <span class="text-[10px] font-bold text-[#9A8B7E]">보유 ${ownedIds.length + (res.unlockedArtifact ? 1 : 0)} / ${allArtifacts.length || 12}</span>
-              </div>
-              <div class="flex items-center gap-2 overflow-x-auto pt-2 pb-1 px-0.5">
-                ${rerollChipHtml}
-                ${levelChipHtml}
-                <div class="w-px h-8 bg-[#C9B9A4] shrink-0 mx-0.5"></div>
-                ${newArtifactTileHtml}
-                ${ownedArtifactTilesHtml}
-              </div>
-            </div>
-
-            ${newArtifactBannerHtml}
-          </div>
-
-          <!-- Bottom Cozy 3D Action Buttons -->
-          <div class="grid grid-cols-3 gap-2.5 mt-4 pt-1">
-            <button id="ingame-reupload-btn" type="button" class="cozy-btn-normal py-3 px-2 rounded-2xl text-[#2C2523] font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
+        <!-- COMMON BOTTOM ACTION BAR (Below Left & Right Panels) -->
+        <div class="bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-2xl px-4 py-3 shadow-xl">
+          <div class="grid grid-cols-3 gap-3 max-w-[640px] mx-auto">
+            <button id="ingame-reupload-btn" type="button" class="cozy-btn-normal py-3 px-3 rounded-2xl text-[#2C2523] font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
               <i class="fa-solid fa-arrow-up-from-bracket"></i>
               <span>새 업로드</span>
             </button>
-            <button id="ingame-upgrade-btn" type="button" class="cozy-btn-gold py-3 px-2 rounded-2xl text-[#2C2523] font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
+            <button id="ingame-upgrade-btn" type="button" class="cozy-btn-gold py-3 px-3 rounded-2xl text-[#2C2523] font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
               <i class="fa-solid fa-bolt"></i>
               <span>업그레이드</span>
             </button>
-            <button id="ingame-return-btn" type="button" class="cozy-btn-coral py-3 px-2 rounded-2xl text-[#FFFCF8] font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
+            <button id="ingame-return-btn" type="button" class="cozy-btn-coral py-3 px-3 rounded-2xl text-[#FFFCF8] font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
               <i class="fa-solid fa-house"></i>
               <span>채널창으로</span>
             </button>
@@ -4197,6 +4280,7 @@
         laser: 0,
         chainDeath: 0
       },
+      bonusKills: 0,
       bonusUpgradeGold: 0,
       bonusArtifactGold: 0
     };
