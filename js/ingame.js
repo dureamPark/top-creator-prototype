@@ -3789,125 +3789,119 @@
     `;
 
     resultCardEl.innerHTML = `
-      <div class="flex flex-col gap-3.5">
-        <!-- 2-COLUMN MAIN SETTLEMENT PANELS -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      <!-- 2-COLUMN MAIN SETTLEMENT PANELS -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
 
-          <!-- LEFT PANEL: Core Farming Resources, Subscribers, Focused Active Mission & Next Session Remaining Subs -->
-          <div class="lg:col-span-6 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-5 shadow-2xl flex flex-col justify-between gap-3.5">
-            <div class="flex flex-col gap-3">
-              <!-- Panel Title -->
-              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E2D4C3]">
-                <span class="text-sm font-black text-[#2C2523] tracking-tight">핵심 정산</span>
-                <span class="text-[11px] font-extrabold text-[#9A8B7E]">재화 · 구독 · 미션</span>
+        <!-- LEFT PANEL: Core Farming Resources, Subscribers, Focused Active Mission & Next Session Remaining Subs -->
+        <div class="lg:col-span-6 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-5 shadow-2xl flex flex-col justify-between gap-3.5">
+          <div class="flex flex-col gap-3">
+            <!-- Panel Title -->
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E2D4C3]">
+              <span class="text-sm font-black text-[#2C2523] tracking-tight">핵심 정산</span>
+              <span class="text-[11px] font-extrabold text-[#9A8B7E]">재화 · 구독 · 미션</span>
+            </div>
+
+            <!-- 1. Hero Gold + MCP Payout -->
+            <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-4 py-3.5 flex items-center justify-center gap-3.5 flex-wrap shadow-[0_1px_0_rgba(201,185,164,0.45)]">
+              <div class="flex items-center gap-2">
+                <img src="assets/icons/icon_gold.png" alt="Gold" class="w-8 h-8 object-contain" />
+                <span class="text-base font-black text-[#8A6116]">Gold</span>
+                <span class="text-3xl font-black text-[#2C2523] tabular-nums tracking-tight leading-none">${fmtSettlementCompact(res.goldEarned)}</span>
               </div>
-
-              <!-- 1. Hero Gold + MCP Payout -->
-              <div class="bg-[#FAF4EC] border border-[#E2D4C3] rounded-2xl px-4 py-3.5 flex items-center justify-center gap-3.5 flex-wrap shadow-[0_1px_0_rgba(201,185,164,0.45)]">
-                <div class="flex items-center gap-2">
-                  <img src="assets/icons/icon_gold.png" alt="Gold" class="w-8 h-8 object-contain" />
-                  <span class="text-base font-black text-[#8A6116]">Gold</span>
-                  <span class="text-3xl font-black text-[#2C2523] tabular-nums tracking-tight leading-none">${fmtSettlementCompact(res.goldEarned)}</span>
-                </div>
-                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E5F0EA] border border-[#B9D4C7]">
-                  <img src="assets/icons/icon_mcp.png" alt="MCP" class="w-4 h-4 object-contain" />
-                  <span class="text-xs font-black text-[#29493E] tabular-nums">+${fmtSettlementCompact(res.mcpEarned)} MCP</span>
-                </div>
-              </div>
-
-              <!-- 2. Revenue-Contributing Resources (Left -> Right: VIEW / LIKE / COMMENT) -->
-              <div class="grid grid-cols-3 gap-2.5">
-                ${revenueTilesHtml}
-              </div>
-
-              <!-- 3. Subscribers Gained (Full-Width Balanced Card) -->
-              <div class="bg-[#FAF4EC] border border-[#E2D4C3] ring-1 ring-[#E9C46A]/65 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 shadow-[0_1px_0_rgba(201,185,164,0.45)]">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E2D4C3] flex items-center justify-center p-1 shrink-0">
-                    <img src="assets/upgrade_icons/bell.png" alt="SUBSCRIBE" class="w-full h-full object-contain" />
-                  </div>
-                  <div class="flex flex-col leading-tight text-left">
-                    <span class="text-[11px] font-black text-[#7C6F64] tracking-wide">SUBSCRIBE</span>
-                    <span class="text-[10px] font-bold text-[#9A8B7E]">이번 세션 증가 구독수</span>
-                  </div>
-                </div>
-                <div class="text-2xl font-black text-[#2C2523] tabular-nums tracking-tight">
-                  +${fmtSettlementCompact(res.subs)}
-                </div>
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#E5F0EA] border border-[#B9D4C7]">
+                <img src="assets/icons/icon_mcp.png" alt="MCP" class="w-4 h-4 object-contain" />
+                <span class="text-xs font-black text-[#29493E] tabular-nums">+${fmtSettlementCompact(res.mcpEarned)} MCP</span>
               </div>
             </div>
 
-            <!-- 4 & 5. Focused Active Mission + Next Session Remaining Subscribers (bottom-anchored to eliminate whitespace) -->
-            <div class="flex flex-col gap-2.5 mt-auto">
-              ${missionHtml}
-              ${nextSessionSubsHtml}
+            <!-- 2. Revenue-Contributing Resources (Left -> Right: VIEW / LIKE / COMMENT) -->
+            <div class="grid grid-cols-3 gap-2.5">
+              ${revenueTilesHtml}
+            </div>
+
+            <!-- 3. Subscribers Gained (Full-Width Balanced Card) -->
+            <div class="bg-[#FAF4EC] border border-[#E2D4C3] ring-1 ring-[#E9C46A]/65 rounded-2xl px-4 py-3 flex items-center justify-between gap-3 shadow-[0_1px_0_rgba(201,185,164,0.45)]">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-xl bg-[#FFFCF8] border border-[#E2D4C3] flex items-center justify-center p-1 shrink-0">
+                  <img src="assets/upgrade_icons/bell.png" alt="SUBSCRIBE" class="w-full h-full object-contain" />
+                </div>
+                <div class="flex flex-col leading-tight text-left">
+                  <span class="text-[11px] font-black text-[#7C6F64] tracking-wide">SUBSCRIBE</span>
+                  <span class="text-[10px] font-bold text-[#9A8B7E]">이번 세션 증가 구독수</span>
+                </div>
+              </div>
+              <div class="text-2xl font-black text-[#2C2523] tabular-nums tracking-tight">
+                +${fmtSettlementCompact(res.subs)}
+              </div>
             </div>
           </div>
 
-          <!-- RIGHT PANEL: Trend Duration, Conversion Breakdown, Reroll Ticket & Session Artifacts, Session Level (Bottom-Right) -->
-          <div class="lg:col-span-6 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-5 shadow-2xl flex flex-col justify-between gap-3">
-            <div class="flex flex-col gap-3">
-              <!-- Panel Title -->
-              <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E2D4C3]">
-                <span class="text-sm font-black text-[#2C2523] tracking-tight">상세 정산</span>
-                <span class="text-[11px] font-extrabold text-[#9A8B7E]">전환 기록 · 획득 보상</span>
-              </div>
-
-              <!-- 1. TREND DURATION -->
-              <div class="bg-[#F0E6D8] border border-[#E2D4C3] rounded-xl px-4 py-2 flex items-center justify-center gap-2">
-                <img src="assets/upgrade_icons/session_time.png" alt="Trend Duration" class="w-4 h-4 object-contain" />
-                <span class="text-xs font-extrabold text-[#7C6F64] tracking-wider">TREND DURATION :</span>
-                <span class="text-sm font-black text-[#2C2523] tabular-nums">${durationStr}s</span>
-              </div>
-
-              <!-- 2. Total & Basic Conversions (2-col top row) -->
-              <div class="grid grid-cols-2 gap-2.5">
-                ${primaryConversionHtml}
-              </div>
-
-              <!-- 3. Sub-Attack, Chain & Bonus Conversions (3x2 balanced grid) -->
-              <div class="grid grid-cols-3 gap-2.5">
-                ${subConversionHtml}
-              </div>
-
-              <!-- 4. Storyboard Reroll Ticket & Session-Acquired Artifacts -->
-              <div class="bg-[#F0E6D8] border border-[#E2D4C3] rounded-2xl px-3 py-2.5">
-                <div class="flex items-center justify-between mb-2 px-0.5">
-                  <span class="text-[10.5px] font-extrabold text-[#7C6F64]">획득 리롤 티켓 & 이번 세션 아티팩트</span>
-                </div>
-                <div class="flex items-center gap-2.5">
-                  ${rerollChipHtml}
-                  <div class="w-px h-9 bg-[#C9B9A4] shrink-0"></div>
-                  ${sessionArtifactHtml}
-                </div>
-              </div>
-            </div>
-
-            <!-- 5. Session Level Badge (Bottom-Right, Session number ONLY without region label) -->
-            <div class="flex items-center justify-end pt-1">
-              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FAF4EC] border border-[#E2D4C3] text-xs font-black text-[#2C2523] tabular-nums">
-                <i class="fa-solid fa-earth-asia text-[#E76F51]"></i>
-                Session ${res.session}
-              </span>
-            </div>
+          <!-- 4 & 5. Focused Active Mission + Next Session Remaining Subscribers (bottom-anchored to eliminate whitespace) -->
+          <div class="flex flex-col gap-2.5 mt-auto">
+            ${missionHtml}
+            ${nextSessionSubsHtml}
           </div>
         </div>
 
-        <!-- COMMON BOTTOM ACTION BAR (Below Left & Right Panels) -->
-        <div class="bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-2xl px-4 py-3 shadow-xl">
-          <div class="grid grid-cols-3 gap-3 max-w-[640px] mx-auto">
-            <button id="ingame-reupload-btn" type="button" class="cozy-btn-normal py-3 px-3 rounded-2xl text-[#2C2523] font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
-              <i class="fa-solid fa-arrow-up-from-bracket"></i>
-              <span>새 업로드</span>
-            </button>
-            <button id="ingame-upgrade-btn" type="button" class="cozy-btn-gold py-3 px-3 rounded-2xl text-[#2C2523] font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
-              <i class="fa-solid fa-bolt"></i>
-              <span>업그레이드</span>
-            </button>
-            <button id="ingame-return-btn" type="button" class="cozy-btn-coral py-3 px-3 rounded-2xl text-[#FFFCF8] font-black text-xs sm:text-[13px] flex items-center justify-center gap-1.5 cursor-pointer">
-              <i class="fa-solid fa-house"></i>
-              <span>채널창으로</span>
-            </button>
+        <!-- RIGHT PANEL: Trend Duration, Conversion Breakdown, Reroll Ticket & Session Artifacts, Session Level + 3 Compact Actions -->
+        <div class="lg:col-span-6 bg-[#FFFCF8] border-2 border-[#E2D4C3] rounded-3xl p-5 shadow-2xl flex flex-col justify-between gap-3">
+          <div class="flex flex-col gap-3">
+            <!-- Panel Title -->
+            <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-[#E2D4C3]">
+              <span class="text-sm font-black text-[#2C2523] tracking-tight">상세 정산</span>
+              <span class="text-[11px] font-extrabold text-[#9A8B7E]">전환 기록 · 획득 보상</span>
+            </div>
+
+            <!-- 1. TREND DURATION -->
+            <div class="bg-[#F0E6D8] border border-[#E2D4C3] rounded-xl px-4 py-2 flex items-center justify-center gap-2">
+              <img src="assets/upgrade_icons/session_time.png" alt="Trend Duration" class="w-4 h-4 object-contain" />
+              <span class="text-xs font-extrabold text-[#7C6F64] tracking-wider">TREND DURATION :</span>
+              <span class="text-sm font-black text-[#2C2523] tabular-nums">${durationStr}s</span>
+            </div>
+
+            <!-- 2. Total & Basic Conversions (2-col top row) -->
+            <div class="grid grid-cols-2 gap-2.5">
+              ${primaryConversionHtml}
+            </div>
+
+            <!-- 3. Sub-Attack, Chain & Bonus Conversions (3x2 balanced grid) -->
+            <div class="grid grid-cols-3 gap-2.5">
+              ${subConversionHtml}
+            </div>
+
+            <!-- 4. Storyboard Reroll Ticket & Session-Acquired Artifacts -->
+            <div class="bg-[#F0E6D8] border border-[#E2D4C3] rounded-2xl px-3 py-2.5">
+              <div class="flex items-center justify-between mb-2 px-0.5">
+                <span class="text-[10.5px] font-extrabold text-[#7C6F64]">획득 리롤 티켓 & 이번 세션 아티팩트</span>
+              </div>
+              <div class="flex items-center gap-2.5">
+                ${rerollChipHtml}
+                <div class="w-px h-9 bg-[#C9B9A4] shrink-0"></div>
+                ${sessionArtifactHtml}
+              </div>
+            </div>
+          </div>
+
+          <!-- 5. Bottom Footer Row: Session Level (Left) + 3 Compact Action Buttons (Right) -->
+          <div class="flex items-center gap-2.5 pt-2 border-t border-[#E2D4C3]/80">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-[#FAF4EC] border border-[#E2D4C3] text-[11px] font-black text-[#2C2523] tabular-nums shrink-0 whitespace-nowrap">
+              <i class="fa-solid fa-earth-asia text-[#E76F51]"></i>
+              Session ${res.session}
+            </span>
+            <div class="flex-1 grid grid-cols-3 gap-2">
+              <button id="ingame-reupload-btn" type="button" class="cozy-btn-normal py-2 px-2 rounded-xl text-[#2C2523] font-black text-[11px] flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                <i class="fa-solid fa-arrow-up-from-bracket text-[10px]"></i>
+                <span>새 업로드</span>
+              </button>
+              <button id="ingame-upgrade-btn" type="button" class="cozy-btn-gold py-2 px-2 rounded-xl text-[#2C2523] font-black text-[11px] flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                <i class="fa-solid fa-bolt text-[10px]"></i>
+                <span>업그레이드</span>
+              </button>
+              <button id="ingame-return-btn" type="button" class="cozy-btn-coral py-2 px-2 rounded-xl text-[#FFFCF8] font-black text-[11px] flex items-center justify-center gap-1 whitespace-nowrap cursor-pointer">
+                <i class="fa-solid fa-house text-[10px]"></i>
+                <span>채널창으로</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
